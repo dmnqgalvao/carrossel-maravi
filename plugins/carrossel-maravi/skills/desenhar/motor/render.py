@@ -27,6 +27,36 @@ class ErroFonteFaltando(ErroFonte):
     """A marca usa uma fonte que não tem arquivo em lugar nenhum."""
 
 
+def arquivo_do_recorte(arquivo):
+    """fotos/x.jpg -> fotos/.analise/x.jpg.recorte.png (a mesma conta do card.js)."""
+    c = arquivo.replace("\\", "/")
+    pasta, _, nome = c.rpartition("/")
+    return (pasta + "/" if pasta else "") + ".analise/" + nome + ".recorte.png"
+
+
+def _garantir_recortes(pasta, dados):
+    """Cria o PNG de cada peça recorte que ainda não tem um (a análise de foto só é carregada se faltar)."""
+    feitos = set()
+    for i, card in enumerate(dados["cards"], 1):
+        for p in card["pecas"]:
+            if p["tipo"] != "recorte" or p["arquivo"] in feitos:
+                continue
+            if os.path.isfile(os.path.join(pasta, arquivo_do_recorte(p["arquivo"]))):
+                continue
+            from motor import foto
+            try:
+                rel = foto.recorte(pasta, p["arquivo"])
+            except foto.ErroFoto as e:
+                raise ErroRender(str(e))
+            if rel is None:
+                raise ErroRender("a foto %s não tem pessoa pra recortar: tire a peça recorte do card %d"
+                                 % (p["arquivo"], i))
+            if not os.path.isfile(os.path.join(pasta, arquivo_do_recorte(p["arquivo"]))):
+                raise ErroRender("a foto %s da peça recorte do card %d precisa estar em fotos/"
+                                 % (p["arquivo"], i))
+            feitos.add(p["arquivo"])
+
+
 def _mensagem_do_js(e):
     """Tira do erro do Playwright a frase que o card.js escreveu (depois de 'CM: ')."""
     m = re.search(r"CM: ([^\n]*)", str(e))
@@ -49,6 +79,7 @@ class Sessao:
 
     def __enter__(self):
         dados = projeto.ler(self.pasta)
+        _garantir_recortes(self.pasta, dados)
         m = marca.completar(dados["marca"])
         faltam = fontes.faltando(m)
         if faltam:

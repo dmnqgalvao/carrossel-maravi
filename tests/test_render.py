@@ -469,3 +469,231 @@ def test_sem_chromium_pede_o_instalador(tmp_path):
     r = subprocess.run([sys.executable, CLI, "medir", pasta], capture_output=True, text=True, env=env)
     assert r.returncode == 2
     assert "instalar.py" in r.stderr and "navegador" in r.stderr
+
+
+# ---------------------------------------------------------------- ajustes de cor na foto
+
+def _fundo(arquivo="fotos/f.png", **trat):
+    f = {"tipo": "foto", "arquivo": arquivo}
+    if trat:
+        f["trat"] = trat
+    return f
+
+
+def _metades(caminho, esq, dir_):
+    """Foto 1080 x 1350: metade esquerda numa cor, direita na outra."""
+    img = Image.new("RGB", (1080, 1350), esq)
+    img.paste(dir_, (540, 0, 1080, 1350))
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    img.save(caminho)
+
+
+def _pixels(saidas, *pontos):
+    """[(r, g, b) de cada ponto] de cada PNG."""
+    r = []
+    for s in saidas:
+        with Image.open(s) as im:
+            im = im.convert("RGB")
+            r.append([im.getpixel(p) for p in pontos])
+    return r
+
+
+@pytest.mark.navegador
+def test_saturacao_zero_da_cinza(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], fundo=_fundo(saturacao=0))])
+    _imagem(os.path.join(pasta, "fotos", "f.png"), (1080, 1350), (0xc8, 0x32, 0x32))
+    ((px,),) = _pixels(render.png(pasta), (540, 675))
+    assert max(px) - min(px) <= 3, px
+
+
+@pytest.mark.navegador
+def test_brilho_clareia_e_escurece(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], "c1", fundo=_fundo(brilho=1.5)), _card([], "c2", fundo=_fundo(brilho=0.5))])
+    _imagem(os.path.join(pasta, "fotos", "f.png"), (1080, 1350), (128, 128, 128))
+    (claro,), (escuro,) = _pixels(render.png(pasta), (540, 675))
+    assert min(claro) > 128 + 20 and max(escuro) < 128 - 20, (claro, escuro)
+
+
+@pytest.mark.navegador
+def test_contraste_afasta_do_cinza(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], "c1", fundo=_fundo()), _card([], "c2", fundo=_fundo(contraste=1.5))])
+    _metades(os.path.join(pasta, "fotos", "f.png"), (0x60,) * 3, (0xa0,) * 3)
+    (e0, d0), (e1, d1) = _pixels(render.png(pasta), (270, 675), (810, 675))
+    assert d1[0] - e1[0] > d0[0] - e0[0] + 20
+
+
+@pytest.mark.navegador
+def test_sombras_so_mexe_no_escuro(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], "c1", fundo=_fundo()), _card([], "c2", fundo=_fundo(sombras=0.6))])
+    _metades(os.path.join(pasta, "fotos", "f.png"), (0x30,) * 3, (0xd0,) * 3)
+    (e0, d0), (e1, d1) = _pixels(render.png(pasta), (270, 675), (810, 675))
+    assert e1[0] - e0[0] >= 15, (e0, e1)
+    assert abs(d1[0] - d0[0]) <= 6, (d0, d1)
+
+
+@pytest.mark.navegador
+def test_realces_so_mexe_no_claro(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], "c1", fundo=_fundo()), _card([], "c2", fundo=_fundo(realces=-0.6))])
+    _metades(os.path.join(pasta, "fotos", "f.png"), (0x30,) * 3, (0xd0,) * 3)
+    (e0, d0), (e1, d1) = _pixels(render.png(pasta), (270, 675), (810, 675))
+    assert d0[0] - d1[0] >= 15, (d0, d1)
+    assert abs(e1[0] - e0[0]) <= 6, (e0, e1)
+
+
+def _colorida(caminho):
+    img = Image.new("RGB", (1080, 1350))
+    img.putdata([((x * 7) % 256, (y * 3) % 256, ((x + y) * 5) % 256) for y in range(1350) for x in range(1080)])
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    img.save(caminho)
+
+
+@pytest.mark.navegador
+def test_padrao_nao_altera_a_foto(tmp_path):
+    from motor import render
+    padrao = {"saturacao": 1, "contraste": 1, "brilho": 1, "realces": 0, "sombras": 0,
+              "escurecer": 0, "degrade": 0, "desfoque": 0}
+    foto = {"id": "p1", "tipo": "foto", "x": 100, "y": 100, "l": 800, "a": 900, "arquivo": "fotos/f.png"}
+    com = _prj(tmp_path, [_card([dict(foto, trat=padrao)], fundo=_fundo(**padrao))], nome="com")
+    sem = _prj(tmp_path, [_card([foto], fundo=_fundo())], nome="sem")
+    # o projeto sem o campo é gravado como seria antes desta tarefa: trat só com os três de sempre
+    with open(os.path.join(sem, "projeto.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    for t in (d["cards"][0]["fundo"]["trat"], d["cards"][0]["pecas"][0]["trat"]):
+        for k in ("saturacao", "contraste", "brilho", "realces", "sombras"):
+            del t[k]
+    with open(os.path.join(sem, "projeto.json"), "w", encoding="utf-8") as f:
+        json.dump(d, f)
+    for pasta in (com, sem):
+        _colorida(os.path.join(pasta, "fotos", "f.png"))
+    (a,), (b,) = render.png(com), render.png(sem)
+    with Image.open(a) as ia, Image.open(b) as ib:
+        assert ia.tobytes() == ib.tobytes()
+    with render.Sessao(com) as s:
+        filtros = s._pagina().evaluate(
+            "() => [...document.querySelectorAll('.card img')].map(e => e.style.filter).filter(Boolean)")
+    assert filtros == []
+
+
+@pytest.mark.navegador
+def test_escurecer_vem_depois_dos_ajustes(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], fundo=_fundo(brilho=2, escurecer=0.5))])
+    _imagem(os.path.join(pasta, "fotos", "f.png"), (1080, 1350), (255, 255, 255))
+    ((px,),) = _pixels(render.png(pasta), (540, 675))
+    assert all(110 <= v <= 145 for v in px), px
+
+
+def _recorte_sintetico(pasta, nome="x.jpg", cor=(220, 30, 30, 255)):
+    pessoa = Image.new("RGBA", (540, 675), (0, 0, 0, 0))
+    pessoa.paste(cor, (220, 220, 320, 455))  # no card: 440..640 x 440..910
+    os.makedirs(os.path.join(pasta, "fotos", ".analise"), exist_ok=True)
+    caminho = os.path.join(pasta, "fotos", ".analise", nome + ".recorte.png")
+    pessoa.save(caminho)
+    return "fotos/.analise/%s.recorte.png" % nome
+
+
+@pytest.mark.navegador
+def test_recorte_herda_ajustes(tmp_path):
+    from motor import render
+    caixa = {"x": 0, "y": 0, "l": 1080, "a": 1350}
+    recorte = dict(caixa, id="p1", tipo="recorte", arquivo="fotos/x.jpg")
+    outra = dict(caixa, id="p1", tipo="recorte", arquivo="fotos/x.jpg")
+    pasta = _prj(tmp_path, [_card([recorte], "c1", fundo=_fundo("fotos/x.jpg", saturacao=0, escurecer=0.5)),
+                            _card([outra], "c2", fundo=_fundo("fotos/y.jpg", saturacao=0))])
+    _imagem(os.path.join(pasta, "fotos", "x.jpg"), (540, 675), (40, 160, 40))
+    _imagem(os.path.join(pasta, "fotos", "y.jpg"), (540, 675), (40, 160, 40))
+    _recorte_sintetico(pasta)
+    (cinza, fundo), (colorido, _) = _pixels(render.png(pasta), (540, 650), (100, 100))
+    assert max(cinza) - min(cinza) <= 3, cinza  # o recorte também perdeu a cor
+    assert cinza[0] > 55  # sem a película de escurecer (o vermelho em cinza é ~ 70; com ela seria ~ 35)
+    assert max(fundo) - min(fundo) <= 3 and max(fundo) < 80  # o fundo cinza (~ 124) e escurecido (~ 62)
+    assert _perto(colorido, (220, 30, 30), tol=3)  # outro arquivo: o recorte não herda nada
+
+
+@pytest.mark.navegador
+def test_ajustes_em_outras_escalas(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], fundo=_fundo(saturacao=0, sombras=0.6, desfoque=4))])
+    _metades(os.path.join(pasta, "fotos", "f.png"), (0x30, 0x10, 0x10), (0xd0, 0xd0, 0x40))
+    with render.Sessao(pasta) as s:
+        (um,) = s.png(str(tmp_path / "um"))
+        (meio,) = s.png(str(tmp_path / "meio"), escala=0.5)
+        (dois,) = s.png(str(tmp_path / "dois"), escala=2)
+    (e1, d1), = _pixels([um], (270, 675), (810, 675))
+    (e05, d05), = _pixels([meio], (135, 337), (405, 337))
+    (e2, d2), = _pixels([dois], (540, 1350), (1620, 1350))
+    for e, d in ((e1, d1), (e05, d05), (e2, d2)):
+        assert max(e) - min(e) <= 3 and max(d) - min(d) <= 3
+    for e, d in ((e05, d05), (e2, d2)):
+        assert abs(e[0] - e1[0]) <= 3 and abs(d[0] - d1[0]) <= 3
+
+
+@pytest.mark.navegador
+def test_duas_fotos_no_card_nao_misturam_ajustes(tmp_path):
+    from motor import render
+    esq = {"id": "p1", "tipo": "foto", "x": 0, "y": 0, "l": 540, "a": 1350, "arquivo": "fotos/f.png",
+           "trat": {"sombras": 1}}
+    dir_ = dict(esq, id="p2", x=540, trat={"realces": -1})
+    pasta = _prj(tmp_path, [_card([esq, dir_])])
+    _imagem(os.path.join(pasta, "fotos", "f.png"), (540, 1350), (0x30, 0x30, 0x30))
+    ((e, d),) = _pixels(render.png(pasta), (270, 675), (810, 675))
+    assert e[0] > 0x30 + 15  # sombras clareou a da esquerda
+    assert abs(d[0] - 0x30) <= 6  # realces não mexe no escuro da direita
+
+
+# ---------------------------------------------------------------- recorte sob demanda
+
+def _projeto_com_recorte(tmp_path, nome="prj"):
+    caixa = {"x": 0, "y": 0, "l": 1080, "a": 1350}
+    recorte = dict(caixa, id="p1", tipo="recorte", arquivo="fotos/x.jpg")
+    pasta = _prj(tmp_path, [_card([], "c1"), _card([recorte], "c2", fundo=_fundo("fotos/x.jpg"))], nome=nome)
+    _imagem(os.path.join(pasta, "fotos", "x.jpg"), (540, 675), (128, 128, 128))
+    return pasta
+
+
+@pytest.mark.navegador
+def test_recorte_que_falta_e_gerado(tmp_path, monkeypatch):
+    from motor import foto, render
+    chamadas = []
+
+    def duble(pasta_prj, arquivo):
+        chamadas.append(arquivo)
+        return _recorte_sintetico(pasta_prj, os.path.basename(arquivo), cor=(0, 255, 0, 255))
+
+    monkeypatch.setattr(foto, "recorte", duble)
+    pasta = _projeto_com_recorte(tmp_path)
+    _, segundo = render.png(pasta)
+    assert chamadas == ["fotos/x.jpg"]
+    with Image.open(segundo) as im:
+        assert _perto(im.convert("RGB").getpixel((540, 650)), (0, 255, 0))
+    with render.Sessao(pasta) as s:
+        s.png(str(tmp_path / "de novo"))
+    assert chamadas == ["fotos/x.jpg"]
+
+
+@pytest.mark.navegador
+def test_recorte_sem_pessoa_da_erro_claro(tmp_path, monkeypatch):
+    from motor import foto, render
+    monkeypatch.setattr(foto, "recorte", lambda pasta_prj, arquivo: None)
+    pasta = _projeto_com_recorte(tmp_path)
+    with pytest.raises(render.ErroRender) as e:
+        render.png(pasta)
+    assert "fotos/x.jpg" in str(e.value) and "card 2" in str(e.value)
+
+
+def test_recorte_com_erro_de_foto_vira_erro_de_render(tmp_path, monkeypatch):
+    from motor import foto, render
+
+    def quebra(pasta_prj, arquivo):
+        raise foto.ErroFoto("não consegui abrir x.jpg: exporte a foto em JPG")
+
+    monkeypatch.setattr(foto, "recorte", quebra)
+    pasta = _projeto_com_recorte(tmp_path)
+    with pytest.raises(render.ErroRender) as e:
+        render.png(pasta)
+    assert "não consegui abrir x.jpg" in str(e.value)

@@ -21,6 +21,15 @@ NOMES_PALETA = ("fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "a
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
+# ajustes de cor de foto em `trat`: campo -> (menor, maior, padrão); no padrão a foto fica como é
+AJUSTES_COR = {
+    "saturacao": (0, 2, 1),
+    "contraste": (0, 2, 1),
+    "brilho": (0, 2, 1),
+    "realces": (-1, 1, 0),
+    "sombras": (-1, 1, 0),
+}
+
 
 class ErroProjeto(Exception):
     """Erro do projeto, com mensagem pronta pra mostrar à pessoa."""
@@ -122,10 +131,14 @@ def _val_enq(erros, caminho, v):
 
 def _val_trat(erros, caminho, v):
     if not isinstance(v, dict):
-        erros.append("%s: precisa ser objeto {escurecer, degrade, desfoque}" % caminho)
+        erros.append("%s: precisa ser objeto {escurecer, degrade, desfoque, saturacao, contraste, brilho, "
+                     "realces, sombras}" % caminho)
         return
     for k in ("escurecer", "degrade", "desfoque"):
         _checar(erros, caminho, v, k, _num, "precisa ser número")
+    for k, (menor, maior, _) in AJUSTES_COR.items():
+        _checar(erros, caminho, v, k, lambda x, a=menor, b=maior: _num(x) and a <= x <= b,
+                "precisa ser número de %g a %g" % (menor, maior))
 
 
 def _val_campos_texto(erros, c, o):
@@ -300,8 +313,14 @@ def _enq():
     return {"x": 0.5, "y": 0.5, "zoom": 1}
 
 
-def _trat():
-    return {"escurecer": 0, "degrade": 0, "desfoque": 0}
+def _trat(trat=None):
+    """O `trat` com os campos que faltam no padrão."""
+    t = dict(trat or {})
+    for k, v in (("escurecer", 0), ("degrade", 0), ("desfoque", 0)):
+        t.setdefault(k, v)
+    for k, (_, _, padrao) in AJUSTES_COR.items():
+        t.setdefault(k, padrao)
+    return t
 
 
 def _padroes_texto(o):
@@ -334,7 +353,7 @@ def _preencher(dados):
         f = card["fundo"]
         if f["tipo"] == "foto":
             f.setdefault("enq", _enq())
-            f.setdefault("trat", _trat())
+            f["trat"] = _trat(f.get("trat"))
         for p in card["pecas"]:
             p.setdefault("rot", 0)
             t = p["tipo"]
@@ -343,7 +362,7 @@ def _preencher(dados):
                 _padroes_texto(p)
             elif t == "foto":
                 p.setdefault("enq", _enq())
-                p.setdefault("trat", _trat())
+                p["trat"] = _trat(p.get("trat"))
                 p.setdefault("raio", 0)
             elif t == "recorte":
                 p.setdefault("enq", _enq())

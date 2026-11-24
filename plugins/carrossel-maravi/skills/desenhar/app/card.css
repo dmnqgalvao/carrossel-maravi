@@ -36,6 +36,13 @@
   object-fit: contain;
 }
 
+.cm-filtros {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
 .pelicula {
   position: absolute;
   inset: 0;

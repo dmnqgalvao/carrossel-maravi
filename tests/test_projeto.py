@@ -267,3 +267,38 @@ def test_gravar_exige_id(prj, tirar):
     with pytest.raises(ErroProjeto):
         projeto.gravar(prj, _escrever_sem_id(prj, tirar))
     assert open(arq, "rb").read() == antes
+
+
+# ---------------------------------------------------------------- ajustes de cor da foto
+
+AJUSTES_PADRAO = {"saturacao": 1, "contraste": 1, "brilho": 1, "realces": 0, "sombras": 0}
+
+
+def test_trat_ajustes_tem_padrao(prj):
+    foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "a.jpg"}
+    parcial = dict(foto, trat={"escurecer": 0.3})
+    projeto.compor(prj, [card(pecas=[foto, parcial], fundo={"tipo": "foto", "arquivo": "b.jpg"})])
+    c = projeto.ler(prj)["cards"][0]
+    for trat in (c["pecas"][0]["trat"], c["pecas"][1]["trat"], c["fundo"]["trat"]):
+        for k, v in AJUSTES_PADRAO.items():
+            assert trat[k] == v, k
+    assert c["pecas"][1]["trat"]["escurecer"] == 0.3
+    assert c["pecas"][1]["trat"]["degrade"] == 0 and c["pecas"][1]["trat"]["desfoque"] == 0
+
+
+def test_trat_ajuste_fora_da_faixa():
+    foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "a.jpg",
+            "trat": {"saturacao": 3, "realces": -2, "brilho": "muito", "contraste": True}}
+    erros = projeto.validar({"versao": 1, "nome": "a", "cards": [card(pecas=[foto])]})
+    for campo in ("saturacao", "realces", "brilho", "contraste"):
+        assert any(e.startswith("cards[0].pecas[0].trat.%s:" % campo) for e in erros), campo
+    ok = dict(foto, trat={"saturacao": 0, "contraste": 2, "brilho": 0.5, "realces": -1, "sombras": 1})
+    assert projeto.validar({"versao": 1, "nome": "a", "cards": [card(pecas=[ok])]}) == []
+
+
+def test_fundo_de_foto_aceita_ajustes():
+    bom = {"tipo": "foto", "arquivo": "a.jpg", "trat": {"saturacao": 0, "sombras": 0.4}}
+    assert projeto.validar({"versao": 1, "nome": "a", "cards": [card(fundo=bom)]}) == []
+    ruim = {"tipo": "foto", "arquivo": "a.jpg", "trat": {"sombras": 1.5}}
+    erros = projeto.validar({"versao": 1, "nome": "a", "cards": [card(fundo=ruim)]})
+    assert any(e.startswith("cards[0].fundo.trat.sombras:") for e in erros)

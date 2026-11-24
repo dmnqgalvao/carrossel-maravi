@@ -14,6 +14,10 @@
  *
  * Unidades: px do card (1080 x 1350); `rot` em graus, horário, em volta do centro da peça;
  * `espaco_letras` em em (0.1 num texto de 100 px = 10 px por letra); `trat.desfoque` em px.
+ *
+ * Foto: primeiro os ajustes de cor (brilho, contraste, realces/sombras, saturação), depois o
+ * desfoque, e por cima a película de `escurecer` e o `degrade`. No padrão nenhum filtro entra.
+ * Um recorte usa os ajustes de cor da primeira foto do card com o mesmo arquivo (ou do fundo).
  */
 (function () {
   "use strict";
@@ -24,8 +28,11 @@
   var SOMBRA_RAIO = 60;
   var SOMBRA_OPACIDADE = 0.45;
   var DEGRADE_ALTURA = 55; // % da altura, de baixo pra cima
+  var CURVA_TRECHOS = 64; // a curva de tons é uma tabela com 65 pontos
+  var CURVA_FORCA = 0.15; // realces ou sombras em ±1 sobem/descem o meio da sua metade em 15% (até 1/2π a curva só sobe)
+  var SVG_NS = "http://www.w3.org/2000/svg";
 
-  var estado = { alvo: null, projeto: null };
+  var estado = { alvo: null, projeto: null, filtros: 0 };
 
   function erro(msg) {
     return new Error("CM: " + msg);
@@ -211,6 +218,63 @@
     return div;
   }
 
+  // ---------------------------------------------------------------- ajustes de cor
+
+  function ajuste(trat, campo, padrao) {
+    return trat && trat[campo] != null ? trat[campo] : padrao;
+  }
+
+  // Curva de tons em sRGB: y = x + força · q · |sen 2πx|, com q = sombras na metade escura e
+  // q = realces na clara. Preto, cinza do meio e branco nunca saem do lugar.
+  function tabelaDeTons(sombras, realces) {
+    var pontos = [];
+    for (var i = 0; i <= CURVA_TRECHOS; i++) {
+      var x = i / CURVA_TRECHOS;
+      var q = x < 0.5 ? sombras : realces;
+      pontos.push(prender(x + CURVA_FORCA * q * Math.abs(Math.sin(2 * Math.PI * x)), 0, 1).toFixed(5));
+    }
+    return pontos.join(" ");
+  }
+
+  // Filtro SVG da curva, guardado dentro da peça (`onde`); devolve o id, único na página.
+  function filtroDeTons(sombras, realces, onde) {
+    estado.filtros += 1;
+    var id = "cm-tons-" + estado.filtros;
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "cm-filtros");
+    svg.setAttribute("aria-hidden", "true");
+    var filtro = document.createElementNS(SVG_NS, "filter");
+    filtro.setAttribute("id", id);
+    filtro.setAttribute("color-interpolation-filters", "sRGB");
+    var transf = document.createElementNS(SVG_NS, "feComponentTransfer");
+    var tabela = tabelaDeTons(sombras, realces);
+    ["feFuncR", "feFuncG", "feFuncB"].forEach(function (nome) {
+      var fn = document.createElementNS(SVG_NS, nome);
+      fn.setAttribute("type", "table");
+      fn.setAttribute("tableValues", tabela);
+      transf.appendChild(fn);
+    });
+    filtro.appendChild(transf);
+    svg.appendChild(filtro);
+    onde.appendChild(svg);
+    return id;
+  }
+
+  // O `filter` CSS dos ajustes de cor de `trat` ("" no padrão).
+  function filtroDeCor(trat, onde) {
+    var partes = [];
+    var brilho = ajuste(trat, "brilho", 1);
+    var contraste = ajuste(trat, "contraste", 1);
+    var realces = ajuste(trat, "realces", 0);
+    var sombras = ajuste(trat, "sombras", 0);
+    var saturacao = ajuste(trat, "saturacao", 1);
+    if (brilho !== 1) partes.push("brightness(" + brilho + ")");
+    if (contraste !== 1) partes.push("contrast(" + contraste + ")");
+    if (realces || sombras) partes.push("url(#" + filtroDeTons(sombras, realces, onde) + ")");
+    if (saturacao !== 1) partes.push("saturate(" + saturacao + ")");
+    return partes.join(" ");
+  }
+
   function imagemEnquadrada(div, p, img) {
     var j = janela(img.l, img.a, p.l, p.a, p.enq);
     var k = p.l / j.sl;
@@ -231,12 +295,13 @@
     div.style.borderRadius = (p.raio || 0) + "px";
     var img = ctx.imagens[url(p.arquivo, ctx.base)];
     var trat = p.trat || {};
+    var cores = filtroDeCor(trat, div);
     if (trat.desfoque) {
       // o desfoque deixa a borda meio transparente; uma cópia nítida por baixo fecha a caixa
-      imagemEnquadrada(div, p, img);
-      imagemEnquadrada(div, p, img).style.filter = "blur(" + trat.desfoque + "px)";
+      imagemEnquadrada(div, p, img).style.filter = cores;
+      imagemEnquadrada(div, p, img).style.filter = (cores ? cores + " " : "") + "blur(" + trat.desfoque + "px)";
     } else {
-      imagemEnquadrada(div, p, img);
+      imagemEnquadrada(div, p, img).style.filter = cores;
     }
     if (trat.escurecer) {
       var pel = document.createElement("div");
@@ -258,7 +323,9 @@
   function pecaRecorte(p, ctx) {
     var div = novaPeca(p);
     caixa(div, p);
-    imagemEnquadrada(div, p, ctx.imagens[url(arquivoDoRecorte(p.arquivo), ctx.base)]);
+    var el = imagemEnquadrada(div, p, ctx.imagens[url(arquivoDoRecorte(p.arquivo), ctx.base)]);
+    var trat = Object.prototype.hasOwnProperty.call(ctx.ajustesDoCard, p.arquivo) ? ctx.ajustesDoCard[p.arquivo] : null;
+    el.style.filter = filtroDeCor(trat, div);
     girar(div, p.rot);
     return div;
   }
@@ -323,7 +390,21 @@
     return { tipo: "foto", id: "", x: 0, y: 0, l: CARD_L, a: CARD_A, arquivo: f.arquivo, enq: f.enq, trat: f.trat };
   }
 
+  // arquivo -> trat da primeira foto do card com esse arquivo (o fundo só se nenhuma peça tiver)
+  function ajustesPorArquivo(card) {
+    var mapa = {};
+    function guardar(arquivo, trat) {
+      if (!Object.prototype.hasOwnProperty.call(mapa, arquivo)) mapa[arquivo] = trat || {};
+    }
+    (card.pecas || []).forEach(function (p) {
+      if (p.tipo === "foto") guardar(p.arquivo, p.trat);
+    });
+    if (card.fundo && card.fundo.tipo === "foto") guardar(card.fundo.arquivo, card.fundo.trat);
+    return mapa;
+  }
+
   function desenharCard(card, ctx) {
+    ctx.ajustesDoCard = ajustesPorArquivo(card);
     var sec = document.createElement("section");
     sec.className = "card";
     sec.dataset.id = card.id;
