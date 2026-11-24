@@ -323,12 +323,53 @@ def test_tarja_tamanho_sai_do_texto(tmp_path):
     assert (mt["x"], mt["y"]) == (pytest.approx(100), pytest.approx(100))
     assert mt["l"] == pytest.approx(ms["l"] + 60, abs=1)
     assert mt["a"] == pytest.approx(ms["a"] + 20, abs=1)
+    # tarja automática continua automática: nada de l ou a gravado
     gravada = projeto.ler(pasta)["cards"][0]["pecas"][0]
-    assert gravada["l"] == pytest.approx(mt["l"], abs=1) and gravada["a"] == pytest.approx(mt["a"], abs=0.5)
-    # medir de novo com a largura já gravada não muda nada (nem quebra a linha)
-    de_novo = _medida(render.medir(pasta), "p1")
-    assert de_novo["linhas"] == 1
-    assert (de_novo["l"], de_novo["a"]) == (pytest.approx(gravada["l"], abs=0.5), pytest.approx(gravada["a"], abs=0.5))
+    assert (gravada["l"], gravada["a"]) == (0, 0)
+    projeto.mudar_peca(pasta, "c1", "p1", {"texto": dict(texto, trechos=[{"t": "abc def ghi jkl", "voz": "conversa"}])})
+    maior = _medida(render.medir(pasta), "p1")
+    assert maior["l"] > mt["l"] + 40
+    assert maior["linhas"] == 1
+
+
+@pytest.mark.navegador
+def test_tarja_de_largura_fixa_grava_so_a_altura(tmp_path):
+    from motor import render
+    texto = {"trechos": [{"t": "uma duas tres quatro cinco seis", "voz": "conversa"}], "tam": 40, "papel": "detalhe"}
+    tarja = {"id": "p1", "tipo": "tarja", "x": 100, "y": 100, "l": 300, "cor": "acento", "pad": {"x": 30, "y": 10},
+             "texto": texto}
+    pasta = _prj(tmp_path, [_card([tarja])])
+    m = _medida(render.medir(pasta), "p1")
+    assert m["l"] == pytest.approx(300, abs=0.5)
+    assert m["linhas"] >= 2
+    gravada = projeto.ler(pasta)["cards"][0]["pecas"][0]
+    assert gravada["l"] == 300
+    assert gravada["a"] > 0 and gravada["a"] == pytest.approx(m["a"], abs=0.5)
+
+
+@pytest.mark.navegador
+def test_espaco_letras_em_em(tmp_path):
+    from motor import render
+    t = "abcdef"
+    pasta = _prj(tmp_path, [_card([_texto("p1", t, tam=100, l=1000),
+                                   _texto("p2", t, tam=100, l=1000, y=500, espaco_letras=0.1)])])
+    med = render.medir(pasta)
+    diferenca = _medida(med, "p2")["l"] - _medida(med, "p1")["l"]
+    assert diferenca == pytest.approx(10 * len(t), abs=12)
+
+
+@pytest.mark.navegador
+def test_foto_desfocada_cobre_a_caixa(tmp_path):
+    from motor import render
+    cor = (30, 60, 90)
+    pasta = _prj(tmp_path, [_card([], fundo={"tipo": "foto", "arquivo": "fotos/lisa.png",
+                                           "trat": {"escurecer": 0, "degrade": 0, "desfoque": 20}})])
+    _imagem(os.path.join(pasta, "fotos", "lisa.png"), (1080, 1350), cor)
+    (saida,) = render.png(pasta)
+    with Image.open(saida) as im:
+        im = im.convert("RGB")
+        for ponto in ((0, 0), (1079, 0), (0, 1349), (1079, 1349), (540, 0), (540, 1349), (0, 675), (1079, 675)):
+            assert _perto(im.getpixel(ponto), cor, tol=3), ponto
 
 
 @pytest.mark.navegador

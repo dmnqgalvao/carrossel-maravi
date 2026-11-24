@@ -13,7 +13,7 @@
  *     largura, altura tamanho da peça sem rotação (o que se grava de volta no projeto)
  *
  * Unidades: px do card (1080 x 1350); `rot` em graus, horário, em volta do centro da peça;
- * `espaco_letras` e `trat.desfoque` em px.
+ * `espaco_letras` em em (0.1 num texto de 100 px = 10 px por letra); `trat.desfoque` em px.
  */
 (function () {
   "use strict";
@@ -149,7 +149,7 @@
     bloco.style.fontSize = t.tam + "px";
     bloco.style.lineHeight = String(t.entrelinha == null ? 1.2 : t.entrelinha);
     bloco.style.textAlign = { esq: "left", centro: "center", dir: "right" }[t.alinhamento || "esq"];
-    bloco.style.letterSpacing = (t.espaco_letras || 0) + "px";
+    bloco.style.letterSpacing = (t.espaco_letras || 0) + "em";
     var transforma = "none";
     if (t.caixa === "alta") transforma = "uppercase";
     else if (t.papel === "titulo" && marca.titulo_caixa === "alta") transforma = "uppercase";
@@ -229,9 +229,15 @@
     var div = novaPeca(p);
     caixa(div, p);
     div.style.borderRadius = (p.raio || 0) + "px";
-    var el = imagemEnquadrada(div, p, ctx.imagens[url(p.arquivo, ctx.base)]);
+    var img = ctx.imagens[url(p.arquivo, ctx.base)];
     var trat = p.trat || {};
-    if (trat.desfoque) el.style.filter = "blur(" + trat.desfoque + "px)";
+    if (trat.desfoque) {
+      // o desfoque deixa a borda meio transparente; uma cópia nítida por baixo fecha a caixa
+      imagemEnquadrada(div, p, img);
+      imagemEnquadrada(div, p, img).style.filter = "blur(" + trat.desfoque + "px)";
+    } else {
+      imagemEnquadrada(div, p, img);
+    }
     if (trat.escurecer) {
       var pel = document.createElement("div");
       pel.className = "pelicula";

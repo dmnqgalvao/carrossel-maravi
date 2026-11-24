@@ -4,7 +4,6 @@ Quem desenha é `app/card.js`; aqui só se abre a página, entrega o projeto e l
 """
 
 import io
-import math
 import os
 import re
 from pathlib import Path
@@ -145,7 +144,9 @@ class Sessao:
 
 
 def medir(pasta):
-    """Mede e grava no projeto a altura real de cada texto e o tamanho real de cada tarja."""
+    """Mede e grava no projeto a altura real (sem rotação) de cada texto e de cada tarja de largura fixa.
+
+    Tarja com l == 0 é automática: aparece nas medidas, mas nada dela é gravado."""
     with Sessao(pasta) as s:
         medidas = s.medir()
     dados = projeto.ler(pasta)
@@ -155,9 +156,9 @@ def medir(pasta):
             m = por_peca.get((card["id"], p["id"]))
             if not m:
                 continue
-            p["a"] = round(m["altura"], 2)
             if p["tipo"] == "tarja" and not p.get("l"):
-                p["l"] = math.ceil(m["largura"])  # pra cima, senão o texto quebra na próxima vez
+                continue  # tarja automática continua automática: o tamanho sai do texto a cada desenho
+            p["a"] = round(m["altura"], 2)
     projeto.gravar(pasta, dados)
     return medidas
 
