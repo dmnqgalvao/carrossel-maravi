@@ -10,8 +10,8 @@ O layout de um card sai do que a copy traz, não de um molde. Este arquivo tem u
 |---|---|
 | o gancho (primeiro card) | `capa` |
 | uma pessoa, um lugar ou uma coisa, e um fato sobre ela | `personagem-e-fato` |
-| um item de uma lista de itens equivalentes, um por card | `lista-em-serie` (no card, grave `tipo: "lista"`) |
-| três a cinco itens curtos que cabem num card só | `lista-no-card` |
+| uma lista de itens equivalentes que ocupa vários cards: um item por card, ou três a quatro itens curtos por card | `lista-em-serie` (no card, grave `tipo: "lista"`) |
+| uma lista curta, de três a cinco itens, que cabe inteira num card só | `lista-no-card` |
 | dois lados: certo e errado, mito e verdade, antes e depois | `comparacao` |
 | passos, fases, uma sequência no tempo | `processo` |
 | um número que sozinho já é a notícia | `numero` |
@@ -128,9 +128,9 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 
 ## lista-em-serie
 
-**Quando:** a copy é uma lista de itens do mesmo peso (dicas, erros, sinais, produtos, lugares) e cada item vira um card, com nome e uma explicação curta.
+**Quando:** a copy é uma lista de itens do mesmo peso (dicas, erros, sinais, produtos, lugares) que ocupa vários cards seguidos. É a lista que atravessa cards no mesmo molde; a que cabe inteira num card só, no meio de cards de outros tipos, é `lista-no-card`.
 
-**Peças:** um layout só, repetido igual em todos os cards da série. De um card pro outro mudam a foto (ou a cor do fundo) e o texto, mais nada. Grave `tipo: "lista"` nesses cards: é assim que o `conferir` sabe que a repetição é de propósito e não dispara o A7.
+**Peças:** um layout só, repetido igual em todos os cards da série. De um card pro outro mudam a foto (ou a cor do fundo) e o texto, mais nada. Quantos itens por card depende do item: se cada um tem foto própria ou pede explicação (mais de umas 12 palavras), é um item por card, como no exemplo; se os itens são curtos e não têm foto, vão três por card, quatro no máximo (primeira variação). Grave `tipo: "lista"` nesses cards: é assim que o `conferir` sabe que a repetição é de propósito e não dispara o A7.
 
 ```json
 {"papel": "meio", "tipo": "lista",
@@ -148,18 +148,19 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 
 **Variações:**
 
+- **Três ou quatro itens por card:** pra lista comprida de itens curtos (seis itens ou mais, cada um com até umas 12 palavras e sem foto própria). Cada card leva três itens, quatro no máximo, num molde só: as peças são as do exemplo de `lista-no-card` (título e uma barra por item), no mesmo lugar em todos os cards. Quando a lista não cabe, ela continua no card seguinte com o mesmo molde; a letra não diminui e nenhum card fica com cinco. O título se repete igual em todos, a numeração dos itens segue de um card pro outro, e o que varia é a cor do fundo ou das barras. Todos os cards com `tipo: "lista"`.
 - **Pessoa de um lado da foto:** o bloco vai pro lado oposto e a série inteira segue esse lado; se a pessoa troca de lado entre as fotos, o bloco espelha junto.
 - **Sem foto:** fundo de cor que alterna a cada card (claro, escuro, acento) com o mesmo layout: título de 62 a 72 no alto, fio fino, explicação de 40 a 44.
 - **Itens de uma palavra só:** a foto no card todo e só a palavra, de 82 a 108, na área calma. A foto explica o resto.
 - **Depois da série, quebre:** o card seguinte muda de fundo e de layout, pra marcar que a lista acabou.
 
-**Quanto cabe:** 16 a 35 palavras por card (título de 4 a 10, explicação de 10 a 25). Se cada item tem menos de 8 palavras, junte de três a quatro num card com `lista-no-card`.
+**Quanto cabe:** 16 a 35 palavras por card com um item (título de 4 a 10, explicação de 10 a 25); 30 a 50 palavras por card com três ou quatro itens.
 
 **Esquema:** [esquemas/lista-em-serie.svg](esquemas/lista-em-serie.svg)
 
 ## lista-no-card
 
-**Quando:** três a cinco itens curtos e paralelos que pertencem ao mesmo card: checklist, requisitos, sinais, o que está incluso. Cada item tem até umas 12 palavras.
+**Quando:** três a cinco itens curtos e paralelos que pertencem ao mesmo card: checklist, requisitos, sinais, o que está incluso. Cada item tem até umas 12 palavras. É a lista que começa e acaba neste card; se ela continua no card seguinte, é série (`lista-em-serie`).
 
 **Peças:** um título e os itens, cada um na sua barra. Lista vira objeto (barra, caixa, etiqueta); marcador de bolinha nunca (regra 25).
 
@@ -185,7 +186,7 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 
 - **Etiquetas tortas:** pra itens de 1 a 4 palavras, cada item numa `tarja` com `rot` de 2 a 5 graus, alternando o sinal e o recuo (esquerda, direita, centro), encostando uma na outra. O `conferir` vai avisar A2, porque conta cada tarja como um destaque: aqui pode manter, desde que mais nada no card esteja destacado.
 - **Com foto e pessoa de um lado:** a foto ocupa o card, a pessoa fica no lado dela e as barras, mais estreitas (`l` de 480 a 540), empilham no lado oposto.
-- **Passou de cinco itens:** dois cards no mesmo molde, com a lista dividida ao meio. A fonte não diminui.
+- **Passou de cinco itens:** deixou de ser esta receita. A lista vira série: dois ou mais cards no mesmo molde, com três ou quatro itens cada e `tipo: "lista"` (receita `lista-em-serie`). A fonte não diminui.
 
 **Quanto cabe:** 30 a 60 palavras: título, 3 a 5 itens de 3 a 12 palavras cada e uma linha de fecho.
 
@@ -249,9 +250,23 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 **Variações:**
 
 - **Um passo por card:** a mesma linha horizontal atravessa todos os cards na mesma altura (`forma: "linha"` de x 0 a 1080) e o marco anda pra direita a cada card. Nome do passo de 55 a 64, explicação de 38. No fecho, o marco chega ao fim.
-- **Fases que avançam:** uma `forma` de cor que cresce de card em card (ocupa 25% do card no primeiro passo, 50% no segundo, 75% no terceiro).
+- **Fases que avançam, entre cards:** uma `forma` de cor que cresce de card em card (ocupa 25% do card no primeiro passo, 50% no segundo, 75% no terceiro). A divisa entre as duas cores pode ser uma diagonal: a `forma` maior que o card, com `rot` de 6 a 10 graus, andando um pouco a cada card.
 - **Com foto e pessoa de um lado:** a pessoa fica no lado dela e a linha do tempo desce pelo lado oposto, com `l` de texto de 420 a 480 e no máximo três passos.
 - **Sequência de decisão** ("se sim… se não…"): caixas de contorno ligadas por linhas, de cima pra baixo, com no máximo quatro caixas.
+- **Diagonal que avança, num card só:** os passos descem em escada. Cada bloco começa mais à direita e mais abaixo que o anterior, sempre com o mesmo deslocamento (no exemplo, 160 pra direita e 270 pra baixo), a mesma largura e o mesmo `alinhamento: "esq"`: os blocos andam, o eixo de leitura não muda. Um traço curto em cima de cada bloco marca o degrau. Três passos, quatro no máximo, e o último bloco ainda termina dentro da margem direita.
+
+```json
+{"papel": "meio", "tipo": "processo", "fundo": {"tipo": "cor", "cor": "fundo_escuro"},
+ "pecas": [
+  {"tipo": "texto", "x": 108, "y": 190, "l": 864, "tam": 64, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "Do pedido à sua mesa,\nem três passos", "voz": "grita", "cor": "texto_claro"}]},
+  {"tipo": "forma", "forma": "ret", "x": 108, "y": 420, "l": 72, "a": 6, "cor": "acento"},
+  {"tipo": "texto", "x": 108, "y": 446, "l": 520, "tam": 38, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Você escolhe o sabor.", "voz": "conversa", "peso": 700, "cor": "texto_claro"}, {"t": " A gente confirma a data no mesmo dia.", "voz": "conversa", "cor": "texto_claro"}]},
+  {"tipo": "forma", "forma": "ret", "x": 268, "y": 690, "l": 72, "a": 6, "cor": "acento"},
+  {"tipo": "texto", "x": 268, "y": 716, "l": 520, "tam": 38, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "A massa descansa.", "voz": "conversa", "peso": 700, "cor": "texto_claro"}, {"t": " Dois dias de geladeira, sem pressa.", "voz": "conversa", "cor": "texto_claro"}]},
+  {"tipo": "forma", "forma": "ret", "x": 428, "y": 960, "l": 72, "a": 6, "cor": "acento"},
+  {"tipo": "texto", "x": 428, "y": 986, "l": 520, "tam": 38, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "O bolo sai do forno.", "voz": "conversa", "peso": 700, "cor": "texto_claro"}, {"t": " E chega na sua casa até as dez da manhã.", "voz": "conversa", "cor": "texto_claro"}]}
+ ]}
+```
 
 **Quanto cabe:** 30 a 50 palavras num card com três ou quatro passos (até 12 palavras por passo); 19 a 38 palavras quando é um passo por card.
 
