@@ -113,7 +113,10 @@ def _baixar_modelo(caminho):
     tmp = caminho + ".baixando"
     try:
         with urllib.request.urlopen(URL_MODELO, timeout=120) as r, open(tmp, "wb") as f:
+            esperado = r.headers.get("Content-Length")
             shutil.copyfileobj(r, f)
+        if esperado is not None and os.path.getsize(tmp) != int(esperado):
+            raise OSError("o download parou no meio (%d de %s bytes)" % (os.path.getsize(tmp), esperado))
         os.replace(tmp, caminho)
     except (urllib.error.URLError, OSError) as e:
         if os.path.exists(tmp):
@@ -135,7 +138,11 @@ def _modelo():
         opcoes.log_severity_level = 3
         opcoes.intra_op_num_threads = max(1, (os.cpu_count() or 4) - 1)
         prefere = [p for p in ("CoreMLExecutionProvider", "CUDAExecutionProvider") if p in ort.get_available_providers()]
-        _sessao = ort.InferenceSession(caminho, opcoes, providers=prefere + ["CPUExecutionProvider"])
+        try:
+            _sessao = ort.InferenceSession(caminho, opcoes, providers=prefere + ["CPUExecutionProvider"])
+        except Exception as e:
+            raise ErroFoto("o modelo que acha a pessoa na foto está estragado (%s). Apague o arquivo %s "
+                           "e tente de novo para baixar outra vez." % (e, caminho))
     return _sessao
 
 

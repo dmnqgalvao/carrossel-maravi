@@ -289,6 +289,59 @@ def test_modelo_sem_rede_da_erro_claro(dados, monkeypatch):
     assert not [f for f in os.listdir(pasta)]       # sem arquivo temporário sobrando
 
 
+class RespostaFalsa:
+    """Imita a resposta do urlopen: corpo `dados`, mas anuncia `anunciado` bytes em Content-Length."""
+
+    def __init__(self, dados, anunciado=None):
+        self._dados = dados
+        self._pos = 0
+        self.headers = {"Content-Length": str(len(dados) if anunciado is None else anunciado)}
+
+    def read(self, n=-1):
+        fim = len(self._dados) if n is None or n < 0 else self._pos + n
+        pedaco = self._dados[self._pos:fim]
+        self._pos += len(pedaco)
+        return pedaco
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+def test_modelo_download_cortado_nao_deixa_arquivo(dados, monkeypatch):
+    monkeypatch.setattr(foto, "_sessao", None)
+    monkeypatch.setattr(foto.urllib.request, "urlopen", lambda *a, **k: RespostaFalsa(b"x" * 100, anunciado=1000))
+    with pytest.raises(ErroFoto) as e:
+        foto._modelo()
+    assert "internet" in str(e.value)
+    assert os.listdir(os.path.join(dados, "modelos")) == []
+
+
+def test_modelo_download_completo_fica_no_lugar(dados, monkeypatch):
+    monkeypatch.setattr(foto, "_sessao", None)
+    monkeypatch.setattr(foto.urllib.request, "urlopen", lambda *a, **k: RespostaFalsa(b"y" * 5000))
+    os.makedirs(os.path.join(dados, "modelos"))
+    caminho = os.path.join(dados, "modelos", "modnet.onnx")
+    foto._baixar_modelo(caminho)
+    assert os.path.getsize(caminho) == 5000
+    assert os.listdir(os.path.join(dados, "modelos")) == ["modnet.onnx"]
+
+
+def test_modelo_arquivo_estragado_manda_apagar(dados, monkeypatch):
+    monkeypatch.setattr(foto, "_sessao", None)
+    pasta = os.path.join(dados, "modelos")
+    os.makedirs(pasta)
+    caminho = os.path.join(pasta, "modnet.onnx")
+    with open(caminho, "wb") as f:
+        f.write(b"lixo")
+    with pytest.raises(ErroFoto) as e:
+        foto._modelo()
+    assert caminho in str(e.value)
+    assert "apague" in str(e.value).lower()
+
+
 @pytest.mark.modelo
 def test_modelo_de_verdade(tmp_path, prj):
     from motor import dados_dir
