@@ -12,7 +12,7 @@ import sys
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import buscar, fontes, foto, marca, projeto, render  # noqa: E402
+from motor import buscar, conferir, fontes, foto, marca, projeto, render  # noqa: E402
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -176,7 +176,24 @@ def registrar_fotos(sub):
     p.set_defaults(func=_fotos)
 
 
-REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos]
+def _conferir(a):
+    achados = conferir.rodar(a.prj)
+    if a.json:
+        _mostrar(achados)
+    else:
+        print(conferir.formatar(achados))
+    if any(x["nivel"] == "erro" for x in achados):
+        a.saida = 1
+
+
+def registrar_conferir(sub):
+    p = sub.add_parser("conferir", help="confere o carrossel contra as regras de design (1 se houver erro)")
+    p.add_argument("prj")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_conferir)
+
+
+REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_conferir]
 
 
 def main(argv=None):
@@ -193,7 +210,7 @@ def main(argv=None):
     except (ErroProjeto, ErroMarca, ErroFonte, ErroRender, ErroFoto) as e:
         print(str(e), file=sys.stderr)
         return 2
-    return 0
+    return getattr(args, "saida", 0)
 
 
 if __name__ == "__main__":

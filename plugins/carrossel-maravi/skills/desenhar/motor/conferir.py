@@ -1,0 +1,390 @@
+"""Conferir: regras de design checadas por código, pra pegar erro antes de a pessoa ver o carrossel.
+
+`regras` é pura (recebe medidas, análises de foto e fundos prontos); `rodar` junta tudo."""
+
+import re
+
+from motor import foto as _foto
+from motor import geometria, marca as _marca
+
+CARD_L = geometria.CARD_L
+CARD_A = geometria.CARD_A
+FOLGA_ROSTO = 0.06
+MIN_CORPO = 30
+CONTRASTE_GRANDE = 3.0   # texto com tam >= 48
+CONTRASTE_NORMAL = 4.5
+TAM_GRANDE = 48
+MAX_FAMILIAS = 2
+MAX_TAMANHOS = 3
+GRADE_LAYOUT = 54
+MIN_LAYOUT_REPETIDO = 4
+TOL = 0.5
+
+
+# ---------------------------------------------------------------- ajudantes
+
+def _campos(peca):
+    """Os campos de texto de uma peça texto ou tarja (a tarja guarda os dela em `texto`)."""
+    if peca["tipo"] == "texto":
+        return peca
+    if peca["tipo"] == "tarja":
+        return peca.get("texto") or {}
+    return {}
+
+
+def _trechos(peca):
+    return _campos(peca).get("trechos") or []
+
+
+def _papel(peca):
+    return _campos(peca).get("papel")
+
+
+def _tam(peca):
+    return _campos(peca).get("tam") or 0
+
+
+def _sangra(peca):
+    return bool(peca.get("sangra") or _campos(peca).get("sangra"))
+
+
+def _trecho_cor(m, tr):
+    return _marca.cor(m, tr.get("cor") or "texto_escuro")
+
+
+def _fundo(card):
+    return card.get("fundo") or {"tipo": "cor", "cor": "fundo_claro"}
+
+
+def _nome_card(i, card):
+    return "card %d (%s)" % (i + 1, card.get("papel", "meio"))
+
+
+def _trecho_curto(peca, n=28):
+    t = re.sub(r"\s+", " ", "".join(tr.get("t", "") for tr in _trechos(peca))).strip()
+    t = t if len(t) <= n else t[:n].rstrip() + "…"
+    return "“%s”" % t
+
+
+def _nome_peca(peca):
+    if peca["tipo"] == "tarja":
+        return "a tarja %s" % _trecho_curto(peca)
+    if _papel(peca) == "titulo":
+        return "o título %s" % _trecho_curto(peca)
+    return "o texto %s" % _trecho_curto(peca)
+
+
+def _maiuscula(s):
+    return s[:1].upper() + s[1:]
+
+
+def _achado(nivel, regra, card, peca, msg):
+    return {"nivel": nivel, "regra": regra, "card": card["id"] if card else None,
+            "peca": peca["id"] if peca else None, "msg": msg}
+
+
+def _lugar_calmo(analise):
+    """Descreve a melhor área calma da foto com o vocabulário de foto.descrever; None se não há."""
+    calma = (analise or {}).get("calma") or []
+    if not calma:
+        return None
+    cx, cy = _foto._centro(calma[0])
+    h = _foto._terco(cx, ("à esquerda", "no centro", "à direita"))
+    v = _foto._terco(cy, ("no alto", "no meio", "embaixo"))
+    return h if v == "no meio" else "%s, %s" % (h, v)
+
+
+class _Ctx:
+    def __init__(self, projeto, medidas, analises, fundos):
+        self.marca = _marca.completar(projeto.get("marca") or {})
+        self.cards = projeto.get("cards") or []
+        self.analises = analises or {}
+        self.fundos = fundos or {}
+        self.medidas = {(m["card"], m["peca"]): m for m in (medidas or [])}
+
+    def medida(self, card, peca):
+        return self.medidas.get((card["id"], peca["id"]))
+
+    def textos(self, card):
+        """[(peca, medida)] de textos e tarjas, na ordem das camadas."""
+        return [(p, self.medida(card, p)) for p in card.get("pecas", []) if p["tipo"] in ("texto", "tarja")]
+
+
+# ---------------------------------------------------------------- erros
+
+def _e1(ctx):
+    for i, card in enumerate(ctx.cards):
+        pecas = card.get("pecas", [])
+        fundo = _fundo(card)
+        for k, p in enumerate(pecas):
+            m = ctx.medida(card, p) if p["tipo"] in ("texto", "tarja") else None
+            if not m or m["l"] * m["a"] <= 0:
+                continue
+            if any(q["tipo"] == "recorte" for q in pecas[k + 1:]):
+                continue  # palavra atrás da pessoa, de propósito
+            abaixo = ([fundo] if fundo.get("tipo") == "foto" else []) + \
+                [q for q in pecas[:k] if q["tipo"] == "foto"]
+            for f in abaixo:
+                analise = ctx.analises.get(f.get("arquivo"))
+                if not analise or not analise.get("rosto"):
+                    continue
+                caixa = geometria.img_para_card(analise["rosto"], analise["l"], analise["a"], dict(f, rot=0))
+                if caixa is None:
+                    continue
+                x, y, l, a = caixa
+                ex, ey = l * FOLGA_ROSTO, a * FOLGA_ROSTO
+                rosto = (x - ex, y - ey, l + 2 * ex, a + 2 * ey)
+                if geometria.intersecao((m["x"], m["y"], m["l"], m["a"]), rosto) > 0.02 * m["l"] * m["a"]:
+                    lugar = _lugar_calmo(analise)
+                    dica = ("mova pra a área calma da foto (%s)" % lugar) if lugar else \
+                        "mova pra fora do rosto (esta foto não tem área calma: pense em outra foto ou outro enquadramento)"
+                    yield _achado("erro", "E1", card, p, "%s do %s está em cima do rosto: %s."
+                                  % (_maiuscula(_nome_peca(p)), _nome_card(i, card), dica))
+                    break
+
+
+def _e2(ctx):
+    for i, card in enumerate(ctx.cards):
+        for p, _ in ctx.textos(card):
+            if _papel(p) == "corpo" and _tam(p) < MIN_CORPO:
+                yield _achado("erro", "E2", card, p, "%s do %s está com tamanho %s, pequeno demais pro corpo (mínimo %d): aumente."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), _tam(p), MIN_CORPO))
+
+
+def _mediana(imagem, caixa):
+    import numpy as np
+    x0, y0 = max(0, int(caixa[0])), max(0, int(caixa[1]))
+    x1 = min(imagem.width, int(caixa[0] + caixa[2] + 0.999))
+    y1 = min(imagem.height, int(caixa[1] + caixa[3] + 0.999))
+    if x1 <= x0 or y1 <= y0:
+        return None
+    pedaco = np.asarray(imagem.convert("RGB").crop((x0, y0, x1, y1))).reshape(-1, 3)
+    return tuple(int(v) for v in np.median(pedaco, axis=0))
+
+
+def _e3(ctx):
+    for i, card in enumerate(ctx.cards):
+        imagem = ctx.fundos.get(card["id"])
+        if imagem is None:
+            continue
+        for p, m in ctx.textos(card):
+            if not m:
+                continue
+            fundo = _mediana(imagem, (m["x"], m["y"], m["l"], m["a"]))
+            if fundo is None:
+                continue
+            minimo = CONTRASTE_GRANDE if _tam(p) >= TAM_GRANDE else CONTRASTE_NORMAL
+            razoes = [geometria.contraste(_trecho_cor(ctx.marca, tr), fundo) for tr in _trechos(p)]
+            if razoes and min(razoes) < minimo:
+                yield _achado("erro", "E3", card, p,
+                              "%s do %s tem pouco contraste com o fundo (%.1f, o mínimo é %.1f): troque a cor do texto ou do fundo, ou dê um apoio (tarja ou sombra)."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), min(razoes), minimo))
+
+
+def _familia(ctx, voz):
+    f = ctx.marca["fontes"].get(voz or "conversa") or ctx.marca["fontes"]["conversa"]
+    return f["familia"]
+
+
+def _e4(ctx):
+    for i, card in enumerate(ctx.cards):
+        familias = []
+        for p, _ in ctx.textos(card):
+            for tr in _trechos(p):
+                if tr.get("voz") == "extra" and p["tipo"] == "tarja":
+                    continue
+                fam = _familia(ctx, tr.get("voz"))
+                if fam not in familias:
+                    familias.append(fam)
+        if len(familias) > MAX_FAMILIAS:
+            yield _achado("erro", "E4", card, None, "O %s usa %d famílias de fonte (%s): fique com no máximo %d."
+                          % (_nome_card(i, card), len(familias), ", ".join(familias), MAX_FAMILIAS))
+
+
+def _e5(ctx):
+    for i, card in enumerate(ctx.cards):
+        for p, m in ctx.textos(card):
+            if not m or _sangra(p):
+                continue
+            if m["x"] < -TOL or m["y"] < -TOL or m["x"] + m["l"] > CARD_L + TOL or m["y"] + m["a"] > CARD_A + TOL:
+                yield _achado("erro", "E5", card, p, "%s do %s sai do card: puxe pra dentro (ou marque como sangra, se for de propósito)."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card)))
+
+
+def _e6(ctx):
+    for i, card in enumerate(ctx.cards):
+        for p, m in ctx.textos(card):
+            if m and m.get("estoura"):
+                yield _achado("erro", "E6", card, p, "Uma palavra de %s do %s é mais larga que a caixa: alargue a caixa ou diminua o tamanho."
+                              % (_nome_peca(p), _nome_card(i, card)))
+
+
+# ---------------------------------------------------------------- avisos
+
+def _a1(ctx):
+    for i, card in enumerate(ctx.cards):
+        tams = {round(_tam(p)) for p, _ in ctx.textos(card) if _papel(p) != "assinatura"}
+        if len(tams) > MAX_TAMANHOS:
+            yield _achado("aviso", "A1", card, None, "O %s usa %d tamanhos de letra (%s): reduza pra no máximo %d."
+                          % (_nome_card(i, card), len(tams), ", ".join(str(t) for t in sorted(tams)), MAX_TAMANHOS))
+
+
+def _grupos(trechos, chave):
+    """Quantos grupos de trechos seguidos têm `chave` verdadeira."""
+    n, dentro = 0, False
+    for tr in trechos:
+        if chave(tr):
+            n += 0 if dentro else 1
+            dentro = True
+        else:
+            dentro = False
+    return n
+
+
+def _destaques(ctx, p):
+    if p["tipo"] == "tarja":
+        return 1
+    trechos = p.get("trechos") or []
+    n = _grupos(trechos, lambda t: t.get("sublinhado")) + _grupos(trechos, lambda t: t.get("marca_texto"))
+    pesos = {}
+    for tr in trechos:
+        c = _trecho_cor(ctx.marca, tr)
+        pesos[c] = pesos.get(c, 0) + len(tr.get("t", "").strip())
+    if pesos:
+        dominante = max(pesos, key=lambda c: pesos[c])
+        n += _grupos(trechos, lambda t: _trecho_cor(ctx.marca, t) != dominante)
+    return n
+
+
+def _a2(ctx):
+    for i, card in enumerate(ctx.cards):
+        total = sum(_destaques(ctx, p) for p, _ in ctx.textos(card))
+        if total > 1:
+            yield _achado("aviso", "A2", card, None, "O %s tem %d destaques (sublinhado, marca-texto, cor diferente, tarja): fique com um só."
+                          % (_nome_card(i, card), total))
+
+
+def _a3(ctx):
+    margem = ctx.marca["margem"]
+    for i, card in enumerate(ctx.cards):
+        for p, m in ctx.textos(card):
+            if not m or p["tipo"] != "texto" or p.get("papel") == "assinatura" or _sangra(p):
+                continue
+            if m["x"] < margem - TOL or m["x"] + m["l"] > CARD_L - margem + TOL:
+                yield _achado("aviso", "A3", card, p, "%s do %s invade a margem de %d px: recue o texto pra dentro."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), margem))
+
+
+def _palavras(peca):
+    return sum(len(tr.get("t", "").split()) for tr in _trechos(peca))
+
+
+def _a4(ctx):
+    teto = ctx.marca["texto"]["teto"]
+    for i, card in enumerate(ctx.cards):
+        n = sum(_palavras(p) for p, _ in ctx.textos(card) if _papel(p) != "assinatura")
+        if n > teto:
+            yield _achado("aviso", "A4", card, None, "O %s tem %d palavras (o teto da marca é %d): corte texto ou divida em dois cards."
+                          % (_nome_card(i, card), n, teto))
+
+
+def _a5(ctx):
+    def cor_do(c):
+        f = _fundo(c)
+        return _marca.cor(ctx.marca, f.get("cor") or "fundo_claro") if f.get("tipo") == "cor" else None
+    for i in range(1, len(ctx.cards)):
+        a, b = cor_do(ctx.cards[i - 1]), cor_do(ctx.cards[i])
+        if a and a == b:
+            yield _achado("aviso", "A5", ctx.cards[i], None, "O %s e o %s têm o mesmo fundo liso: varie a cor ou use uma foto."
+                          % (_nome_card(i - 1, ctx.cards[i - 1]), _nome_card(i, ctx.cards[i])))
+
+
+def _a6(ctx):
+    for i, card in enumerate(ctx.cards):
+        if card.get("papel") == "capa" and _fundo(card).get("tipo") != "foto" \
+                and not any(p["tipo"] == "foto" for p in card.get("pecas", [])):
+            yield _achado("aviso", "A6", card, None, "A capa (%s) não tem foto: capa com foto prende mais o olhar." % _nome_card(i, card))
+
+
+def _assinatura_layout(card):
+    return (_fundo(card).get("tipo"),
+            tuple((p["tipo"], round(p.get("x", 0) / float(GRADE_LAYOUT)), round(p.get("y", 0) / float(GRADE_LAYOUT)))
+                  for p in card.get("pecas", [])))
+
+
+def _a7(ctx):
+    grupos = {}
+    for i, card in enumerate(ctx.cards):
+        if card.get("papel") == "meio":
+            grupos.setdefault(_assinatura_layout(card), []).append((i, card))
+    for membros in grupos.values():
+        if len(membros) >= MIN_LAYOUT_REPETIDO and any(c.get("tipo") != "lista" for _, c in membros):
+            pos = ", ".join(str(i + 1) for i, _ in membros)
+            yield _achado("aviso", "A7", membros[0][1], None,
+                          "Os cards %s têm o mesmo layout: mude a posição das peças em alguns pra criar ritmo." % pos)
+
+
+REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7]
+
+
+def regras(projeto, medidas, analises, fundos):
+    """Achados {nivel, regra, card, peca, msg}, por card na ordem do projeto, erros antes dos avisos."""
+    ctx = _Ctx(projeto, medidas, analises, fundos)
+    achados = [a for regra in REGRAS for a in regra(ctx)]
+    posicao = {c["id"]: i for i, c in enumerate(ctx.cards)}
+    achados.sort(key=lambda a: (posicao.get(a["card"], -1), a["nivel"] != "erro"))  # estável: mantém a ordem das regras
+    return achados
+
+
+# ---------------------------------------------------------------- tudo junto
+
+def _fotos_usadas(projeto):
+    usadas = []
+    for card in projeto["cards"]:
+        itens = ([card["fundo"]] if card.get("fundo", {}).get("tipo") == "foto" else []) + \
+            [p for p in card.get("pecas", []) if p["tipo"] in ("foto", "recorte")]
+        for f in itens:
+            if f.get("arquivo") and f["arquivo"] not in usadas:
+                usadas.append(f["arquivo"])
+    return usadas
+
+
+def rodar(pasta_prj):
+    """Mede o projeto, analisa as fotos e aplica as regras."""
+    from motor import render
+    with render.Sessao(pasta_prj) as s:
+        projeto = s.projeto
+        medidas = s.medir()
+        fundos = {c["id"]: s.fundo_sem_texto(c["id"]) for c in projeto["cards"]}
+    analises, falhas = {}, []
+    for arquivo in _fotos_usadas(projeto):
+        try:
+            analises[arquivo] = _foto.analisar(pasta_prj, arquivo)
+        except _foto.ErroFoto as e:
+            falhas.append("%s (%s)" % (arquivo, e))
+    achados = regras(projeto, medidas, analises, fundos)
+    if falhas:
+        achados.insert(0, {"nivel": "aviso", "regra": "A0", "card": None, "peca": None,
+                           "msg": "Não consegui analisar as fotos: %s. A regra do texto em cima do rosto não foi conferida."
+                                  % "; ".join(falhas)})
+    return achados
+
+
+def formatar(achados):
+    """Texto pra mostrar: achados agrupados por card, erros primeiro."""
+    if not achados:
+        return "tudo certo: nenhuma regra de design foi quebrada."
+    ordem, por_card = [], {}
+    for a in achados:
+        if a["card"] not in por_card:
+            por_card[a["card"]] = []
+            ordem.append(a["card"])
+        por_card[a["card"]].append(a)
+    linhas = []
+    for card in ordem:
+        linhas.append("geral" if card is None else "card %s" % card)
+        for a in sorted(por_card[card], key=lambda a: a["nivel"] != "erro"):
+            linhas.append("  %s %s: %s" % ("ERRO " if a["nivel"] == "erro" else "aviso", a["regra"], a["msg"]))
+    n_erros = sum(1 for a in achados if a["nivel"] == "erro")
+    linhas.append("%d erro(s), %d aviso(s)." % (n_erros, len(achados) - n_erros))
+    return "\n".join(linhas)

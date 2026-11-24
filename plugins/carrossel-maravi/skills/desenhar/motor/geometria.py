@@ -64,3 +64,29 @@ def caixa_girada(x, y, l, a, cx, cy, rot):
         xs.append(cx + dx * c - dy * s)
         ys.append(cy + dx * s + dy * c)
     return (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys))
+
+
+def _luminancia(cor):
+    """Luminância relativa (WCAG) de '#rrggbb' ou de uma tupla (r, g, b) de 0 a 255."""
+    if isinstance(cor, str):
+        h = cor.lstrip("#")
+        cor = (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+    canais = []
+    for v in cor[:3]:
+        c = v / 255.0
+        canais.append(c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * canais[0] + 0.7152 * canais[1] + 0.0722 * canais[2]
+
+
+def contraste(cor_a, cor_b):
+    """Razão de contraste WCAG (1 a 21) entre duas cores '#rrggbb' (ou tuplas rgb)."""
+    la, lb = _luminancia(cor_a), _luminancia(cor_b)
+    claro, escuro = max(la, lb), min(la, lb)
+    return (claro + 0.05) / (escuro + 0.05)
+
+
+def intersecao(a, b):
+    """Área da interseção de duas caixas (x, y, l, a)."""
+    l = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+    h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    return l * h if l > 0 and h > 0 else 0.0
