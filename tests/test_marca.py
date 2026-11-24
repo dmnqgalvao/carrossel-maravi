@@ -60,7 +60,7 @@ def test_validar_outros_campos():
     m["assinatura"] = {"tipo": "arroba", "texto": "@x", "posicao": "meio"}
     m["cantos"] = "bicudos"
     erros = " ".join(marca.validar(m))
-    for campo in ("fontes.conversa", "texto.alvo", "assinatura.posicao", "cantos"):
+    for campo in ("fontes.conversa", "texto.teto", "assinatura.posicao", "cantos"):
         assert campo in erros
 
 
