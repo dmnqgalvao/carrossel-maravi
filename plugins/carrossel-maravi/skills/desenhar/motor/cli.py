@@ -12,10 +12,11 @@ import sys
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import fontes, marca, projeto  # noqa: E402
+from motor import fontes, marca, projeto, render  # noqa: E402
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
 from motor.projeto import ErroProjeto  # noqa: E402
+from motor.render import ErroFonteFaltando, ErroRender  # noqa: E402
 
 
 def _json(texto):
@@ -140,7 +141,18 @@ def registrar_marca(sub):
     p.set_defaults(func=_fonte_conferir)
 
 
-REGISTRADORES = [registrar_projeto, registrar_marca]
+def registrar_render(sub):
+    p = sub.add_parser("medir", help="mede os textos e grava a altura real de cada um (JSON)")
+    p.add_argument("prj")
+    p.set_defaults(func=lambda a: _mostrar(render.medir(a.prj)))
+
+    p = sub.add_parser("exportar", help="exporta os cards (PNG em exportados/)")
+    p.add_argument("prj")
+    p.add_argument("formato", choices=["png"])
+    p.set_defaults(func=lambda a: print("\n".join(render.png(a.prj))))
+
+
+REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render]
 
 
 def main(argv=None):
@@ -151,7 +163,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         args.func(args)
-    except (ErroProjeto, ErroMarca, ErroFonte) as e:
+    except ErroFonteFaltando as e:
+        print(str(e), file=sys.stderr)
+        return 3
+    except (ErroProjeto, ErroMarca, ErroFonte, ErroRender) as e:
         print(str(e), file=sys.stderr)
         return 2
     return 0

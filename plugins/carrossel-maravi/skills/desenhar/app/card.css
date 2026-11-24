@@ -1,0 +1,68 @@
+/* carrossel maravi: estilos fixos do card. O que muda por peça vem do card.js. */
+
+.card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 0;
+  background: #ffffff;
+}
+
+.peca {
+  position: absolute;
+  box-sizing: border-box;
+  isolation: isolate;
+  transform-origin: center center;
+}
+
+.peca-foto,
+.peca-recorte,
+.peca-desenho {
+  overflow: hidden;
+}
+
+.peca-foto img,
+.peca-recorte img {
+  position: absolute;
+  max-width: none;
+  display: block;
+}
+
+.peca-desenho img,
+.peca-desenho svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pelicula {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.texto {
+  position: relative;
+  white-space: pre-line;
+  overflow-wrap: normal;
+  word-break: normal;
+  margin: 0;
+}
+
+.texto .sombra {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000000;
+  pointer-events: none;
+}
+
+.trecho {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.sem-texto .glifos {
+  opacity: 0;
+}

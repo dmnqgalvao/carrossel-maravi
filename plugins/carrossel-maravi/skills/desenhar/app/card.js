@@ -1,0 +1,509 @@
+/* carrossel maravi: o desenhador de card.
+ *
+ * Um desenhador só pra tela, prévia, PNG e PDF. Não sabe nada de quem o chama.
+ *
+ *   await CM.desenhar(projeto, {base, cssFontes, semTexto, alvo})
+ *     projeto   o projeto.json com `marca` já completa (todas as chaves da marca)
+ *     base      URL da pasta do projeto, terminada em "/"; `arquivo` relativo sai dela
+ *     cssFontes blocos @font-face das fontes da marca
+ *     semTexto  só as letras ficam transparentes (tarja, sombra, película e degradê continuam)
+ *     alvo      elemento onde os cards entram (padrão: #cards, ou o body)
+ *   CM.medidas() -> [{card, peca, x, y, l, a, linhas, estoura, largura, altura}] de texto e tarja
+ *     x, y, l, a      caixa medida no card (alinhada aos eixos, mesmo com rotação)
+ *     largura, altura tamanho da peça sem rotação (o que se grava de volta no projeto)
+ *
+ * Unidades: px do card (1080 x 1350); `rot` em graus, horário, em volta do centro da peça;
+ * `espaco_letras` e `trat.desfoque` em px.
+ */
+(function () {
+  "use strict";
+
+  var CARD_L = 1080;
+  var CARD_A = 1350;
+  var EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
+  var SOMBRA_RAIO = 60;
+  var SOMBRA_OPACIDADE = 0.45;
+  var DEGRADE_ALTURA = 55; // % da altura, de baixo pra cima
+
+  var estado = { alvo: null, projeto: null };
+
+  function erro(msg) {
+    return new Error("CM: " + msg);
+  }
+
+  // ---------------------------------------------------------------- contas (iguais às de geometria.py)
+
+  function prender(v, menor, maior) {
+    return Math.min(Math.max(v, menor), maior);
+  }
+
+  // Retângulo da imagem (px da imagem) que aparece numa caixa caixaL x caixaA.
+  function janela(largImg, altImg, caixaL, caixaA, enq) {
+    enq = enq || {};
+    var zoom = Math.max(enq.zoom == null ? 1 : enq.zoom, 1);
+    var escala = Math.max(caixaL / largImg, caixaA / altImg) * zoom;
+    var sl = caixaL / escala;
+    var sa = caixaA / escala;
+    var sx = prender((enq.x == null ? 0.5 : enq.x) * largImg - sl / 2, 0, largImg - sl);
+    var sy = prender((enq.y == null ? 0.5 : enq.y) * altImg - sa / 2, 0, altImg - sa);
+    return { sx: sx, sy: sy, sl: sl, sa: sa };
+  }
+
+  function caixaGirada(x, y, l, a, cx, cy, rot) {
+    var r = (rot * Math.PI) / 180;
+    var c = Math.cos(r);
+    var s = Math.sin(r);
+    var xs = [];
+    var ys = [];
+    [[x, y], [x + l, y], [x, y + a], [x + l, y + a]].forEach(function (q) {
+      var dx = q[0] - cx;
+      var dy = q[1] - cy;
+      xs.push(cx + dx * c - dy * s);
+      ys.push(cy + dx * s + dy * c);
+    });
+    var x0 = Math.min.apply(null, xs);
+    var y0 = Math.min.apply(null, ys);
+    return { x: x0, y: y0, l: Math.max.apply(null, xs) - x0, a: Math.max.apply(null, ys) - y0 };
+  }
+
+  // ---------------------------------------------------------------- arquivos
+
+  function codificar(caminho) {
+    return caminho.split("/").map(encodeURIComponent).join("/");
+  }
+
+  // `arquivo` relativo à pasta do projeto, ou caminho absoluto.
+  function url(arquivo, base) {
+    var c = String(arquivo).replace(/\\/g, "/");
+    if (/^[A-Za-z]:\//.test(c)) return "file:///" + c.slice(0, 2) + codificar(c.slice(2));
+    if (c.charAt(0) === "/") return "file://" + codificar(c);
+    return new URL(codificar(c), base || document.baseURI).href;
+  }
+
+  // fotos/x.jpg -> fotos/.analise/x.jpg.recorte.png
+  function arquivoDoRecorte(arquivo) {
+    var c = String(arquivo).replace(/\\/g, "/");
+    var i = c.lastIndexOf("/");
+    return (i >= 0 ? c.slice(0, i + 1) : "") + ".analise/" + c.slice(i + 1) + ".recorte.png";
+  }
+
+  function carregarImagem(endereco, arquivo) {
+    return new Promise(function (ok, falha) {
+      var img = new Image();
+      img.onload = function () {
+        ok({ url: endereco, l: img.naturalWidth, a: img.naturalHeight });
+      };
+      img.onerror = function () {
+        falha(erro("não consegui abrir a imagem " + arquivo));
+      };
+      img.src = endereco;
+    });
+  }
+
+  // ---------------------------------------------------------------- cores e fontes
+
+  function cor(marca, valor) {
+    if (valor == null) return null;
+    if (/^#[0-9a-fA-F]{6}$/.test(valor)) return valor;
+    var c = marca.cores && marca.cores[valor];
+    if (!c) throw erro("a marca não tem a cor " + valor);
+    return c;
+  }
+
+  function fonteDaVoz(marca, voz) {
+    var f = marca.fontes[voz] || (voz === "extra" ? marca.fontes.conversa : null);
+    if (!f) throw erro("a marca não tem a fonte " + voz);
+    return f;
+  }
+
+  function familiaCss(familia) {
+    return '"' + String(familia).replace(/"/g, "") + '", ' + EMOJI + ", sans-serif";
+  }
+
+  // ---------------------------------------------------------------- peças
+
+  function caixa(div, p) {
+    div.style.left = p.x + "px";
+    div.style.top = p.y + "px";
+    if (p.l) div.style.width = p.l + "px";
+    if (p.a) div.style.height = p.a + "px";
+  }
+
+  function girar(div, rot) {
+    if (rot) div.style.transform = "rotate(" + rot + "deg)";
+  }
+
+  function novaPeca(p) {
+    var div = document.createElement("div");
+    div.className = "peca peca-" + p.tipo;
+    div.dataset.id = p.id || "";
+    div.dataset.tipo = p.tipo;
+    return div;
+  }
+
+  // Bloco de texto (sem posição): usado pela peça texto e dentro da tarja.
+  function blocoDeTexto(t, ctx) {
+    var marca = ctx.marca;
+    var bloco = document.createElement("div");
+    bloco.className = "texto";
+    bloco.style.fontSize = t.tam + "px";
+    bloco.style.lineHeight = String(t.entrelinha == null ? 1.2 : t.entrelinha);
+    bloco.style.textAlign = { esq: "left", centro: "center", dir: "right" }[t.alinhamento || "esq"];
+    bloco.style.letterSpacing = (t.espaco_letras || 0) + "px";
+    var transforma = "none";
+    if (t.caixa === "alta") transforma = "uppercase";
+    else if (t.papel === "titulo" && marca.titulo_caixa === "alta") transforma = "uppercase";
+    else if (t.papel === "titulo" && marca.titulo_caixa === "minusculas") transforma = "lowercase";
+    bloco.style.textTransform = transforma;
+    if (t.apoio === "sombra") {
+      var sombra = document.createElement("div");
+      sombra.className = "sombra";
+      sombra.style.opacity = String(SOMBRA_OPACIDADE);
+      sombra.style.filter = "blur(" + SOMBRA_RAIO + "px)";
+      bloco.appendChild(sombra);
+    }
+    (t.trechos || []).forEach(function (tr) {
+      var f = fonteDaVoz(marca, tr.voz);
+      var peso = tr.peso == null ? f.peso : tr.peso;
+      var fora = document.createElement("span");
+      fora.className = "trecho";
+      fora.style.fontFamily = familiaCss(f.familia);
+      fora.style.fontWeight = String(peso);
+      fora.style.fontStyle = tr.italico ? "italic" : "normal";
+      var fundo = cor(marca, tr.marca_texto);
+      if (fundo) fora.style.backgroundColor = fundo;
+      var glifos = document.createElement("span");
+      glifos.className = "glifos";
+      glifos.style.color = cor(marca, tr.cor || "texto_escuro");
+      if (tr.sublinhado) glifos.style.textDecoration = "underline";
+      glifos.textContent = tr.t;
+      fora.appendChild(glifos);
+      bloco.appendChild(fora);
+      ctx.fontes.push(
+        (tr.italico ? "italic " : "") + peso + " " + t.tam + "px " + familiaCss(f.familia)
+      );
+    });
+    return bloco;
+  }
+
+  function pecaTexto(p, ctx) {
+    var div = novaPeca(p);
+    div.style.left = p.x + "px";
+    div.style.top = p.y + "px";
+    div.style.width = p.l + "px";
+    div.appendChild(blocoDeTexto(p, ctx));
+    girar(div, p.rot);
+    return div;
+  }
+
+  function pecaTarja(p, ctx) {
+    var div = novaPeca(p);
+    var pad = p.pad || { x: 24, y: 12 };
+    div.style.left = p.x + "px";
+    div.style.top = p.y + "px";
+    // l > 0: a tarja tem essa largura e o texto quebra dentro dela; l = 0: ela abraça o texto
+    div.style.width = p.l ? p.l + "px" : "max-content";
+    div.style.padding = pad.y + "px " + pad.x + "px";
+    div.style.backgroundColor = cor(ctx.marca, p.cor);
+    div.style.borderRadius = (p.raio || 0) + "px";
+    div.appendChild(blocoDeTexto(p.texto, ctx));
+    girar(div, p.rot);
+    return div;
+  }
+
+  function imagemEnquadrada(div, p, img) {
+    var j = janela(img.l, img.a, p.l, p.a, p.enq);
+    var k = p.l / j.sl;
+    var el = document.createElement("img");
+    el.src = img.url;
+    el.alt = "";
+    el.style.left = -j.sx * k + "px";
+    el.style.top = -j.sy * k + "px";
+    el.style.width = img.l * k + "px";
+    el.style.height = img.a * k + "px";
+    div.appendChild(el);
+    return el;
+  }
+
+  function pecaFoto(p, ctx) {
+    var div = novaPeca(p);
+    caixa(div, p);
+    div.style.borderRadius = (p.raio || 0) + "px";
+    var el = imagemEnquadrada(div, p, ctx.imagens[url(p.arquivo, ctx.base)]);
+    var trat = p.trat || {};
+    if (trat.desfoque) el.style.filter = "blur(" + trat.desfoque + "px)";
+    if (trat.escurecer) {
+      var pel = document.createElement("div");
+      pel.className = "pelicula";
+      pel.style.background = "rgba(0,0,0," + trat.escurecer + ")";
+      div.appendChild(pel);
+    }
+    if (trat.degrade) {
+      var deg = document.createElement("div");
+      deg.className = "pelicula";
+      deg.style.background =
+        "linear-gradient(to top, rgba(0,0,0," + trat.degrade + ") 0%, rgba(0,0,0,0) " + DEGRADE_ALTURA + "%)";
+      div.appendChild(deg);
+    }
+    girar(div, p.rot);
+    return div;
+  }
+
+  function pecaRecorte(p, ctx) {
+    var div = novaPeca(p);
+    caixa(div, p);
+    imagemEnquadrada(div, p, ctx.imagens[url(arquivoDoRecorte(p.arquivo), ctx.base)]);
+    girar(div, p.rot);
+    return div;
+  }
+
+  function pecaForma(p, ctx) {
+    var div = novaPeca(p);
+    caixa(div, p);
+    var preenchimento = cor(ctx.marca, p.cor);
+    var ct = p.contorno;
+    if (p.forma === "linha") {
+      var esp = ct && ct.esp != null ? ct.esp : 2;
+      div.style.height = "0px";
+      div.style.borderTop = esp + "px solid " + cor(ctx.marca, (ct && ct.cor) || p.cor || "texto_escuro");
+      div.style.transformOrigin = p.l / 2 + "px " + (p.a || 0) / 2 + "px"; // centro da caixa da peça
+    } else {
+      if (preenchimento) div.style.backgroundColor = preenchimento;
+      if (ct) div.style.border = ct.esp + "px solid " + cor(ctx.marca, ct.cor);
+      div.style.borderRadius = p.forma === "elipse" ? "50%" : (p.raio || 0) + "px";
+    }
+    girar(div, p.rot);
+    return div;
+  }
+
+  function pecaDesenho(p, ctx) {
+    var div = novaPeca(p);
+    caixa(div, p);
+    if (p.svg) {
+      div.innerHTML = p.svg;
+      var svg = div.querySelector("svg");
+      if (svg) {
+        if (!svg.getAttribute("viewBox") && svg.getAttribute("width") && svg.getAttribute("height")) {
+          svg.setAttribute(
+            "viewBox",
+            "0 0 " + parseFloat(svg.getAttribute("width")) + " " + parseFloat(svg.getAttribute("height"))
+          );
+        }
+        svg.setAttribute("width", "100%");
+        svg.setAttribute("height", "100%");
+      }
+    } else {
+      var img = document.createElement("img");
+      img.src = ctx.imagens[url(p.arquivo, ctx.base)].url;
+      img.alt = "";
+      div.appendChild(img);
+    }
+    girar(div, p.rot);
+    return div;
+  }
+
+  var DESENHA = {
+    texto: pecaTexto,
+    tarja: pecaTarja,
+    foto: pecaFoto,
+    recorte: pecaRecorte,
+    forma: pecaForma,
+    desenho: pecaDesenho,
+  };
+
+  // ---------------------------------------------------------------- card
+
+  function fundoComoPeca(f) {
+    return { tipo: "foto", id: "", x: 0, y: 0, l: CARD_L, a: CARD_A, arquivo: f.arquivo, enq: f.enq, trat: f.trat };
+  }
+
+  function desenharCard(card, ctx) {
+    var sec = document.createElement("section");
+    sec.className = "card";
+    sec.dataset.id = card.id;
+    sec.style.width = CARD_L + "px";
+    sec.style.height = CARD_A + "px";
+    var f = card.fundo || { tipo: "cor", cor: "fundo_claro" };
+    if (f.tipo === "foto") {
+      var fundo = pecaFoto(fundoComoPeca(f), ctx);
+      fundo.className += " fundo";
+      sec.appendChild(fundo);
+    } else {
+      sec.style.backgroundColor = cor(ctx.marca, f.cor);
+    }
+    (card.pecas || []).forEach(function (p) {
+      var desenha = DESENHA[p.tipo];
+      if (!desenha) throw erro("tipo de peça desconhecido: " + p.tipo);
+      sec.appendChild(desenha(p, ctx));
+    });
+    return sec;
+  }
+
+  function imagensDoProjeto(projeto, base) {
+    var lista = {};
+    function por(arquivo) {
+      lista[url(arquivo, base)] = arquivo;
+    }
+    (projeto.cards || []).forEach(function (card) {
+      if (card.fundo && card.fundo.tipo === "foto") por(card.fundo.arquivo);
+      (card.pecas || []).forEach(function (p) {
+        if (p.tipo === "foto") por(p.arquivo);
+        else if (p.tipo === "recorte") por(arquivoDoRecorte(p.arquivo));
+        else if (p.tipo === "desenho" && !p.svg && p.arquivo) por(p.arquivo);
+      });
+    });
+    return lista;
+  }
+
+  function estiloDasFontes(css) {
+    var el = document.getElementById("cm-fontes");
+    if (!el) {
+      el = document.createElement("style");
+      el.id = "cm-fontes";
+      document.head.appendChild(el);
+    }
+    if (el.textContent !== css) el.textContent = css;
+  }
+
+  function desenhar(projeto, opcoes) {
+    opcoes = opcoes || {};
+    var base = opcoes.base || document.baseURI;
+    var alvo = opcoes.alvo || document.getElementById("cards") || document.body;
+    estiloDasFontes(opcoes.cssFontes || "");
+    var lista = imagensDoProjeto(projeto, base);
+    return Promise.all(
+      Object.keys(lista).map(function (u) {
+        return carregarImagem(u, lista[u]);
+      })
+    ).then(function (carregadas) {
+      var ctx = { marca: projeto.marca, base: base, imagens: {}, fontes: [] };
+      carregadas.forEach(function (img) {
+        ctx.imagens[img.url] = img;
+      });
+      var cards = (projeto.cards || []).map(function (card) {
+        return desenharCard(card, ctx);
+      });
+      alvo.textContent = "";
+      alvo.classList.toggle("sem-texto", !!opcoes.semTexto);
+      cards.forEach(function (sec) {
+        alvo.appendChild(sec);
+      });
+      estado.alvo = alvo;
+      estado.projeto = projeto;
+      var unicas = ctx.fontes.filter(function (f, i) {
+        return ctx.fontes.indexOf(f) === i;
+      });
+      return Promise.all(
+        unicas.map(function (f) {
+          return document.fonts.load(f).catch(function () {
+            return [];
+          });
+        })
+      )
+        .then(function () {
+          return document.fonts.ready;
+        })
+        .then(function () {
+          var falhas = [];
+          document.fonts.forEach(function (ff) {
+            if (ff.status === "error") falhas.push(ff.family.replace(/"/g, ""));
+          });
+          if (falhas.length) throw erro("não consegui carregar a fonte " + falhas.join(", "));
+        });
+    });
+  }
+
+  // ---------------------------------------------------------------- medidas
+
+  function retangulosDoTexto(bloco) {
+    var rets = [];
+    var andar = document.createTreeWalker(bloco, NodeFilter.SHOW_TEXT);
+    var range = document.createRange();
+    var no;
+    while ((no = andar.nextNode())) {
+      range.selectNodeContents(no);
+      var lista = range.getClientRects();
+      for (var i = 0; i < lista.length; i++) {
+        if (lista[i].width > 0.5 && lista[i].height > 0) rets.push(lista[i]);
+      }
+    }
+    return rets;
+  }
+
+  function contarLinhas(rets, alturaLinha) {
+    var centros = rets
+      .map(function (r) {
+        return (r.top + r.bottom) / 2;
+      })
+      .sort(function (a, b) {
+        return a - b;
+      });
+    var n = 0;
+    var ultimo = -Infinity;
+    centros.forEach(function (c) {
+      if (c - ultimo > alturaLinha / 2) {
+        n += 1;
+        ultimo = c;
+      }
+    });
+    return n;
+  }
+
+  function arred(v) {
+    return Math.round(v * 100) / 100;
+  }
+
+  function medirPeca(sec, div, p) {
+    var antes = div.style.transform;
+    div.style.transform = "none"; // mede sem rotação e gira a conta depois
+    var origem = sec.getBoundingClientRect();
+    var fora = div.getBoundingClientRect();
+    var bloco = div.querySelector(".texto");
+    var dentro = bloco.getBoundingClientRect();
+    var t = p.tipo === "tarja" ? p.texto : p;
+    var rets = retangulosDoTexto(bloco);
+    var estoura = rets.some(function (r) {
+      return r.right > dentro.right + 1 || r.left < dentro.left - 1;
+    });
+    var linhas = contarLinhas(rets, t.tam * (t.entrelinha == null ? 1.2 : t.entrelinha));
+    var ox = fora.left - origem.left;
+    var oy = fora.top - origem.top;
+    var m;
+    if (p.tipo === "tarja") {
+      m = { x: ox, y: oy, l: fora.width, a: fora.height };
+    } else {
+      var x0 = rets.length ? Math.min.apply(null, rets.map(function (r) { return r.left; })) : dentro.left;
+      var x1 = rets.length ? Math.max.apply(null, rets.map(function (r) { return r.right; })) : dentro.left;
+      m = { x: x0 - origem.left, y: dentro.top - origem.top, l: x1 - x0, a: dentro.height };
+    }
+    div.style.transform = antes;
+    if (p.rot) m = caixaGirada(m.x, m.y, m.l, m.a, ox + fora.width / 2, oy + fora.height / 2, p.rot);
+    return {
+      x: arred(m.x),
+      y: arred(m.y),
+      l: arred(m.l),
+      a: arred(m.a),
+      linhas: linhas,
+      estoura: estoura,
+      largura: arred(fora.width),
+      altura: arred(fora.height),
+    };
+  }
+
+  function medidas() {
+    if (!estado.alvo) throw erro("nada desenhado ainda: chame CM.desenhar antes");
+    var saida = [];
+    (estado.projeto.cards || []).forEach(function (card) {
+      var sec = estado.alvo.querySelector('section.card[data-id="' + CSS.escape(card.id) + '"]');
+      (card.pecas || []).forEach(function (p) {
+        if (p.tipo !== "texto" && p.tipo !== "tarja") return;
+        var div = sec.querySelector('.peca[data-id="' + CSS.escape(p.id) + '"]');
+        var m = medirPeca(sec, div, p);
+        saida.push(Object.assign({ card: card.id, peca: p.id }, m));
+      });
+    });
+    return saida;
+  }
+
+  window.CM = { desenhar: desenhar, medidas: medidas, janela: janela };
+})();
