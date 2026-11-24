@@ -1,0 +1,498 @@
+"""projeto.json: esquema (versão 1), validação e operações de card e peça."""
+
+import copy
+import json
+import os
+import re
+import tempfile
+import unicodedata
+
+VERSAO = 1
+ARQUIVO = "projeto.json"
+
+PAPEIS_CARD = ("capa", "meio", "fecho")
+TIPOS_PECA = ("texto", "foto", "recorte", "forma", "tarja", "desenho")
+PAPEIS_TEXTO = ("titulo", "corpo", "detalhe", "assinatura")
+VOZES = ("grita", "conversa", "extra")
+ALINHAMENTOS = ("esq", "centro", "dir")
+CAIXAS = ("normal", "alta")
+FORMAS = ("ret", "elipse", "linha")
+NOMES_PALETA = ("fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "acento", "acento2")
+
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+class ErroProjeto(Exception):
+    """Erro do projeto, com mensagem pronta pra mostrar à pessoa."""
+
+
+# ---------------------------------------------------------------- pasta
+
+def _slug(nome):
+    s = unicodedata.normalize("NFKD", nome)
+    s = "".join(c for c in s if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+
+
+def _caminho(pasta):
+    return os.path.join(pasta, ARQUIVO)
+
+
+def novo(pasta_base, nome):
+    slug = _slug(nome)
+    if not slug:
+        raise ErroProjeto("nome inválido: use letras ou números")
+    pasta = os.path.join(pasta_base, "carrossel-maravi", slug)
+    if os.path.exists(pasta):
+        raise ErroProjeto("já existe um projeto em %s" % pasta)
+    os.makedirs(os.path.join(pasta, "fotos"))
+    os.makedirs(os.path.join(pasta, "exportados"))
+    gravar(pasta, {"versao": VERSAO, "nome": nome, "cards": []})
+    return pasta
+
+
+def ler(pasta):
+    arq = _caminho(pasta)
+    try:
+        with open(arq, encoding="utf-8") as f:
+            dados = json.load(f)
+    except FileNotFoundError:
+        raise ErroProjeto("não achei %s" % arq)
+    except ValueError as e:
+        raise ErroProjeto("%s está quebrado (%s): %s" % (ARQUIVO, e, arq))
+    if isinstance(dados, dict) and dados.get("versao", VERSAO) != VERSAO:
+        raise ErroProjeto("versão %r do %s não é suportada (esta é a %d)" % (dados["versao"], ARQUIVO, VERSAO))
+    erros = validar(dados)
+    if erros:
+        raise ErroProjeto("%s inválido:\n%s" % (ARQUIVO, "\n".join(erros)))
+    return _preencher(dados)
+
+
+def gravar(pasta, dados):
+    erros = validar(dados)
+    if erros:
+        raise ErroProjeto("projeto inválido:\n" + "\n".join(erros))
+    texto = json.dumps(_preencher(dados), ensure_ascii=False, indent=2) + "\n"
+    os.makedirs(pasta, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".projeto-", suffix=".tmp", dir=pasta)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(texto)
+        os.replace(tmp, _caminho(pasta))
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+
+
+# ---------------------------------------------------------------- validação
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _cor_ok(v):
+    return isinstance(v, str) and (v in NOMES_PALETA or bool(_HEX.match(v)))
+
+
+def _checar(erros, caminho, obj, campo, teste, msg, obrigatorio=False, nulo=False):
+    """Confere obj[campo] se presente; se obrigatório e ausente, reclama."""
+    if campo not in obj:
+        if obrigatorio:
+            erros.append("%s.%s: obrigatório" % (caminho, campo))
+        return
+    v = obj[campo]
+    if v is None and nulo:
+        return
+    if not teste(v):
+        erros.append("%s.%s: %s" % (caminho, campo, msg))
+
+
+def _enum(*opcoes):
+    return (lambda v: v in opcoes and isinstance(v, str)), "precisa ser um de: " + ", ".join(opcoes)
+
+
+def _val_enq(erros, caminho, v):
+    if not isinstance(v, dict):
+        erros.append("%s: precisa ser objeto {x, y, zoom}" % caminho)
+        return
+    for k in ("x", "y", "zoom"):
+        _checar(erros, caminho, v, k, _num, "precisa ser número")
+
+
+def _val_trat(erros, caminho, v):
+    if not isinstance(v, dict):
+        erros.append("%s: precisa ser objeto {escurecer, degrade, desfoque}" % caminho)
+        return
+    for k in ("escurecer", "degrade", "desfoque"):
+        _checar(erros, caminho, v, k, _num, "precisa ser número")
+
+
+def _val_campos_texto(erros, c, o):
+    _checar(erros, c, o, "tam", _num, "precisa ser número", obrigatorio=True)
+    t, m = _enum(*PAPEIS_TEXTO)
+    _checar(erros, c, o, "papel", t, m, obrigatorio=True)
+    _checar(erros, c, o, "entrelinha", _num, "precisa ser número")
+    t, m = _enum(*ALINHAMENTOS)
+    _checar(erros, c, o, "alinhamento", t, m)
+    t, m = _enum(*CAIXAS)
+    _checar(erros, c, o, "caixa", t, m)
+    _checar(erros, c, o, "espaco_letras", _num, "precisa ser número")
+    _checar(erros, c, o, "apoio", lambda v: v == "sombra", 'precisa ser null ou "sombra"', nulo=True)
+    _checar(erros, c, o, "sangra", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
+    if "trechos" not in o:
+        erros.append("%s.trechos: obrigatório" % c)
+    elif not isinstance(o["trechos"], list) or not o["trechos"]:
+        erros.append("%s.trechos: precisa ser lista com ao menos um trecho" % c)
+    else:
+        for i, tr in enumerate(o["trechos"]):
+            cc = "%s.trechos[%d]" % (c, i)
+            if not isinstance(tr, dict):
+                erros.append("%s: precisa ser objeto" % cc)
+                continue
+            _checar(erros, cc, tr, "t", lambda v: isinstance(v, str), "precisa ser texto", obrigatorio=True)
+            t, m = _enum(*VOZES)
+            _checar(erros, cc, tr, "voz", t, m, obrigatorio=True)
+            _checar(erros, cc, tr, "peso", _num, "precisa ser número", nulo=True)
+            _checar(erros, cc, tr, "italico", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
+            _checar(erros, cc, tr, "sublinhado", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
+            _checar(erros, cc, tr, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta")
+            _checar(erros, cc, tr, "marca_texto", _cor_ok, "precisa ser #rrggbb ou nome da paleta", nulo=True)
+
+
+def _val_peca(erros, c, p):
+    if not isinstance(p, dict):
+        erros.append("%s: precisa ser objeto" % c)
+        return
+    _checar(erros, c, p, "id", lambda v: isinstance(v, str) and v != "", "precisa ser texto")
+    t, m = _enum(*TIPOS_PECA)
+    if p.get("tipo") not in TIPOS_PECA:
+        erros.append("%s.tipo: %s" % (c, "obrigatório" if "tipo" not in p else m))
+        return
+    tipo = p["tipo"]
+    _checar(erros, c, p, "x", _num, "precisa ser número", obrigatorio=True)
+    _checar(erros, c, p, "y", _num, "precisa ser número", obrigatorio=True)
+    _checar(erros, c, p, "l", _num, "precisa ser número", obrigatorio=(tipo != "tarja"))
+    _checar(erros, c, p, "a", _num, "precisa ser número", obrigatorio=(tipo not in ("texto", "tarja")))
+    _checar(erros, c, p, "rot", _num, "precisa ser número")
+    texto_ = lambda v: isinstance(v, str)
+    if tipo == "texto":
+        _val_campos_texto(erros, c, p)
+    elif tipo in ("foto", "recorte"):
+        _checar(erros, c, p, "arquivo", texto_, "precisa ser texto", obrigatorio=True)
+        if "enq" in p:
+            _val_enq(erros, c + ".enq", p["enq"])
+        if tipo == "foto":
+            if "trat" in p:
+                _val_trat(erros, c + ".trat", p["trat"])
+            _checar(erros, c, p, "raio", _num, "precisa ser número")
+    elif tipo == "forma":
+        t, m = _enum(*FORMAS)
+        _checar(erros, c, p, "forma", t, m, obrigatorio=True)
+        _checar(erros, c, p, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", nulo=True)
+        _checar(erros, c, p, "raio", _num, "precisa ser número")
+        ct = p.get("contorno")
+        if ct is not None:
+            if not isinstance(ct, dict):
+                erros.append("%s.contorno: precisa ser null ou {cor, esp}" % c)
+            else:
+                _checar(erros, c + ".contorno", ct, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", obrigatorio=True)
+                _checar(erros, c + ".contorno", ct, "esp", _num, "precisa ser número", obrigatorio=True)
+    elif tipo == "tarja":
+        _checar(erros, c, p, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", obrigatorio=True)
+        _checar(erros, c, p, "raio", _num, "precisa ser número")
+        if "pad" in p:
+            if not isinstance(p["pad"], dict):
+                erros.append("%s.pad: precisa ser objeto {x, y}" % c)
+            else:
+                for k in ("x", "y"):
+                    _checar(erros, c + ".pad", p["pad"], k, _num, "precisa ser número")
+        if not isinstance(p.get("texto"), dict):
+            erros.append("%s.texto: %s" % (c, "obrigatório" if "texto" not in p else "precisa ser objeto"))
+        else:
+            _val_campos_texto(erros, c + ".texto", p["texto"])
+    elif tipo == "desenho":
+        if "svg" not in p and "arquivo" not in p:
+            erros.append("%s.svg: precisa de svg ou arquivo" % c)
+        _checar(erros, c, p, "svg", texto_, "precisa ser texto")
+        _checar(erros, c, p, "arquivo", texto_, "precisa ser texto")
+
+
+def _val_fundo(erros, c, f):
+    if not isinstance(f, dict):
+        erros.append("%s: precisa ser objeto" % c)
+        return
+    if f.get("tipo") == "cor":
+        _checar(erros, c, f, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", obrigatorio=True)
+    elif f.get("tipo") == "foto":
+        _checar(erros, c, f, "arquivo", lambda v: isinstance(v, str), "precisa ser texto", obrigatorio=True)
+        if "enq" in f:
+            _val_enq(erros, c + ".enq", f["enq"])
+        if "trat" in f:
+            _val_trat(erros, c + ".trat", f["trat"])
+    else:
+        erros.append('%s.tipo: precisa ser "cor" ou "foto"' % c)
+
+
+def _val_card(erros, c, card, vistos):
+    if not isinstance(card, dict):
+        erros.append("%s: precisa ser objeto" % c)
+        return
+    if "id" in card:
+        if not isinstance(card["id"], str) or not card["id"]:
+            erros.append("%s.id: precisa ser texto" % c)
+        elif card["id"] in vistos:
+            erros.append("%s.id: repetido (%s)" % (c, card["id"]))
+        vistos.add(card["id"] if isinstance(card["id"], str) else None)
+    t, m = _enum(*PAPEIS_CARD)
+    _checar(erros, c, card, "papel", t, m, obrigatorio=True)
+    _checar(erros, c, card, "tipo", lambda v: isinstance(v, str), "precisa ser texto")
+    if "fundo" in card:
+        _val_fundo(erros, c + ".fundo", card["fundo"])
+    pecas = card.get("pecas", [])
+    if not isinstance(pecas, list):
+        erros.append("%s.pecas: precisa ser lista" % c)
+        return
+    vp = set()
+    for j, p in enumerate(pecas):
+        cp = "%s.pecas[%d]" % (c, j)
+        _val_peca(erros, cp, p)
+        if isinstance(p, dict) and isinstance(p.get("id"), str) and p["id"]:
+            if p["id"] in vp:
+                erros.append("%s.id: repetido no card (%s)" % (cp, p["id"]))
+            vp.add(p["id"])
+
+
+def validar(dados):
+    """Lista de problemas; vazia = válido. Cada item começa pelo caminho do campo."""
+    if not isinstance(dados, dict):
+        return ["projeto: precisa ser objeto"]
+    erros = []
+    if dados.get("versao", VERSAO) != VERSAO or isinstance(dados.get("versao"), bool):
+        erros.append("versao: %r não é suportada (esta é a %d)" % (dados.get("versao"), VERSAO))
+    _checar(erros, "projeto", dados, "nome", lambda v: isinstance(v, str), "precisa ser texto", obrigatorio=True)
+    if "formato" in dados:
+        f = dados["formato"]
+        if not isinstance(f, dict):
+            erros.append("formato: precisa ser objeto {l, a}")
+        else:
+            for k in ("l", "a"):
+                _checar(erros, "formato", f, k, _num, "precisa ser número")
+    _checar(erros, "projeto", dados, "marca", lambda v: isinstance(v, dict), "precisa ser objeto")
+    _checar(erros, "projeto", dados, "conceito", lambda v: isinstance(v, str), "precisa ser texto")
+    cards = dados.get("cards", [])
+    if not isinstance(cards, list):
+        erros.append("cards: precisa ser lista")
+        return erros
+    vistos = set()
+    for i, c in enumerate(cards):
+        _val_card(erros, "cards[%d]" % i, c, vistos)
+    return erros
+
+
+# ---------------------------------------------------------------- padrões
+
+def _enq():
+    return {"x": 0.5, "y": 0.5, "zoom": 1}
+
+
+def _trat():
+    return {"escurecer": 0, "degrade": 0, "desfoque": 0}
+
+
+def _padroes_texto(o):
+    o.setdefault("entrelinha", 1.2)
+    o.setdefault("alinhamento", "esq")
+    o.setdefault("caixa", "normal")
+    o.setdefault("espaco_letras", 0)
+    o.setdefault("apoio", None)
+    o.setdefault("sangra", False)
+    for tr in o["trechos"]:
+        tr.setdefault("peso", None)
+        tr.setdefault("italico", False)
+        tr.setdefault("sublinhado", False)
+        tr.setdefault("cor", "texto_escuro")
+        tr.setdefault("marca_texto", None)
+
+
+def _preencher(dados):
+    """Cópia com os padrões do esquema preenchidos (supõe dados válidos)."""
+    d = copy.deepcopy(dados)
+    d.setdefault("versao", VERSAO)
+    d.setdefault("formato", {"l": 1080, "a": 1350})
+    d.setdefault("marca", {})
+    d.setdefault("conceito", "")
+    d.setdefault("cards", [])
+    for card in d["cards"]:
+        card.setdefault("tipo", "")
+        card.setdefault("fundo", {"tipo": "cor", "cor": "fundo_claro"})
+        card.setdefault("pecas", [])
+        f = card["fundo"]
+        if f["tipo"] == "foto":
+            f.setdefault("enq", _enq())
+            f.setdefault("trat", _trat())
+        for p in card["pecas"]:
+            p.setdefault("rot", 0)
+            t = p["tipo"]
+            if t == "texto":
+                p.setdefault("a", 0)
+                _padroes_texto(p)
+            elif t == "foto":
+                p.setdefault("enq", _enq())
+                p.setdefault("trat", _trat())
+                p.setdefault("raio", 0)
+            elif t == "recorte":
+                p.setdefault("enq", _enq())
+            elif t == "forma":
+                p.setdefault("cor", None)
+                p.setdefault("contorno", None)
+                p.setdefault("raio", 0)
+            elif t == "tarja":
+                p.setdefault("l", 0)
+                p.setdefault("a", 0)
+                p.setdefault("raio", 0)
+                p.setdefault("pad", {"x": 24, "y": 12})
+                _padroes_texto(p["texto"])
+    return d
+
+
+# ---------------------------------------------------------------- operações
+
+def _proximo_id(prefixo, existentes):
+    n = 1
+    while "%s%d" % (prefixo, n) in existentes:
+        n += 1
+    return "%s%d" % (prefixo, n)
+
+
+def _dar_ids_peca(card):
+    usados = set(p["id"] for p in card.get("pecas", []) if isinstance(p, dict) and isinstance(p.get("id"), str))
+    for p in card.get("pecas", []):
+        if isinstance(p, dict) and "id" not in p:
+            p["id"] = _proximo_id("p", usados)
+            usados.add(p["id"])
+
+
+def _dar_ids(cards):
+    """Preenche ids que faltam (supõe lista de dicts; o resto a validação aponta)."""
+    usados = set(c["id"] for c in cards if isinstance(c, dict) and isinstance(c.get("id"), str))
+    for c in cards:
+        if not isinstance(c, dict):
+            continue
+        if "id" not in c:
+            c["id"] = _proximo_id("c", usados)
+            usados.add(c["id"])
+        if isinstance(c.get("pecas"), list):
+            _dar_ids_peca(c)
+
+
+def _achar_card(dados, card_id):
+    for i, c in enumerate(dados["cards"]):
+        if c["id"] == card_id:
+            return i, c
+    raise ErroProjeto("não existe o card %s" % card_id)
+
+
+def _achar_peca(card, peca_id):
+    for j, p in enumerate(card["pecas"]):
+        if p["id"] == peca_id:
+            return j, p
+    raise ErroProjeto("não existe a peça %s no card %s" % (peca_id, card["id"]))
+
+
+def compor(pasta, cards):
+    if not isinstance(cards, list):
+        raise ErroProjeto("cards: precisa ser lista")
+    dados = ler(pasta)
+    novos = copy.deepcopy(cards)
+    _dar_ids(novos)
+    dados["cards"] = novos
+    gravar(pasta, dados)
+
+
+def adicionar_card(pasta, card, posicao=None):
+    """Acrescenta o card (no fim, ou em `posicao`) e devolve o id dele."""
+    dados = ler(pasta)
+    novo_card = copy.deepcopy(card)
+    if not isinstance(novo_card, dict):
+        raise ErroProjeto("card: precisa ser objeto")
+    if "id" not in novo_card:
+        novo_card["id"] = _proximo_id("c", set(c["id"] for c in dados["cards"]))
+    if isinstance(novo_card.get("pecas"), list):
+        _dar_ids_peca(novo_card)
+    dados["cards"].insert(len(dados["cards"]) if posicao is None else posicao, novo_card)
+    gravar(pasta, dados)
+    return novo_card["id"]
+
+
+def remover_card(pasta, card_id):
+    dados = ler(pasta)
+    i, _ = _achar_card(dados, card_id)
+    del dados["cards"][i]
+    gravar(pasta, dados)
+
+
+def mover_card(pasta, card_id, posicao):
+    dados = ler(pasta)
+    i, c = _achar_card(dados, card_id)
+    del dados["cards"][i]
+    dados["cards"].insert(posicao, c)
+    gravar(pasta, dados)
+
+
+def duplicar_card(pasta, card_id):
+    """Copia o card logo depois do original e devolve o id da cópia."""
+    dados = ler(pasta)
+    i, c = _achar_card(dados, card_id)
+    copia = copy.deepcopy(c)
+    copia["id"] = _proximo_id("c", set(x["id"] for x in dados["cards"]))
+    dados["cards"].insert(i + 1, copia)
+    gravar(pasta, dados)
+    return copia["id"]
+
+
+def adicionar_peca(pasta, card_id, peca, posicao=None):
+    """Acrescenta a peça (por cima, ou em `posicao`) e devolve o id dela."""
+    dados = ler(pasta)
+    _, c = _achar_card(dados, card_id)
+    nova = copy.deepcopy(peca)
+    if not isinstance(nova, dict):
+        raise ErroProjeto("peça: precisa ser objeto")
+    if "id" not in nova:
+        nova["id"] = _proximo_id("p", set(p["id"] for p in c["pecas"]))
+    c["pecas"].insert(len(c["pecas"]) if posicao is None else posicao, nova)
+    gravar(pasta, dados)
+    return nova["id"]
+
+
+def remover_peca(pasta, card_id, peca_id):
+    dados = ler(pasta)
+    _, c = _achar_card(dados, card_id)
+    j, _ = _achar_peca(c, peca_id)
+    del c["pecas"][j]
+    gravar(pasta, dados)
+
+
+def mudar_peca(pasta, card_id, peca_id, mudancas):
+    dados = ler(pasta)
+    _, c = _achar_card(dados, card_id)
+    _, p = _achar_peca(c, peca_id)
+    if not isinstance(mudancas, dict):
+        raise ErroProjeto("mudanças: precisa ser objeto")
+    p.update(mudancas)
+    gravar(pasta, dados)
+
+
+def _palavras(p):
+    t = p.get("texto", p) if p["tipo"] == "tarja" else p
+    return sum(len(tr["t"].split()) for tr in t["trechos"])
+
+
+def resumo(pasta):
+    dados = ler(pasta)
+    linhas = []
+    for i, c in enumerate(dados["cards"], 1):
+        n = sum(_palavras(p) for p in c["pecas"] if p["tipo"] in ("texto", "tarja"))
+        pecas = ", ".join("%s %s" % (p["id"], p["tipo"]) for p in c["pecas"]) or "sem peças"
+        linhas.append("%d. %s  %s  %s  %d palavras  [%s]" % (i, c["id"], c["papel"], c["tipo"] or "-", n, pecas))
+    return "\n".join(linhas)
