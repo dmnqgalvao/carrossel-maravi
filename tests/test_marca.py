@@ -169,3 +169,9 @@ def test_cli_fonte_conferir_acusa_faltando(dados, tmp_path):
     projeto.gravar(prj, d)
     r = rodar(dados, "fonte", "conferir", prj)
     assert r.returncode == 2 and "Fonte Que Nao Existe" in r.stderr
+
+
+def test_texto_e_palavras_por_card():
+    assert marca.validar(marca.completar({"texto": {"alvo": 9, "teto": 21}})) == []
+    for ruim in ({"alvo": 0, "teto": 5}, {"alvo": 10, "teto": 5}, {"alvo": 2.5, "teto": 9}):
+        assert any("texto" in e for e in marca.validar(marca.completar({"texto": ruim}))), ruim

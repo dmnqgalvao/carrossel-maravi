@@ -2,7 +2,9 @@
 
 Ordem de busca: <dados>/fontes/, depois fontes/ que vem com o plugin, depois as do sistema
 (com índice em cache). A primeira pasta que tem a família responde por ela.
-Só .ttf e .otf: coleções .ttc ficam de fora (um @font-face não escolhe a fonte dentro da coleção).
+Fontes do sistema podem ser .ttf, .otf ou .ttc (cada fonte da coleção entra no índice); nas pastas
+da pessoa e do plugin só .ttf e .otf, porque um @font-face não escolhe a fonte dentro de uma coleção.
+Família que só existe no sistema não gera @font-face: o navegador acha a instalada pelo nome.
 """
 
 import json
@@ -17,6 +19,7 @@ from motor import dados_dir
 from motor import marca as _marca
 
 EXTENSOES = (".ttf", ".otf")
+EXTENSOES_SISTEMA = EXTENSOES + (".ttc",)
 BUNDLE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fontes")
 INDICE = ".indice.json"
 
@@ -27,8 +30,8 @@ class ErroFonte(Exception):
 
 # ---------------------------------------------------------------- leitura do arquivo da fonte
 
-def _tabelas(f):
-    f.seek(0)
+def _tabelas(f, inicio=0):
+    f.seek(inicio)
     cab = f.read(12)
     if len(cab) < 12 or cab[:4] not in (b"\x00\x01\x00\x00", b"OTTO", b"true"):
         raise ValueError("não é uma fonte TrueType/OpenType")
@@ -73,35 +76,52 @@ def _nomes(b):
     return {nid: v[1] for nid, v in achados.items()}
 
 
-def _ler_fonte(caminho):
-    """{"familia", "peso_min", "peso_max", "italico"}; ValueError/OSError se não for fonte legível."""
+def _ler_fontes(caminho):
+    """Lista de {"familia", "peso_min", "peso_max", "italico"}, uma por fonte do arquivo
+    (várias num .ttc); ValueError/OSError se não for fonte legível."""
     try:
         with open(caminho, "rb") as f:
-            t = _tabelas(f)
-            nome = _tabela(f, t, "name")
-            if not nome:
-                raise ValueError("fonte sem tabela name")
-            nomes = _nomes(nome)
-            familia = nomes.get(16) or nomes.get(1)
-            if not familia:
-                raise ValueError("fonte sem nome de família")
-            os2 = _tabela(f, t, "OS/2") or b""
-            head = _tabela(f, t, "head") or b""
-            fvar = _tabela(f, t, "fvar")
-        peso = struct.unpack(">H", os2[4:6])[0] if len(os2) >= 6 else 400
-        italico = bool(len(os2) >= 64 and struct.unpack(">H", os2[62:64])[0] & 1)
-        if len(head) >= 46 and struct.unpack(">H", head[44:46])[0] & 2:
-            italico = True
-        pmin = pmax = peso
-        if fvar and len(fvar) >= 16:
-            off, _, qtd, tam = struct.unpack(">HHHH", fvar[4:12])
-            for i in range(qtd):
-                eixo = fvar[off + i * tam:off + i * tam + 20]
-                if len(eixo) == 20 and eixo[:4] == b"wght":
-                    pmin, _, pmax = [round(v / 65536) for v in struct.unpack(">iii", eixo[4:16])]
-        return {"familia": familia, "peso_min": pmin, "peso_max": pmax, "italico": italico}
+            cab = f.read(12)
+            if cab[:4] == b"ttcf":
+                n = struct.unpack(">I", cab[8:12])[0]
+                if not 0 < n <= 256:
+                    raise ValueError("coleção sem fontes")
+                offs = struct.unpack(">%dI" % n, f.read(4 * n))
+            else:
+                offs = (0,)
+            return [_ler_face(f, o) for o in offs]
     except struct.error as e:
         raise ValueError("fonte ilegível: %s" % e)
+
+
+def _ler_fonte(caminho):
+    return _ler_fontes(caminho)[0]
+
+
+def _ler_face(f, inicio):
+    t = _tabelas(f, inicio)
+    nome = _tabela(f, t, "name")
+    if not nome:
+        raise ValueError("fonte sem tabela name")
+    nomes = _nomes(nome)
+    familia = nomes.get(16) or nomes.get(1)
+    if not familia:
+        raise ValueError("fonte sem nome de família")
+    os2 = _tabela(f, t, "OS/2") or b""
+    head = _tabela(f, t, "head") or b""
+    fvar = _tabela(f, t, "fvar")
+    peso = struct.unpack(">H", os2[4:6])[0] if len(os2) >= 6 else 400
+    italico = bool(len(os2) >= 64 and struct.unpack(">H", os2[62:64])[0] & 1)
+    if len(head) >= 46 and struct.unpack(">H", head[44:46])[0] & 2:
+        italico = True
+    pmin = pmax = peso
+    if fvar and len(fvar) >= 16:
+        off, _, qtd, tam = struct.unpack(">HHHH", fvar[4:12])
+        for i in range(qtd):
+            eixo = fvar[off + i * tam:off + i * tam + 20]
+            if len(eixo) == 20 and eixo[:4] == b"wght":
+                pmin, _, pmax = [round(v / 65536) for v in struct.unpack(">iii", eixo[4:16])]
+    return {"familia": familia, "peso_min": pmin, "peso_max": pmax, "italico": italico}
 
 
 def _chave(familia):
@@ -110,20 +130,21 @@ def _chave(familia):
 
 # ---------------------------------------------------------------- busca
 
-def _escanear(pasta):
+def _escanear(pasta, extensoes=EXTENSOES):
     """Entradas de todas as fontes .ttf/.otf da pasta (e subpastas); arquivos ilegíveis são ignorados."""
     achados = []
     for raiz, _, arquivos in os.walk(pasta):
         for nome in sorted(arquivos):
-            if nome.startswith(".") or not nome.lower().endswith(EXTENSOES):
+            if nome.startswith(".") or not nome.lower().endswith(extensoes):
                 continue
             caminho = os.path.join(raiz, nome)
             try:
-                info = _ler_fonte(caminho)
+                faces = _ler_fontes(caminho)
             except (OSError, ValueError):
                 continue
-            info["arquivo"] = caminho
-            achados.append(info)
+            for info in faces:
+                info["arquivo"] = caminho
+                achados.append(info)
     return achados
 
 
@@ -169,7 +190,7 @@ def _indice_sistema():
         pass
     fontes_ = []
     for p in pastas:
-        fontes_.extend(_escanear(p))
+        fontes_.extend(_escanear(p, EXTENSOES_SISTEMA))
     try:
         os.makedirs(_pasta_usuario(), exist_ok=True)
         fd, tmp = tempfile.mkstemp(prefix=".indice-", suffix=".tmp", dir=_pasta_usuario())
@@ -182,12 +203,13 @@ def _indice_sistema():
 
 
 def achar(familia):
-    """[{"arquivo", "peso_min", "peso_max", "italico"}] da família (vazio se não achar)."""
+    """[{"arquivo", "peso_min", "peso_max", "italico", "sistema"}] da família (vazio se não achar)."""
     chave = _chave(familia)
-    fontes_ = lambda origem: [dict((k, e[k]) for k in ("arquivo", "peso_min", "peso_max", "italico"))
-                              for e in origem if _chave(e["familia"]) == chave]
-    for origem in (lambda: _escanear(_pasta_usuario()), lambda: _escanear(BUNDLE), _indice_sistema):
-        achados = fontes_(origem())
+    origens = ((lambda: _escanear(_pasta_usuario()), False), (lambda: _escanear(BUNDLE), False),
+               (_indice_sistema, True))
+    for origem, sistema in origens:
+        achados = [dict({k: e[k] for k in ("arquivo", "peso_min", "peso_max", "italico")}, sistema=sistema)
+                   for e in origem() if _chave(e["familia"]) == chave]
         if achados:
             return sorted(achados, key=lambda a: (a["italico"], a["peso_min"], a["arquivo"]))
     return []
@@ -230,6 +252,8 @@ def css(m):
     blocos = []
     for familia in _familias(_marca.completar(m)):
         for a in achar(familia):
+            if a["sistema"]:
+                continue  # instalada: o navegador resolve pelo nome
             peso = ("%d %d" % (a["peso_min"], a["peso_max"])) if a["peso_min"] != a["peso_max"] else str(a["peso_min"])
             blocos.append(
                 '@font-face {\n  font-family: "%s";\n  src: url("%s");\n  font-weight: %s;\n  font-style: %s;\n}'

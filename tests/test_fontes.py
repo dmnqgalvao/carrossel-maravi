@@ -100,3 +100,63 @@ def test_css_codifica_espaco_e_acento(tmp_path, monkeypatch):
     assert gritadas and all(" " not in u and "ç" not in u and "ã" not in u for u in urls)
     with urllib.request.urlopen(gritadas[0]) as r:
         assert len(r.read()) > 1000
+
+
+def _colecao(destino, faces):
+    """Monta um .ttc mínimo com as fontes dadas (bytes), acertando os offsets das tabelas."""
+    import struct
+    n = len(faces)
+    inicio = 12 + 4 * n
+    offs, corpo = [], b""
+    for dados in faces:
+        offs.append(inicio + len(corpo))
+        nt = struct.unpack(">H", dados[4:6])[0]
+        novo = bytearray(dados)
+        for i in range(nt):
+            p = 12 + 16 * i + 8
+            novo[p:p + 4] = struct.pack(">I", struct.unpack(">I", dados[p:p + 4])[0] + offs[-1])
+        corpo += bytes(novo)
+    with open(destino, "wb") as f:
+        f.write(b"ttcf" + struct.pack(">II", 0x00010000, n) + struct.pack(">%dI" % n, *offs) + corpo)
+
+
+def test_colecao_ttc_do_sistema_e_achada_sem_font_face(dados, tmp_path, monkeypatch):
+    sistema = tmp_path / "sistema"
+    sistema.mkdir()
+    bruto = open(os.path.join(BUNDLE, "ArchivoBlack-Regular.ttf"), "rb").read()
+    _colecao(str(sistema / "Colecao.ttc"), [bruto, bruto])
+    monkeypatch.setattr(fontes, "_pastas_sistema", lambda: [str(sistema)])
+    vazia = tmp_path / "vazia"
+    vazia.mkdir()
+    monkeypatch.setattr(fontes, "BUNDLE", str(vazia))  # a família só existe na coleção
+    achados = fontes.achar("Archivo Black")
+    assert len(achados) == 2 and all(a["sistema"] is True for a in achados)
+    assert all(a["arquivo"].endswith("Colecao.ttc") for a in achados)
+    m = marca.completar({"fontes": {"grita": {"familia": "Archivo Black", "peso": 400}}})
+    assert "Archivo Black" not in fontes.css(m)
+    assert fontes.achar("Archivo Black") == achados  # segunda vez vem do cache
+
+
+def test_familia_do_sistema_nao_falta_nem_gera_font_face(dados, tmp_path, monkeypatch):
+    sistema = tmp_path / "sistema"
+    sistema.mkdir()
+    bruto = open(os.path.join(BUNDLE, "ArchivoBlack-Regular.ttf"), "rb").read()
+    _colecao(str(sistema / "Colecao.ttc"), [bruto, bruto])
+    monkeypatch.setattr(fontes, "_pastas_sistema", lambda: [str(sistema)])
+    vazia = tmp_path / "vazia"
+    vazia.mkdir()
+    monkeypatch.setattr(fontes, "BUNDLE", str(vazia))
+    m = marca.completar({"fontes": {"grita": {"familia": "Archivo Black", "peso": 400},
+                                    "conversa": {"familia": "Archivo Black", "peso": 400}}})
+    assert fontes.faltando(m) == []
+    assert fontes.css(m) == ""
+
+
+def test_familia_que_vem_junto_continua_com_font_face(dados, tmp_path, monkeypatch):
+    sistema = tmp_path / "sistema"
+    sistema.mkdir()
+    monkeypatch.setattr(fontes, "_pastas_sistema", lambda: [str(sistema)])
+    a = fontes.achar("DM Sans")
+    assert a and all(x["sistema"] is False for x in a)
+    css = fontes.css(marca.completar({}))
+    assert css.count("@font-face") == len(fontes.achar("Bricolage Grotesque")) + len(a)

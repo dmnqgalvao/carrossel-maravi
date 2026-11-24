@@ -134,8 +134,8 @@ def validar(m):
     t = m["texto"]
     if not isinstance(t, dict) or not _num(t.get("alvo")) or not _num(t.get("teto")):
         erros.append("texto: precisa ser {alvo, teto} com números")
-    elif t["alvo"] < 30:
-        erros.append("texto.alvo: o corpo não pode ficar abaixo de 30")
+    elif not isinstance(t["alvo"], int) or not isinstance(t["teto"], int) or t["alvo"] < 1:
+        erros.append("texto: alvo e teto são palavras por card, inteiros, com alvo 1 ou mais")
     elif t["teto"] < t["alvo"]:
         erros.append("texto.teto: não pode ser menor que o alvo")
     if not _num(m["margem"]) or m["margem"] < 0:
