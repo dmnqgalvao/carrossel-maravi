@@ -1,0 +1,11 @@
+{
+  "name": "carrossel-maravi",
+  "owner": { "name": "Domi Galvão", "url": "https://domigalvao.com" },
+  "plugins": [
+    {
+      "name": "carrossel-maravi",
+      "source": "./plugins/carrossel-maravi",
+      "description": "Diagrama carrosséis de Instagram a partir da copy, das fotos e da identidade da marca."
+    }
+  ]
+}
