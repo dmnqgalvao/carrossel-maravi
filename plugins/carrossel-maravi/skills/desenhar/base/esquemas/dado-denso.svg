@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" font-family="Helvetica, Arial, sans-serif">
+<title>dado-denso</title>
+<rect x="0" y="0" width="1080" height="1350" fill="#4d4d4d"/>
+<g class="peca peca-foto"><rect x="0" y="0" width="1080" height="740" fill="#8c8c8c" rx="0" stroke="#333333" stroke-width="2"/><path d="M0 0 L1080 740 M1080 0 L0 740" stroke="#bfbfbf" stroke-width="2" fill="none"/><rect x="12" y="12" width="70" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="22" y="35" font-size="22" fill="#1a1a1a">foto</text></g>
+<g class="peca peca-texto"><rect x="108" y="800" width="864" height="130" fill="none" stroke="#ffffff" stroke-dasharray="10 8" stroke-width="2"/><rect x="108" y="811" width="498" height="43" fill="#ffffff" rx="6"/><rect x="108" y="876" width="513" height="43" fill="#ffffff" rx="6"/><rect x="108" y="764" width="132" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="118" y="787" font-size="22" fill="#1a1a1a">título 62</text></g>
+<g class="peca peca-texto"><rect x="108" y="960" width="800" height="140" fill="none" stroke="#ffffff" stroke-dasharray="10 8" stroke-width="2"/><rect x="108" y="971" width="704" height="25" fill="#ffffff" rx="4"/><rect x="108" y="1018" width="790" height="25" fill="#ffffff" rx="4"/><rect x="108" y="1064" width="790" height="25" fill="#ffffff" rx="4"/><rect x="108" y="924" width="120" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="118" y="947" font-size="22" fill="#1a1a1a">corpo 36</text></g>
+<rect x="108" y="108" width="864" height="1134" fill="none" stroke="#666666" stroke-dasharray="2 10" stroke-width="1"/>
+<rect x="1" y="1" width="1078" height="1348" fill="none" stroke="#333333" stroke-width="2"/>
+</svg>

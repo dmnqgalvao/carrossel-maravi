@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" font-family="Helvetica, Arial, sans-serif">
+<title>capa</title>
+<rect x="0" y="0" width="1080" height="1350" fill="#8c8c8c"/><path d="M0 0 L1080 1350 M1080 0 L0 1350" stroke="#bfbfbf" stroke-width="2" fill="none"/>
+<g class="peca peca-texto"><rect x="108" y="150" width="620" height="65" fill="none" stroke="#ffffff" stroke-dasharray="10 8" stroke-width="2"/><rect x="108" y="164" width="382" height="38" fill="#ffffff" rx="5"/><rect x="108" y="114" width="120" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="118" y="137" font-size="22" fill="#1a1a1a">corpo 54</text></g>
+<g class="peca peca-texto"><rect x="108" y="216" width="864" height="152" fill="none" stroke="#ffffff" stroke-dasharray="10 8" stroke-width="2"/><rect x="108" y="236" width="560" height="112" fill="#ffffff" rx="8"/><rect x="108" y="180" width="145" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="118" y="203" font-size="22" fill="#1a1a1a">título 160</text></g>
+<g class="peca peca-texto"><rect x="372" y="890" width="600" height="304" fill="none" stroke="#ffffff" stroke-dasharray="10 8" stroke-width="2"/><rect x="610" y="910" width="362" height="112" fill="#ffffff" rx="8"/><rect x="492" y="1062" width="480" height="112" fill="#ffffff" rx="8"/><rect x="372" y="854" width="145" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="382" y="877" font-size="22" fill="#1a1a1a">título 160</text></g>
+<g class="peca peca-texto"><rect x="108" y="1245" width="400" height="26" fill="none" stroke="#ffffff" stroke-dasharray="10 8" stroke-width="2"/><rect x="108" y="1250" width="100" height="15" fill="#ffffff" rx="2"/><rect x="108" y="1209" width="182" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="118" y="1232" font-size="22" fill="#1a1a1a">assinatura 22</text></g>
+<rect x="850" y="12" width="182" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="860" y="35" font-size="22" fill="#1a1a1a">foto de fundo</text>
+<rect x="108" y="108" width="864" height="1134" fill="none" stroke="#666666" stroke-dasharray="2 10" stroke-width="1"/>
+<rect x="1" y="1" width="1078" height="1348" fill="none" stroke="#333333" stroke-width="2"/>
+</svg>

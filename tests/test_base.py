@@ -1,0 +1,381 @@
+"""A base de design que a skill lê antes de compor: estrutura, esquemas, privacidade e exemplos.
+
+Os exemplos em json dos documentos são conferidos contra o esquema de verdade (`projeto.validar`),
+contra a lista de campos que o motor conhece e contra as regras do `conferir` que não dependem de medida."""
+
+import importlib.util
+import json
+import os
+import re
+import sys
+import xml.etree.ElementTree as ET
+
+import pytest
+
+from motor import conferir, projeto
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKILL = os.path.join(RAIZ, "plugins", "carrossel-maravi", "skills", "desenhar")
+BASE = os.path.join(SKILL, "base")
+ESQUEMAS = os.path.join(BASE, "esquemas")
+GERADOR = os.path.join(RAIZ, "tools", "gerar_esquemas.py")
+
+CASOS = ["personagem-e-fato", "lista-em-serie", "lista-no-card", "comparacao", "processo", "numero",
+         "dado-denso", "frase-de-efeito", "pergunta-e-resposta", "prova", "historia", "texto-literario", "tecnico"]
+RECEITAS = ["capa"] + CASOS + ["fecho"]
+PARTES = ["Quando", "Peças", "Variações", "Quanto cabe", "Esquema"]
+
+# A lista de termos que não podem aparecer (nomes de quem serviu de referência) é privada:
+# fica em `.termos-privados.txt` na raiz, fora do git. Uma expressão regular por linha; `#` é comentário.
+TERMOS_PRIVADOS = os.path.join(RAIZ, ".termos-privados.txt")
+ARROBA = re.compile(r"@\w{3,}")
+ARROBA_GENERICA = "@suamarca"
+
+# os campos que o motor conhece (projeto.py e app/card.js); `validar` deixa passar chave desconhecida
+CAMPOS_CARD = {"id", "papel", "tipo", "fundo", "pecas"}
+CAMPOS_FUNDO = {"cor": {"tipo", "cor"}, "foto": {"tipo", "arquivo", "enq", "trat"}}
+CAMPOS_COMUNS = {"id", "tipo", "x", "y", "l", "a", "rot"}
+CAMPOS_TEXTO = {"trechos", "tam", "papel", "entrelinha", "alinhamento", "caixa", "espaco_letras", "apoio", "sangra"}
+CAMPOS_TRECHO = {"t", "voz", "peso", "italico", "sublinhado", "cor", "marca_texto"}
+CAMPOS_PECA = {
+    "texto": CAMPOS_TEXTO,
+    "foto": {"arquivo", "enq", "trat", "raio"},
+    "recorte": {"arquivo", "enq"},
+    "forma": {"forma", "cor", "contorno", "raio"},
+    "tarja": {"cor", "raio", "pad", "texto"},
+    "desenho": {"svg", "arquivo"},
+}
+CAMPOS_ENQ = {"x", "y", "zoom"}
+CAMPOS_TRAT = {"escurecer", "degrade", "desfoque"}
+
+
+def _ler(*partes):
+    with open(os.path.join(BASE, *partes), encoding="utf-8") as f:
+        return f.read()
+
+
+def _secoes(texto):
+    """{título: corpo} de cada seção `## ` de um markdown (sem olhar dentro de blocos de código)."""
+    secoes, atual, em_codigo = {}, None, False
+    for linha in texto.splitlines():
+        if linha.startswith("```"):
+            em_codigo = not em_codigo
+        if not em_codigo and linha.startswith("## "):
+            atual = linha[3:].strip()
+            secoes[atual] = []
+        elif atual is not None:
+            secoes[atual].append(linha)
+    return {k: "\n".join(v) for k, v in secoes.items()}
+
+
+def _parte(corpo, nome):
+    """O trecho de uma receita que começa no rótulo `**nome**` e vai até o rótulo seguinte."""
+    m = re.search(r"^\*\*%s[.:]?\*\*" % re.escape(nome), corpo, re.M)
+    assert m, "falta a parte **%s**" % nome
+    resto = corpo[m.end():]
+    fim = re.search(r"^\*\*(%s)[.:]?\*\*" % "|".join(re.escape(p) for p in PARTES), resto, re.M)
+    return resto[:fim.start()] if fim else resto
+
+
+def _blocos_json(texto):
+    return [json.loads(b) for b in re.findall(r"```json\n(.*?)```", texto, re.S)]
+
+
+def _receitas():
+    return _secoes(_ler("conteudo-para-forma.md"))
+
+
+def _exemplos():
+    """[(arquivo, card)] de todo bloco json dos três documentos."""
+    saida = []
+    for nome in ("regras.md", "conteudo-para-forma.md", "conceitos.md"):
+        saida += [(nome, card) for card in _blocos_json(_ler(nome))]
+    return saida
+
+
+def _gerador():
+    spec = importlib.util.spec_from_file_location("gerar_esquemas", GERADOR)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+# ---------------------------------------------------------------- estrutura
+
+def test_treze_casos_mais_capa_e_fecho():
+    secoes = _receitas()
+    for slug in RECEITAS:
+        assert slug in secoes, "falta a seção ## %s" % slug
+        corpo = secoes[slug]
+        posicoes = []
+        for parte in PARTES:
+            m = re.search(r"^\*\*%s[.:]?\*\*" % re.escape(parte), corpo, re.M)
+            assert m, "%s: falta a parte **%s**" % (slug, parte)
+            posicoes.append(m.start())
+        assert posicoes == sorted(posicoes), "%s: as partes estão fora de ordem" % slug
+        assert "(esquemas/%s.svg)" % slug in _parte(corpo, "Esquema"), "%s: falta o link do esquema" % slug
+
+
+def test_cada_receita_diz_como_posicionar_e_como_muda_com_a_marca():
+    for slug, corpo in _receitas().items():
+        if slug not in RECEITAS:
+            continue
+        for termo in ("calma", "rosto", "seco", "medio", "enfeitado", "titulo_caixa"):
+            assert termo in corpo, "%s: não fala de `%s`" % (slug, termo)
+        assert _parte(corpo, "Variações").count("\n- ") >= 2, "%s: precisa de pelo menos duas variações" % slug
+        assert re.search(r"\d+ (a \d+ )?palavras", _parte(corpo, "Quanto cabe")), "%s: quanto cabe, em palavras" % slug
+
+
+def test_regras_tem_as_quatro_secoes():
+    secoes = _secoes(_ler("regras.md"))
+    for titulo in ("Sempre", "Depende da marca", "Medidas de partida", "Nunca"):
+        assert titulo in secoes, "falta a seção ## %s" % titulo
+
+    def numeros(titulo):
+        return [int(n) for n in re.findall(r"^(\d+)\. ", secoes[titulo], re.M)]
+
+    assert numeros("Sempre") == list(range(1, 16))
+    assert numeros("Depende da marca") == list(range(16, 22))
+    assert numeros("Nunca") == list(range(23, 31))
+    for campo in ("fontes", "cores", "titulo_caixa", "legibilidade", "enfeite", "cantos", "assinatura",
+                  "texto.alvo", "texto.teto", "margem", "observacoes"):
+        assert campo in secoes["Depende da marca"], "Depende da marca: não cita o campo `%s`" % campo
+    for nivel in ("seco", "medio", "enfeitado"):
+        assert nivel in secoes["Depende da marca"]
+    assert "108" in secoes["Medidas de partida"] and "|" in secoes["Medidas de partida"]
+
+
+def test_regras_dizem_o_que_o_conferir_pega():
+    texto = _ler("regras.md")
+    codigos = [f.__name__.lstrip("_").upper() for f in conferir.REGRAS]
+    assert codigos == ["E%d" % n for n in range(1, 7)] + ["A%d" % n for n in range(1, 8)]
+    for codigo in codigos:
+        assert re.search(r"\b%s\b" % codigo, texto), "regras.md não cita o código %s do conferir" % codigo
+    assert "só o olho" in texto
+
+
+def test_conceitos_ensina_o_metodo_com_doze_exemplos():
+    texto = _ler("conceitos.md")
+    tabelas = [t.strip().splitlines() for t in re.findall(r"(?:^\|.*\n)+", texto, re.M)]
+    tabelas = [t for t in tabelas if "gancho" in t[0].lower()]
+    assert len(tabelas) == 1, "conceitos.md precisa de uma tabela de exemplos que começa pela coluna do gancho"
+    cabecalho = [c.strip().lower() for c in tabelas[0][0].strip("|").split("|")]
+    assert len(cabecalho) == 3 and "gancho" in cabecalho[0] and "motivo" in cabecalho[1]
+    exemplos = tabelas[0][2:]
+    assert len(exemplos) == 12
+    for l in exemplos:
+        colunas = l.strip("|").split("|")
+        assert len(colunas) == 3 and all(c.strip() for c in colunas), "exemplo fora das três colunas: %s" % l
+    assert "regra 22" in texto
+    for termo in ("capa", "fecho", "projeto.conceito"):
+        assert termo in texto
+    assert any("não forçar" in t.lower() for t in _secoes(texto)), "falta a seção de quando não forçar um conceito"
+
+
+def test_tamanho_cabe_na_leitura():
+    """O modelo lê os três inteiros a cada carrossel."""
+    for nome, teto in (("regras.md", 280), ("conteudo-para-forma.md", 950), ("conceitos.md", 220)):
+        assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
+
+
+# ---------------------------------------------------------------- esquemas
+
+def test_esquemas_existem_e_sao_1080x1350():
+    for slug in RECEITAS:
+        caminho = os.path.join(ESQUEMAS, slug + ".svg")
+        assert os.path.exists(caminho), "falta o esquema %s.svg" % slug
+        with open(caminho, encoding="utf-8") as f:
+            svg = f.read()
+        assert 'viewBox="0 0 1080 1350"' in svg
+        ET.fromstring(svg)  # é XML bem formado
+        for cor in re.findall(r"#[0-9a-fA-F]{6}\b", svg):
+            assert cor[1:3] == cor[3:5] == cor[5:7], "%s.svg: %s não é cinza" % (slug, cor)
+    sobrando = set(n for n in os.listdir(ESQUEMAS) if not n.startswith(".")) - set(s + ".svg" for s in RECEITAS)
+    assert not sobrando, "esquema sem receita: %s" % ", ".join(sorted(sobrando))
+
+
+def test_esquemas_correspondem_ao_exemplo_da_receita():
+    gerador = _gerador()
+    secoes = _receitas()
+    for slug in RECEITAS:
+        card = _blocos_json(_parte(secoes[slug], "Peças"))[0]
+        with open(os.path.join(ESQUEMAS, slug + ".svg"), encoding="utf-8") as f:
+            svg = f.read()
+        assert len(re.findall(r'class="peca', svg)) == len(card["pecas"]), "%s.svg: caixas diferentes do exemplo" % slug
+        assert svg == gerador.svg(card, slug), "%s.svg está velho: rode python tools/gerar_esquemas.py" % slug
+
+
+# ---------------------------------------------------------------- privacidade
+
+def _arquivos_publicos():
+    """Tudo que a skill publica de texto de design: `base/` inteira e o `SKILL.md`, quando existir."""
+    arquivos = []
+    for pasta, _, nomes in os.walk(BASE):
+        arquivos += [os.path.join(pasta, n) for n in nomes if not n.startswith(".")]
+    skill_md = os.path.join(SKILL, "SKILL.md")
+    if os.path.exists(skill_md):  # só existe depois da Task 9
+        arquivos.append(skill_md)
+    return arquivos
+
+
+def _termos_privados():
+    """As expressões da lista privada; None se o arquivo não está nesta máquina."""
+    if not os.path.exists(TERMOS_PRIVADOS):
+        return None
+    with open(TERMOS_PRIVADOS, encoding="utf-8") as f:
+        linhas = [l.strip() for l in f.read().splitlines()]
+    return [l for l in linhas if l and not l.startswith("#")]
+
+
+def _achados(arquivos, padroes):
+    """[(arquivo, trecho)] de cada lugar em que um dos padrões casa, sem diferenciar maiúsculas."""
+    achados = []
+    for caminho in arquivos:
+        with open(caminho, encoding="utf-8") as f:
+            texto = f.read()
+        for padrao in padroes:
+            m = re.search(padrao, texto, re.I)
+            if m:
+                achados.append((os.path.basename(caminho), m.group(0)))
+    return achados
+
+
+def _arrobas(texto):
+    return ARROBA.findall(texto.replace(ARROBA_GENERICA, ""))
+
+
+def test_sem_nome_de_cliente():
+    padroes = _termos_privados()
+    if padroes is None:
+        pytest.skip("a lista privada de termos (%s) não está nesta máquina" % os.path.basename(TERMOS_PRIVADOS))
+    assert padroes, "a lista privada de termos está vazia"
+    arquivos = _arquivos_publicos()
+    assert len(arquivos) >= 3 + len(RECEITAS)
+    assert _achados(arquivos, padroes) == []
+
+
+def test_sem_nome_de_cliente_pula_quando_a_lista_nao_existe(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys.modules[__name__], "TERMOS_PRIVADOS", str(tmp_path / "nao-existe.txt"))
+    with pytest.raises(pytest.skip.Exception, match="lista privada"):
+        test_sem_nome_de_cliente()
+
+
+def test_a_lista_privada_aceita_comentario_e_pega_o_termo(monkeypatch, tmp_path):
+    lista = tmp_path / "termos.txt"
+    lista.write_text("# comentário\n\n\\bzorblax\\b\n  quixote sa  \n", encoding="utf-8")
+    monkeypatch.setattr(sys.modules[__name__], "TERMOS_PRIVADOS", str(lista))
+    assert _termos_privados() == ["\\bzorblax\\b", "quixote sa"]
+    limpo, sujo = tmp_path / "limpo.md", tmp_path / "sujo.md"
+    limpo.write_text("o zorblaxo passou, e o quixote também", encoding="utf-8")
+    sujo.write_text("feito pra Zorblax e pra QUIXOTE SA", encoding="utf-8")
+    assert _achados([str(limpo)], _termos_privados()) == []
+    assert _achados([str(sujo)], _termos_privados()) == [("sujo.md", "Zorblax"), ("sujo.md", "QUIXOTE SA")]
+
+
+def test_sem_arroba_de_verdade():
+    for caminho in _arquivos_publicos():
+        with open(caminho, encoding="utf-8") as f:
+            arrobas = _arrobas(f.read())
+        assert arrobas == [], "%s tem %s (só %s pode)" % (os.path.relpath(caminho, SKILL), arrobas, ARROBA_GENERICA)
+
+
+@pytest.mark.parametrize("texto, arrobas", [
+    ("fale com @suamarca", []), ("e-mail a@b.co", []), ("nota 10 @ 2", []),
+    ("siga @fulana", ["@fulana"]), ("@suamarca e @outra_loja", ["@outra_loja"]),
+])
+def test_a_regra_da_arroba(texto, arrobas):
+    assert _arrobas(texto) == arrobas
+
+
+# ---------------------------------------------------------------- exemplos
+
+def test_cada_receita_tem_um_card_de_exemplo():
+    secoes = _receitas()
+    for slug in RECEITAS:
+        blocos = _blocos_json(_parte(secoes[slug], "Peças"))
+        assert blocos, "%s: falta o bloco json em Peças" % slug
+        esperado = {"capa": "capa", "fecho": "fecho"}.get(slug, "meio")
+        assert blocos[0].get("papel") == esperado, "%s: o exemplo tem que ser um card `%s`" % (slug, esperado)
+
+
+def test_exemplos_json_passam_na_validacao():
+    exemplos = _exemplos()
+    assert len(exemplos) >= len(RECEITAS)
+    for nome, card in exemplos:
+        erros = projeto.validar({"versao": 1, "nome": "x", "cards": [card]})
+        assert erros == [], "%s, card %s: %s" % (nome, card.get("tipo"), erros)
+
+
+def _campos_estranhos(card):
+    ruins = []
+
+    def conferir_chaves(onde, obj, permitidas):
+        ruins.extend("%s.%s" % (onde, k) for k in obj if k not in permitidas)
+
+    conferir_chaves("card", card, CAMPOS_CARD)
+    fundo = card.get("fundo")
+    if fundo:
+        conferir_chaves("fundo", fundo, CAMPOS_FUNDO[fundo["tipo"]])
+        conferir_chaves("fundo.enq", fundo.get("enq", {}), CAMPOS_ENQ)
+        conferir_chaves("fundo.trat", fundo.get("trat", {}), CAMPOS_TRAT)
+    for i, p in enumerate(card.get("pecas", [])):
+        onde = "pecas[%d]" % i
+        conferir_chaves(onde, p, CAMPOS_COMUNS | CAMPOS_PECA[p["tipo"]])
+        conferir_chaves(onde + ".enq", p.get("enq", {}), CAMPOS_ENQ)
+        conferir_chaves(onde + ".trat", p.get("trat", {}), CAMPOS_TRAT)
+        conferir_chaves(onde + ".pad", p.get("pad", {}), {"x", "y"})
+        conferir_chaves(onde + ".contorno", p.get("contorno") or {}, {"cor", "esp"})
+        texto = p if p["tipo"] == "texto" else p.get("texto") if p["tipo"] == "tarja" else None
+        if texto:
+            if p["tipo"] == "tarja":
+                conferir_chaves(onde + ".texto", texto, CAMPOS_TEXTO)
+            for j, tr in enumerate(texto["trechos"]):
+                conferir_chaves("%s.trechos[%d]" % (onde, j), tr, CAMPOS_TRECHO)
+    return ruins
+
+
+def test_exemplos_so_usam_campos_que_o_motor_conhece():
+    for nome, card in _exemplos():
+        assert _campos_estranhos(card) == [], "%s, card %s" % (nome, card.get("tipo"))
+
+
+def test_o_teste_de_campos_pega_erro_de_digitacao():
+    card = {"papel": "meio", "pecas": [{"tipo": "texto", "x": 0, "y": 0, "l": 10, "tam": 40, "papel": "corpo",
+                                         "alinhameto": "esq", "trechos": [{"t": "a", "voz": "conversa", "negrito": True}]}]}
+    assert _campos_estranhos(card) == ["pecas[0].alinhameto", "pecas[0].trechos[0].negrito"]
+
+
+def _cores(card):
+    """Toda cor usada no card (fora de SVG de desenho, que só entende hex)."""
+    cores = []
+    if card.get("fundo", {}).get("tipo") == "cor":
+        cores.append(card["fundo"]["cor"])
+    for p in card.get("pecas", []):
+        cores += [p.get("cor"), (p.get("contorno") or {}).get("cor")]
+        texto = p if p["tipo"] == "texto" else p.get("texto") if p["tipo"] == "tarja" else None
+        for tr in (texto or {}).get("trechos", []):
+            cores += [tr.get("cor"), tr.get("marca_texto")]
+    return [c for c in cores if c is not None]
+
+
+def test_exemplos_usam_a_paleta_e_fotos_genericas():
+    for nome, card in _exemplos():
+        for cor in _cores(card):
+            assert cor in projeto.NOMES_PALETA, "%s, card %s: cor %s fora da paleta" % (nome, card.get("tipo"), cor)
+        fotos = [card["fundo"]] if card.get("fundo", {}).get("tipo") == "foto" else []
+        fotos += [p for p in card.get("pecas", []) if p["tipo"] in ("foto", "recorte")]
+        for f in fotos:
+            assert re.match(r"^fotos/[a-z0-9-]+\.jpg$", f["arquivo"]), "%s: arquivo %s" % (nome, f["arquivo"])
+        for p in card.get("pecas", []):
+            if p["tipo"] in ("texto", "tarja"):
+                texto = p if p["tipo"] == "texto" else p["texto"]
+                # sem `cor` o trecho sai em texto_escuro: o exemplo diz a cor sempre, pra ensinar o hábito
+                assert all("cor" in tr for tr in texto["trechos"]), "%s, card %s: trecho sem cor" % (nome, card.get("tipo"))
+
+
+def test_exemplos_obedecem_as_regras_que_ensinam():
+    """As regras do conferir que não dependem de medir no navegador: E2, E4, A1, A2, A4 e A6."""
+    for nome, card in _exemplos():
+        card = dict(card, id="c1", pecas=[dict(p, id="p%d" % i) for i, p in enumerate(card.get("pecas", []), 1)])
+        achados = conferir.regras({"versao": 1, "nome": "x", "marca": {}, "cards": [card]}, [], {}, {})
+        assert achados == [], "%s, card %s: %s" % (nome, card.get("tipo"), [a["msg"] for a in achados])

@@ -1,0 +1,145 @@
+# Regras de design
+
+Estas regras vêm do trabalho de uma designer de carrosséis. Foram tiradas de centenas de carrosséis que ela fez pra marcas com fontes, cores e assuntos bem diferentes. O que se repetiu em quase todas virou **Sempre**. O que mudava de uma marca pra outra virou campo da identidade (**Depende da marca**). O que não apareceu em nenhuma virou **Nunca**. A regra 22, do conceito visual, tem arquivo próprio: `conceitos.md`.
+
+Cada regra traz o motivo, pra você conseguir decidir num caso que ela não previu, e diz quem confere:
+
+- `conferir E…` é erro: o `cm conferir` acusa com esse código e você corrige antes de mostrar.
+- `conferir A…` é aviso: o código acusa, você decide e, se mantiver, explica pra pessoa em uma linha.
+- `só o olho`: nenhum código pega. Abra a folha do `cm previa` e olhe. São as regras que mais pedem a sua atenção, porque nada vai te avisar.
+
+## Sempre
+
+1. **O texto nunca fica em cima do rosto, nem do objeto principal da foto.** O olho vai primeiro no rosto; texto ali esconde a pessoa e ainda fica ilegível. Vale igual pro prato, pro produto, pro detalhe que a foto está mostrando. A única travessia permitida é a palavra gigante da capa passando por trás da pessoa, com uma peça `recorte` por cima do texto. *Quem confere:* `conferir E1` pro rosto (a caixa do rosto com 6% de folga); o objeto principal, só o olho.
+
+2. **O texto se encaixa na foto, e não o contrário.** O bloco procura a área calma (céu, parede, chão, mesa vazia) e por isso muda de lugar e de alinhamento de um card pro outro. Texto sempre no mesmo canto, com a foto escurecida até aguentar, é o que dá cara de molde. O passo a passo está no começo de `conteudo-para-forma.md`. *Quem confere:* só o olho (o A7 pega só o caso extremo, de todos os cards iguais).
+
+3. **Capa é foto no card todo, quase sempre com gente, e pouco texto.** Rosto faz parar de rolar, e a foto inteira dá escala. Capa só de tipografia existe pra quando não há foto nenhuma. *Quem confere:* `conferir A6`.
+
+4. **Uma palavra ou um número carrega a capa,** de 2 a 4 vezes maior que o resto. No feed a capa é vista pequena e por um segundo: uma coisa grande é lida, uma frase em tamanho médio não. Em marca contemplativa (`texto.alvo` perto de 10) a capa não grita: o título fica pequeno, a foto segura, e o destaque é o peso de uma palavra. *Quem confere:* só o olho.
+
+5. **Um destaque por card.** Cor diferente, sublinhado, marca-texto, tarja, salto de tamanho: escolha um, num lugar só. Dois destaques brigam e o olho não sabe por onde entrar. O destaque vai na conclusão da frase, não no começo dela. *Quem confere:* `conferir A2` conta sublinhado, marca-texto, cor diferente e tarja; salto de tamanho ele não vê.
+
+6. **Destaque dentro da frase é por peso.** Fina e negrito na mesma linha, no mesmo tamanho e na mesma cor (`peso` no trecho). É o destaque que não grita: marca de um a três trechos curtos do corpo sem competir com o destaque do card. Se o parágrafo inteiro está em negrito, nada está destacado. *Quem confere:* só o olho.
+
+7. **Poucos níveis de texto: dois ou três tamanhos por card, nunca quatro.** Cada tamanho a mais é uma decisão a mais pra quem lê. Título, corpo e, se precisar, um detalhe. A assinatura não entra na conta. *Quem confere:* `conferir A1`.
+
+8. **Uma ideia por card e pouco texto.** Não coube? Vira mais um card no mesmo molde; a fonte não diminui. Você não corta nem reescreve a copy: propõe a divisão e pergunta. *Quem confere:* `conferir A4` (palavras acima do teto da marca) e `conferir E2` (corpo abaixo de 30 px). Duas ideias espremidas num card que ainda está dentro do teto, só o olho.
+
+9. **Coluna de texto estreita,** de 40% a 65% da largura do card, com linha curta e quebra feita à mão (`\n`), no sentido da frase. Linha de borda a borda cansa e parece documento. Quebre onde a frase respira: não deixe artigo ou preposição pendurado no fim de uma linha, nem uma palavra sozinha na última. *Quem confere:* só o olho (`conferir E6` pega só a palavra mais larga que a caixa).
+
+10. **Texto corrido nunca vai solto em foto nítida.** Ou está numa área calma, ou a foto recebe o tratamento da marca, ou o texto ganha um suporte (regra 18). Um título curto e grande aguenta mais que um parágrafo. *Quem confere:* `conferir E3` mede o contraste contra a cor mediana do fundo atrás do texto; uma foto cheia de detalhe pode passar no número e continuar ruim de ler, então olhe.
+
+11. **Imagem real em vez de ilustração genérica:** a pessoa, o produto, o print, o lugar. Use as fotos que vieram. Você não busca foto em banco nem gera imagem; se falta foto pra um card, ele vira tipografia. *Quem confere:* só o olho.
+
+12. **Foto grande ou tipografia limpa.** Não existe foto pequena de enfeite num canto. A foto ocupa o card todo ou uma parte grande dele (metade, uma faixa), ou então é o próprio objeto do conteúdo (o print, o produto, a planta), também grande. *Quem confere:* só o olho.
+
+13. **O último card volta pra foto ou pro rosto** e termina em pergunta ou convite, em tom de conversa. Nunca um card institucional de "siga". Quem chegou ao fim merece uma pessoa, não um cartão de visita. *Quem confere:* só o olho.
+
+14. **Margem lateral de 108 px** (10% do card), ou o `margem` da marca. Texto encostado na borda parece erro e some atrás da interface do aplicativo. Só passa da margem o que sangra de propósito: a palavra gigante cortada pela borda leva `sangra: true`. *Quem confere:* `conferir A3` (margem) e `conferir E5` (texto saindo do card sem `sangra`).
+
+15. **Fundo vizinho não se repete** em carrossel explicativo: alterne foto, cor clara e cor escura (o acento também serve de fundo). A troca avisa que o assunto andou e faz a pessoa continuar passando. As exceções são de propósito: a série de lista pode manter o fundo, e a história sobre fotos muda de fundo sozinha, porque a foto muda. *Quem confere:* `conferir A5` (duas cores chapadas iguais em seguida) e `conferir A7` (quatro ou mais cards do meio com o mesmo layout sem ser lista).
+
+## Depende da marca
+
+A identidade vem em `projeto.marca`. O motor aplica sozinho só três coisas: as cores pelo nome, as fontes pela voz e a caixa do título. Todo o resto desta seção é você que transforma em peças.
+
+16. **Duas vozes e uma paleta: `fontes` e `cores`.** `fontes.grita` é a voz que grita (título, número, palavra-chave) e `fontes.conversa` é a que conversa (corpo, apartes, legendas). Os papéis não se trocam no meio do carrossel. `fontes.extra`, quando existe, só aparece dentro de tarja. Cores sempre pelo nome (`fundo_claro`, `fundo_escuro`, `texto_claro`, `texto_escuro`, `acento`, `acento2`), nunca um hex solto, pra o carrossel inteiro mudar junto se a marca mudar. Só o SVG de uma peça `desenho` não entende nome: ali vai o hex copiado de `marca.cores`. As cores trocam de função entre os cards: o acento que é tarja num vira fundo no outro. *Quem confere:* `conferir E4` (mais de duas famílias no card; a `extra` dentro de tarja não conta) e `conferir E3` (contraste).
+
+17. **Caixa do título: `titulo_caixa`.** `"alta"`, `"minusculas"` ou `"normal"`. O motor aplica a todo texto com `papel: "titulo"`, então escreva o texto como veio na copy. Em caixa alta a letra ocupa uns 12% a mais de largura e pede entrelinha fechada (de 0,9 a 1,0): o título desce um degrau de tamanho. Em `"minusculas"`, até o começo da frase fica minúsculo. Rótulo curto em caixa alta numa marca de minúsculas: `caixa: "alta"` numa peça de `papel: "detalhe"`. Corpo nunca vai em caixa alta. *Quem confere:* só o olho.
+
+18. **Como o texto fica legível na foto: `legibilidade`.** Primeiro vem a área calma. O tratamento é remédio pra quando ela não basta, não acabamento: se a área já resolve, não aplique nada.
+
+    | valor | o que você faz | cuidado |
+    |---|---|---|
+    | `escurecer` | `trat.escurecer` na foto inteira: de 0,15 a 0,3 na capa e de 0,4 a 0,6 no miolo. Mais texto, mais escuro | a capa fica sempre mais clara que o miolo |
+    | `degrade` | `trat.degrade` de 0,7 a 0,9: escurece do pé da foto até 55% da altura | só protege texto no terço de baixo; se o bloco sobe, use outro modo naquele card |
+    | `sombra` | `apoio: "sombra"` em cada texto que está sobre a foto; a foto fica intacta | é uma mancha borrada só atrás do bloco: serve pra pouco texto |
+    | `suporte` | título ou frase curta numa `tarja`; parágrafo sobre uma `forma` de cor chapada | a caixa também não cobre o rosto, e conta como o destaque do card |
+
+    *Quem confere:* `conferir E3`, e o olho.
+
+19. **Quanto texto: `texto.alvo` e `texto.teto`,** em palavras por card. Marca contemplativa trabalha com umas 9; o padrão fica entre 20 e 40; conteúdo técnico ou de venda chega perto de 80. Componha mirando o alvo. Passou do teto, proponha dividir o card em dois. *Quem confere:* `conferir A4`.
+
+20. **Assinatura: `assinatura`.** Com `nenhuma`, não ponha nada. Com `arroba`, é uma peça `texto` com `papel: "assinatura"`, de 18 a 24 px, no canto que `posicao` manda (em cima, y perto de 85; embaixo, y perto de 1245; à esquerda, x na margem; à direita, `alinhamento: "dir"` terminando na margem), igual em todos os cards. Com `logo`, é uma peça `desenho` com o `arquivo` da marca, de 40 a 70 px de altura, no mesmo canto. A cor é a que der contraste no fundo daquele card. Ela só sai do lugar no card em que cairia em cima do rosto ou do texto: aí vai pra borda oposta. Nunca cresce. *Quem confere:* só o olho.
+
+21. **Quanto enfeite: `enfeite` e `cantos`.** A designer trabalha dos dois jeitos, e cada marca escolhe o seu:
+
+    | | `seco` | `medio` | `enfeitado` |
+    |---|---|---|---|
+    | destaque | peso e sublinhado | mais tarja ou marca-texto | mais palavra em cor no título, pílula, selo |
+    | formas | no máximo um fio fino | tarja, caixa de contorno, fio, barra lateral | mais etiqueta, seta e sublinhado desenhados (`desenho`), forma de cor deslocada atrás de outra |
+    | inclinação (`rot`) | nenhuma | nenhuma | uma peça por card, de 2 a 6 graus |
+    | emoji | só o que veio na copy | um por card, com função (❌, ✅, 👉) | pode virar adesivo na capa, até quatro |
+    | elementos da pasta da marca | não | um, discreto | sim: fita, clipe, textura, mascote |
+
+    `cantos: "retos"` é `raio: 0` em tudo. `"arredondados"` libera `raio` de 16 a 32 em caixas e em fotos com moldura, e pílula (`raio` maior que metade da altura) em etiquetas. Os três níveis obedecem a seção Sempre: enfeitado não é licença pra dois destaques, nem pra texto no rosto. *Quem confere:* só o olho.
+
+Mais dois campos: `margem` (padrão 108) é a regra 14, e `observacoes` são recados livres da marca ("sem verde-limão", "nunca foto de comida com flash"). Leia as observações antes de compor: elas valem mais que qualquer receita daqui.
+
+## Medidas de partida
+
+Card de 1080 × 1350 px. São pontos de partida: a foto, a fonte da marca e a quantidade de texto ajustam a partir daqui.
+
+| item | valor |
+|---|---|
+| margem lateral | 108 px |
+| capa | 6 a 12 palavras, 2 a 4 linhas |
+| título da capa | 75 a 170 px (palavra-chave pode ir a 200 ou mais) |
+| título do miolo | 55 a 68 px |
+| corpo | 36 a 42 px, nunca abaixo de 30 |
+| título ÷ corpo | 1,5 a 2 no miolo, 3 ou mais na capa |
+| palavras por card do meio | 20 a 40, teto 50 |
+| largura da coluna de texto | 40 a 65% do card |
+| cards por carrossel | 4 a 9, típico 5 a 7 |
+
+O que a tabela não diz e você vai precisar:
+
+| item | valor |
+|---|---|
+| entrelinha do título | 0,95 a 1,1 (0,9 a 1,0 em caixa alta) |
+| entrelinha do corpo | 1,25 a 1,35 |
+| letras por linha no corpo | 18 a 42; o bom fica perto de 30 |
+| texto dentro de tarja | 30 a 46 px |
+| detalhe (fonte de um dado, legenda, crédito) | 24 a 30 px |
+| assinatura | 18 a 24 px, a uns 85 px do topo ou do pé |
+| frase que é o card inteiro | 80 a 130 px |
+| número que é o card inteiro | 220 a 330 px |
+| área útil na vertical | de y 108 a y 1242 |
+
+Quando sair da faixa: o título do miolo passa de 68 (vai até uns 100) quando o card é quase só título, ou quando a fonte que grita é condensada; aí o corpo sobe junto (de 46 a 52) pra manter a razão. Marca contemplativa usa um tamanho só, perto de 40, e destaca por peso. O que não muda em caso nenhum: corpo nunca abaixo de 30 e no máximo três tamanhos por card.
+
+## Nunca
+
+23. **Numeração de card ("1/7"), "arrasta pro lado", barra de progresso.** São muletas de interface; quem faz passar pro próximo card é o conteúdo. Número só quando é conteúdo ("2. Troque o suco"), e linha que avança só quando o carrossel é um processo e ela marca as etapas dele (receita `processo`). Se a copy termina a frase da capa com ">" ou "→", mantenha: é texto dela. *Quem confere:* só o olho.
+
+24. **Texto justificado.** Em coluna estreita ele abre buracos entre as palavras. *Quem confere:* o esquema já garante (`alinhamento` só aceita esquerda, centro e direita).
+
+25. **Parágrafo longo e marcador de bolinha.** Corpo corrido tem no máximo 5 linhas; passou, divide. Lista vira objeto: barra, caixa, etiqueta, fio (receita `lista-no-card`). Em marca `medio` ou `enfeitado`, um sinal com função (✅, →, o número) pode abrir o item. Bolinha, nunca. *Quem confere:* só o olho.
+
+26. **Fundo branco puro.** O claro é sempre creme ou off-white: branco puro estoura na tela e parece documento. Use `fundo_claro`; se o `fundo_claro` da marca for `#ffffff`, avise a pessoa em vez de trocar por conta própria. Branco em texto e em caixa pequena pode. *Quem confere:* só o olho.
+
+27. **Foto de banco com gente genérica.** Rosto que ninguém conhece não cria confiança. Só entram as fotos que a pessoa mandou. *Quem confere:* só o olho.
+
+28. **Card final só com "curta e siga".** O fecho entrega a conclusão ou devolve a pergunta, e a chamada vem junto, menor (receita `fecho`). *Quem confere:* só o olho.
+
+29. **Mais de duas famílias de fonte no card.** São as duas vozes da marca. A terceira (`fontes.extra`) só dentro de tarja. *Quem confere:* `conferir E4`.
+
+30. **Degradê colorido, 3D, brilho, sombra pesada.** Envelhecem o design e brigam com a foto. O único degradê que existe é o preto de legibilidade (`trat.degrade`) e a única sombra é a mancha de `apoio: "sombra"`. Fundo é cor chapada ou foto. *Quem confere:* só o olho (o risco mora dentro de um `desenho`).
+
+## O que só o olho pega
+
+Depois de `cm medir` e de `cm conferir` sem erro, abra a folha do `cm previa` e passe por esta lista, card por card. Corrija e gere de novo antes de mostrar.
+
+- Tem texto em cima do objeto principal da foto (o que não é rosto)?
+- O bloco está numa área calma, ou só passou no contraste em cima de uma área confusa?
+- A capa tem uma coisa grande pra ler em um segundo? Em miniatura, dá pra saber do que é o carrossel?
+- Cada card tem um ponto de entrada só? Tape o destaque com o dedo: sobrou outro?
+- As quebras de linha seguem a frase? Ficou palavra sozinha na última linha, ou artigo pendurado no fim de uma?
+- A coluna está estreita, ou o texto vai de margem a margem?
+- O bloco muda de lugar entre os cards conforme a foto, ou está sempre no mesmo canto?
+- Olhando a folha inteira, a sequência de fundos alterna, ou dois vizinhos se confundem?
+- O vazio é de propósito (respiro em volta do bloco) ou é sobra (tudo espremido em cima e metade do card sem nada)?
+- O motivo do conceito aparece na capa e volta no fecho? Ele compete com o texto?
+- A assinatura está no mesmo lugar em todos os cards e não encosta em nada?
+- Este carrossel parece feito pra esta copy, ou serviria pra qualquer outra? Se serviria, falta conceito (`conceitos.md`), ou a receita errada foi usada.

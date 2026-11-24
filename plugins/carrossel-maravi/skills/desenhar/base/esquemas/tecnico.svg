@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" font-family="Helvetica, Arial, sans-serif">
+<title>tecnico</title>
+<rect x="0" y="0" width="1080" height="1350" fill="#f2f2f2"/>
+<g class="peca peca-foto"><rect x="140" y="130" width="800" height="760" fill="#8c8c8c" rx="0" stroke="#333333" stroke-width="2"/><path d="M140 130 L940 890 M940 130 L140 890" stroke="#bfbfbf" stroke-width="2" fill="none"/><rect x="152" y="142" width="70" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="162" y="165" font-size="22" fill="#1a1a1a">foto</text></g>
+<g class="peca peca-texto"><rect x="108" y="940" width="864" height="77" fill="none" stroke="#333333" stroke-dasharray="10 8" stroke-width="2"/><rect x="235" y="956" width="611" height="45" fill="#333333" rx="6"/><rect x="108" y="904" width="132" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="118" y="927" font-size="22" fill="#1a1a1a">título 64</text></g>
+<g class="peca peca-forma"><line x1="440" y1="1036" x2="640" y2="1036" stroke="#333333" stroke-width="2"/></g>
+<g class="peca peca-texto"><rect x="180" y="1066" width="720" height="104" fill="none" stroke="#333333" stroke-dasharray="10 8" stroke-width="2"/><rect x="228" y="1078" width="623" height="28" fill="#333333" rx="4"/><rect x="413" y="1130" width="255" height="28" fill="#333333" rx="4"/><rect x="180" y="1030" width="120" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="190" y="1053" font-size="22" fill="#1a1a1a">corpo 40</text></g>
+<rect x="108" y="108" width="864" height="1134" fill="none" stroke="#666666" stroke-dasharray="2 10" stroke-width="1"/>
+<rect x="1" y="1" width="1078" height="1348" fill="none" stroke="#333333" stroke-width="2"/>
+</svg>

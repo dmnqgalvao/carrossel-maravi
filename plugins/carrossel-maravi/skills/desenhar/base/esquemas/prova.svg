@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350" font-family="Helvetica, Arial, sans-serif">
+<title>prova</title>
+<rect x="0" y="0" width="1080" height="1350" fill="#4d4d4d"/>
+<g class="peca peca-texto"><rect x="108" y="230" width="864" height="130" fill="none" stroke="#ffffff" stroke-dasharray="10 8" stroke-width="2"/><rect x="108" y="241" width="590" height="43" fill="#ffffff" rx="6"/><rect x="108" y="306" width="466" height="43" fill="#ffffff" rx="6"/><rect x="108" y="194" width="132" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="118" y="217" font-size="22" fill="#1a1a1a">título 62</text></g>
+<g class="peca peca-foto"><rect x="150" y="450" width="780" height="520" fill="#8c8c8c" rx="0" stroke="#333333" stroke-width="2"/><path d="M150 450 L930 970 M930 450 L150 970" stroke="#bfbfbf" stroke-width="2" fill="none"/><rect x="162" y="462" width="70" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="172" y="485" font-size="22" fill="#1a1a1a">foto</text></g>
+<g class="peca peca-tarja"><rect x="400" y="910" width="438" height="131" fill="#b3b3b3" rx="0" stroke="#333333" stroke-width="2"/><rect x="428" y="938" width="364" height="27" fill="#333333" rx="4"/><rect x="428" y="986" width="382" height="27" fill="#333333" rx="4"/><rect x="400" y="874" width="220" height="32" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="410" y="897" font-size="22" fill="#1a1a1a">tarja · corpo 38</text></g>
+<rect x="108" y="108" width="864" height="1134" fill="none" stroke="#666666" stroke-dasharray="2 10" stroke-width="1"/>
+<rect x="1" y="1" width="1078" height="1348" fill="none" stroke="#333333" stroke-width="2"/>
+</svg>

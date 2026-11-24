@@ -1,0 +1,108 @@
+# Um conceito visual por carrossel
+
+Esta é a regra 22 da base, e é ela que separa um carrossel desenhado de um carrossel de molde:
+
+**Cada carrossel tem um conceito visual só dele, tirado do gancho da copy. O conceito abre na capa e volta no último card. De um carrossel pro outro, só a identidade da marca se repete.**
+
+As receitas de `conteudo-para-forma.md` resolvem cada card. O conceito faz os cards pertencerem um ao outro e a esta copy. Sem ele, dois carrosséis da mesma marca ficam iguais, com o texto trocado.
+
+## O que é um conceito, e o que não é
+
+Um conceito é **um motivo gráfico**: um objeto, uma interface, um gesto ou uma estrutura que qualquer pessoa reconhece e que tem a ver com o que a copy promete. Ele cabe numa frase ("os recados são bilhetes colados na foto", "uma linha atravessa os cards e o marco anda"), e é essa frase que vai em `projeto.conceito`.
+
+Não é conceito:
+
+- a paleta, as fontes e a assinatura. Isso é identidade, e se repete em todos os carrosséis da marca;
+- um adjetivo ("moderno", "limpo", "elegante"). Adjetivo não dá pra desenhar;
+- um enfeite que serviria em qualquer carrossel (uma estrelinha, uma forma solta, uma textura).
+
+## Passo a passo
+
+1. **Leia o gancho:** a frase da capa e a promessa do carrossel. Marque os substantivos concretos, o verbo e o formato (é ranking? é recado? é conta? é uma pergunta que todo mundo faz?).
+2. **Procure de onde a imagem pode vir.** São quatro fontes, nesta ordem de preferência:
+   - o objeto que o gancho nomeia (a agenda, o recibo, o bilhete, o mapa);
+   - o lugar onde o assunto acontece (a busca, a conversa por mensagem, a planilha, a câmera, o caderno);
+   - o formato da copy (ranking pede pódio, checklist pede caixinhas, antes e depois pede card partido);
+   - a metáfora ou o verbo que a copy já usa ("cultivar", "afundar", "atalho"). Só o que está na copy: não invente uma metáfora por cima dela.
+3. **Liste três candidatos** e desconfie do primeiro. Se ele serve pra qualquer copy do mesmo assunto, descarte. O bom é o que só serve pra esta.
+4. **Passe os candidatos pelo filtro** da próxima seção. Se nenhum passar, o conceito será de estrutura (seção "Quando não forçar").
+5. **Reduza a duas ou três peças.** Um motivo é reconhecido por um traço, não pelo desenho completo. A janela são três bolinhas e um contorno. O calendário é uma grade e um dia pintado. O bilhete é um retângulo torto e um pedaço de fita.
+6. **Distribua:** inteiro na capa, um eco em um ou dois cards do meio, a volta no fecho. Não em todos os cards.
+7. **Grave a frase** em `projeto.conceito` e conte pra pessoa, em uma linha, qual é o conceito e de que parte da copy ele saiu.
+
+## O filtro
+
+Um candidato só fica se a resposta for sim pras quatro perguntas:
+
+- **Dá pra montar com as peças?** `forma` (retângulo, elipse, linha), `tarja`, `texto`, tratamento de foto (`escurecer`, `desfoque`), `recorte` e, pra um traço simples, `desenho` com SVG (seta, check, canto de moldura, sublinhado à mão). Se precisa de ilustração de verdade, não passa: você não gera imagem. Se precisa de texto que a copy não tem (um rótulo, um horário, um nome), também não passa: você não escreve copy.
+- **Cabe no enfeite da marca?** Em `seco`, o conceito mora na foto, na tipografia e na estrutura (uma linha, uma repetição, uma posição), sem objeto nenhum. Em `medio`, um motivo de formas simples. Em `enfeitado`, o motivo pode inclinar, sobrepor e usar os elementos da pasta da marca.
+- **Ajuda a ler, ou só enfeita?** O motivo bom carrega conteúdo: o balão é a fala, a grade é a semana, o círculo é a posição no ranking. Tire o motivo do card: se o card não perdeu nada, era enfeite.
+- **Respeita as regras?** Não cobre rosto, não vira um segundo destaque, não cria um quarto tamanho de texto e só usa cores da paleta.
+
+## Doze exemplos
+
+Os ganchos são inventados, pra mostrar o caminho do gancho ao motivo e do motivo às peças. Não reaproveite nenhum por reflexo: o conceito sai da copy que está na sua mão.
+
+| gancho da copy | motivo gráfico | como se monta com as peças do esquema |
+|---|---|---|
+| "O que eu pesquisei antes de abrir a loja" (o assunto mora numa busca) | barra de busca | Capa: uma `forma` retângulo só de `contorno`, comprida e baixa, com o gancho dentro, como se tivesse sido digitado, e uma lupa em `desenho` na ponta. Miolo: cada item é uma busca na mesma barra, menor, no alto do card. Fecho: a barra com a pergunta final da copy. |
+| "Ranking: os 5 chás que mais saem no inverno" | contagem regressiva em círculos | Um card por posição, do 5º ao 1º (`tipo: "lista"`), com o número gigante dentro de uma `forma` elipse (receita `numero`). Capa: cinco círculos de contorno, vazios, em fila. No 1º lugar o círculo vira `acento`. Fecho: os cinco preenchidos. |
+| "Sua semana de treino, dia por dia" | grade de calendário | Sete `forma` de contorno em fila, uma por dia. Capa: a grade vazia embaixo do título. Miolo: em cada card, o dia de que a copy fala pintado de `acento`. Fecho: a semana inteira pintada. |
+| "Um recado pra quem está começando agora" | bilhete colado | Uma `tarja` em `fundo_claro` com largura fixa (`l` de 520 a 600), `pad` generoso e `rot` de 2 a 4 graus, por cima da foto; uma `forma` pequena no alto dela faz a fita. Capa: um bilhete com o gancho. Miolo: um recado por bilhete, mudando de canto conforme a área calma. Fecho: o último bilhete com o convite. |
+| "A mensagem que eu mais recebo de cliente" | balões de conversa | Cada fala é uma `forma` com um `texto` por cima: a do cliente encostada na margem esquerda numa cor, a resposta encostada na direita em outra. Capa: um balão só, com o gancho, sobre a foto. Miolo: um par de balões por card (receita `pergunta-e-resposta`). Fecho: o balão da esquerda com a pergunta pro leitor. |
+| "Checklist: o que conferir antes de viajar com o seu cachorro" | caixinhas que vão sendo marcadas | Uma `forma` quadrada de contorno ao lado de cada item (receita `lista-no-card`); o marcado é um `desenho` com um SVG de check por cima da caixinha. Capa: as caixinhas vazias ao lado do título. Miolo: cada card marca mais uma. Fecho: todas marcadas. |
+| "Como fotografar o seu prato com o celular" | visor de câmera | Quatro cantos de moldura (um `desenho` com dois traços em L, repetido com `rot` 0, 90, 180 e 270) em volta do assunto da foto. Capa: o visor enquadra o rosto. Miolo: o visor enquadra o detalhe que cada card comenta. Fecho: o visor aberto no card todo, com o convite no meio. |
+| "Quanto custa, de verdade, um bolo de festa" | conta de somar num recibo | Linhas de `texto` com o item à esquerda e o valor alinhado à direita, separadas por `forma: "linha"`; depois de um fio mais grosso, a soma em tamanho de título. Capa: o total escondido atrás de uma `forma` de cor. Miolo: uma parcela por card, sempre na mesma coluna. Fecho: o total aparece. |
+| "Do zero à primeira conversa em inglês em 4 semanas" | linha que atravessa os cards | Uma `forma: "linha"` na mesma altura em todos os cards, de borda a borda, e uma `forma` elipse que anda pra direita a cada semana (receita `processo`). Capa: o marco no começo da linha. Fecho: o marco no fim e a linha inteira em `acento`. |
+| "A mesma gaveta, antes e depois de 20 minutos" | a mesma foto em dois estados | Card partido (receita `comparacao`). Capa: as duas fotos, uma em cada metade, a de cima com `escurecer` de 0,5 e a de baixo natural, separadas por um fio. Miolo: um par por card. Fecho: só a foto do depois, inteira, sem divisão. |
+| "Idioma não se decora, se cultiva" (a copy usa o verbo crescer) | elemento que cresce | Uma `forma` em `acento` no pé do card, da largura inteira, que ganha altura a cada card: 10% na capa, depois 30%, 50%, 70%. O texto fica sempre na parte que ainda não foi tomada. Fecho: ela ocupa o card inteiro e vira o fundo. |
+| "O segredo do pão que não murcha no dia seguinte" (a copy segura uma revelação) | desfoque como suspense | Capa: a foto do pão com `trat.desfoque` de 24 a 40 e o gancho por cima. Miolo: a mesma foto volta menos borrada a cada card (16, depois 8), como fundo. No card da revelação, ou no fecho, a foto aparece nítida, sem tratamento. |
+
+Na hora de montar um motivo:
+
+- **Peça inclinada com texto dentro é `tarja`:** forma e texto giram juntos, e com `l` maior que zero ela tem largura fixa e o texto quebra dentro dela. Uma `forma` e um `texto` separados giram cada um em volta do próprio centro, e o texto escorrega pra fora.
+- **Vários objetos iguais no mesmo card** (balões, caixinhas, dias da grade) são `forma` com `texto` por cima, e não várias tarjas: o `conferir` conta cada tarja como um destaque (A2).
+- **O SVG de um `desenho`** é um traço simples, de uma cor só, com o hex copiado de `marca.cores` e sem texto dentro. Texto é sempre peça `texto`, pra continuar medido, conferido e editável.
+- **O motivo usa as cores da paleta** e fica atrás do texto na ordem das peças, a não ser que ele seja o suporte do texto.
+
+## Abre na capa, volta no fecho
+
+- **Na capa** o motivo aparece inteiro, junto do gancho. É ele que dá cara ao carrossel na grade do perfil. Pra dividir a capa com a foto e com a palavra-chave sem brigar, ele ou é o suporte do título (a barra, o bilhete) ou fica na periferia (os cantos do visor, a linha).
+- **No miolo** vem um eco, não uma repetição. Em um ou dois cards o motivo volta menor e fazendo um trabalho: marca o item, liga dois blocos, mostra em que etapa a história está. Nos outros cards a receita do conteúdo manda sozinha.
+- **No fecho** o motivo volta **resolvido**: o que estava vazio aparece preenchido, o que estava borrado fica nítido, o marco chega ao fim da linha, a pergunta da capa ganha resposta. É isso que dá a sensação de carrossel terminado. Se o motivo não tem como se resolver, ele pelo menos reaparece como na capa, com uma foto da mesma série.
+- **Entre carrosséis** o conceito não se repete. Se você sabe que o carrossel anterior da marca usou bilhetes (a pessoa contou, ou o projeto está na pasta), este não usa, mesmo que a copy peça outro recado. A marca é reconhecida pela identidade, não pelo motivo.
+
+## Um exemplo inteiro
+
+A copy é de uma confeitaria. Capa: "Por que o seu bolo afunda no meio (e não é o fermento)". Quatro cards com uma causa cada. Fecho: uma pergunta sobre o último bolo que afundou. A marca é `seco`.
+
+- *Gancho:* substantivos "bolo", "meio", "fermento"; verbo "afunda"; formato de lista de causas.
+- *Candidatos:* o bolo afundado (o objeto); o visor do forno, com a temperatura (o lugar); o verbo "afunda" feito com a própria tipografia.
+- *Filtro:* o bolo afundado pede ilustração, e as fotos que vieram são de bolos bonitos: não passa. O visor do forno pede números que a copy não traz: não passa. O verbo passa: é tipografia e posição, cabe numa marca `seco` e só serve pra esta copy.
+- *Conceito:* "o texto afunda: a palavra-chave desce até ser cortada pelo pé do card; no fecho, ela volta pro alto".
+- *Capa:* "Por que o seu bolo" pequeno, na área calma do alto, e "afunda" gigante, com `sangra: true`, descendo até a borda de baixo cortar um terço da palavra. O aparte fica ao lado, pequeno.
+- *Miolo:* série de causas (`tipo: "lista"`) com o bloco de texto sempre encostado na margem de baixo, mais baixo do que seria o natural. É o eco.
+- *Fecho:* a pergunta sobe pro terço de cima, inteira, sobre a foto do bolo que deu certo. O que afundava voltou.
+
+Nenhum objeto foi desenhado, e mesmo assim este carrossel não serviria pra outra copy.
+
+## Quando não forçar um conceito
+
+Conceito ruim é pior que nenhum: vira enfeite, briga com o texto e deixa o carrossel com cara de fantasia. Não force quando:
+
+- **As fotos já são o conceito.** Marca contemplativa ou `seco`, com fotos de uma mesma série (mesmo lugar, mesma luz). O que amarra é a tipografia constante e o texto procurando o vazio de cada foto. Grave isso em `projeto.conceito`.
+- **O texto é literário** (receita `texto-literario`). O conceito é o silêncio.
+- **O assunto é delicado:** luto, doença, dívida, demissão. Motivo brincalhão banaliza. Fique na estrutura.
+- **O gancho não tem imagem:** é uma opinião abstrata, sem objeto, lugar nem formato, e os três candidatos saíram genéricos.
+- **O motivo pediria ilustração** que as peças não fazem, ou texto que a copy não tem.
+- **Cada item da lista já tem uma foto forte.** A série (o mesmo layout com a foto mudando) é a amarração.
+
+Nesses casos use um **conceito de estrutura**. Ele não tem objeto nenhum, mas também abre na capa e volta no fecho:
+
+- a foto da capa volta desfocada e escura como fundo do miolo, e nítida no fecho;
+- uma dupla de cores alterna card a card e o fecho termina na cor da capa;
+- o bloco de texto desce (ou sobe) um pouco a cada card;
+- a palavra-chave da capa abre cada card do miolo, no mesmo lugar e na mesma cor;
+- capa e fecho usam fotos da mesma série, com os blocos em posições espelhadas.
+
+O teste final é o da última linha de `regras.md`: este carrossel serviria pra outra copy? Se serviria, volte ao passo 1.
