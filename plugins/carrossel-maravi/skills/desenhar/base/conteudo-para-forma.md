@@ -50,7 +50,7 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 - **Meça o bloco.** A receita dá a largura da coluna (`l`). A altura é linhas × `tam` × `entrelinha`, e cabem mais ou menos `l ÷ (tam × 0,45)` letras por linha (0,5 em fonte de título pesada; algarismo é mais largo, uns 0,65; some 12% em caixa alta). É estimativa pra escolher o lugar; `cm medir` devolve a altura real.
 - **Ache onde ele cabe.** Leve as áreas de `calma` pro card, desconte a margem e fique com a primeira em que o bloco cabe inteiro. Área com `nota` abaixo de 0,5 é só meio calma: aguenta um título, não aguenta texto corrido sem apoio.
 - **O alinhamento segue o lado.** Área na esquerda do card: `alinhamento: "esq"` e `x` na margem. Na direita: `"dir"`, com `x + l` na margem direita. No meio, ou foto simétrica: `"centro"`. Por isso o bloco muda de lugar e de alinhamento de um card pro outro, e é isso que tira a cara de molde.
-- **A cor sai da luz da área.** `lum` abaixo de 0,4: texto claro direto. Acima de 0,6: texto escuro direto. No meio, ou com nota baixa: entra o modo de legibilidade da marca (regra 18).
+- **A cor sai da luz da área.** `lum` abaixo de 0,4: texto claro direto. Acima de 0,6: texto escuro direto. No meio, ou com nota baixa: entra o modo de legibilidade da marca (regra 18). Foto escura em que a pessoa some pede `sombras` antes de qualquer texto (seção "Ajuste de cor da foto" de `regras.md`).
 - **Não coube em área nenhuma?** Nesta ordem: mexa no `enq` da foto pra abrir espaço; troque as fotos entre os cards (a que tem mais área calma vai pro card com mais texto); aplique o modo de legibilidade da marca e ponha o bloco no terço oposto ao `rosto` (rosto na parte de cima do card, com o centro antes de 45% da altura: bloco embaixo; senão, bloco em cima); por último, tire o texto de cima da foto com a receita `dado-denso`.
 - **Zona proibida.** A caixa do `rosto` com 6% de folga pra cada lado (é o que o E1 confere) e o objeto principal da foto: o prato, o produto, o detalhe que o texto comenta. O objeto o código não conhece; confira na prévia.
 
@@ -61,6 +61,7 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 - A ordem das peças é a camada: a primeira fica mais ao fundo.
 - Deixe o `a` do texto de fora; `cm medir` grava a altura real. Use essa altura pra colar uma peça na outra.
 - Foto que não pode ser cortada (print, planta, produto) vai numa caixa com a mesma proporção da imagem.
+- No `trat` de uma foto, escreva só o que muda. O que fica de fora vale o padrão: a foto como veio.
 - Os exemplos usam a marca padrão (título em caixa normal, cantos retos). Só a capa e o fecho mostram a assinatura; se a marca tem uma, ela entra em todos os cards (regra 20).
 
 ## capa
@@ -87,7 +88,7 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 **Variações:**
 
 - **Pessoa de um lado da foto:** o texto todo vira uma coluna no lado oposto (`l` de 430 a 520), alinhada pra borda de fora (`"dir"` se a coluna está à direita), e pode ocupar a altura inteira, porque o rosto não está ali.
-- **Palavra atrás da pessoa:** a palavra-chave gigante passa por trás da cabeça ou do ombro. Depois do texto entra uma peça `recorte` com o mesmo `arquivo` e o mesmo `enq` do fundo, em `x 0, y 0, l 1080, a 1350`. Só vale quando a pessoa cobre menos de um terço das letras e a palavra continua legível. O recorte é o arquivo que a análise guarda em `fotos/.analise/`, e só existe pra foto que tem `pessoa`. O E1 não acusa texto que está embaixo de um `recorte`.
+- **Palavra atrás da pessoa:** a palavra-chave gigante passa por trás da cabeça ou do ombro. Depois do texto entra uma peça `recorte` com o mesmo `arquivo` e o mesmo `enq` do fundo, em `x 0, y 0, l 1080, a 1350`. Só vale quando a pessoa cobre menos de um terço das letras e a palavra continua legível. Só use em foto que a análise diz que tem `pessoa`. O motor gera o recorte sozinho na primeira vez que desenha o card. O recorte herda os ajustes de cor da foto, mas não o `escurecer` nem o `degrade`: com a foto muito escurecida a pessoa recortada fica mais clara que o fundo, então aqui o escurecimento é leve (até 0,25). Se a foto não tem pessoa, o desenho para com um erro que diz a foto e o card: tire a peça `recorte` e fique com outra variação. Se a foto for trocada por outra com o mesmo nome, o recorte antigo continua lá: apague `fotos/.analise/<nome da foto>.recorte.png` e desenhe de novo. O E1 não acusa texto que está embaixo de um `recorte`.
 - **Número gigante:** quando o gancho começa por número ("5 erros", "3 sinais"), o número vai sozinho de 260 a 390 e o resto do título, de 68 a 105, encosta nele.
 - **Foto sem pessoa** (objeto, ambiente): título na melhor área calma; a zona proibida é o objeto.
 - **Sem foto nenhuma:** capa de tipografia em fundo de cor. Título centralizado em 3 a 6 linhas curtas (2 ou 3 palavras por linha), de 114 a 170, com o centro do bloco no meio do card e um destaque só. O `conferir` avisa (A6): mantenha e conte pra pessoa que uma foto ali prenderia mais.
@@ -136,9 +137,9 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 {"papel": "meio", "tipo": "lista",
  "fundo": {"tipo": "foto", "arquivo": "fotos/item.jpg"},
  "pecas": [
-  {"tipo": "tarja", "x": 108, "y": 790, "cor": "acento", "pad": {"x": 28, "y": 18}, "texto": {"tam": 54, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "2. Troque o suco\npela fruta inteira", "voz": "grita", "cor": "texto_escuro"}]}},
-  {"tipo": "forma", "forma": "ret", "x": 108, "y": 939, "l": 720, "a": 196, "cor": "fundo_claro"},
-  {"tipo": "texto", "x": 136, "y": 962, "l": 664, "tam": 38, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "A fibra fica, a fome demora mais pra voltar e você ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "mastiga", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}, {"t": ", o que já ajuda a saciar.", "voz": "conversa", "cor": "texto_escuro"}]}
+  {"tipo": "tarja", "x": 108, "y": 790, "cor": "acento", "pad": {"x": 28, "y": 18}, "texto": {"tam": 56, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "2. Troque o suco\npela fruta inteira", "voz": "grita", "cor": "texto_escuro"}]}},
+  {"tipo": "forma", "forma": "ret", "x": 108, "y": 944, "l": 720, "a": 142, "cor": "fundo_claro"},
+  {"tipo": "texto", "x": 136, "y": 967, "l": 664, "tam": 36, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "A fibra fica, a fome demora mais pra voltar e você ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "mastiga", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}, {"t": ", o que já ajuda a saciar.", "voz": "conversa", "cor": "texto_escuro"}]}
  ]}
 ```
 
@@ -150,6 +151,7 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 
 - **Três ou quatro itens por card:** pra lista comprida de itens curtos (seis itens ou mais, cada um com até umas 12 palavras e sem foto própria). Cada card leva três itens, quatro no máximo, num molde só: as peças são as do exemplo de `lista-no-card` (título e uma barra por item), no mesmo lugar em todos os cards. Quando a lista não cabe, ela continua no card seguinte com o mesmo molde; a letra não diminui e nenhum card fica com cinco. O título se repete igual em todos, a numeração dos itens segue de um card pro outro, e o que varia é a cor do fundo ou das barras. Todos os cards com `tipo: "lista"`.
 - **Pessoa de um lado da foto:** o bloco vai pro lado oposto e a série inteira segue esse lado; se a pessoa troca de lado entre as fotos, o bloco espelha junto.
+- **Fotos de origens diferentes:** antes de compor, aproxime as fotos da série com os ajustes de cor (seção "Ajuste de cor da foto" de `regras.md`), pra parecerem feitas no mesmo dia. O mesmo ajuste vale pra série inteira; não trate uma foto de cada jeito.
 - **Sem foto:** fundo de cor que alterna a cada card (claro, escuro, acento) com o mesmo layout: título de 62 a 72 no alto, fio fino, explicação de 40 a 44.
 - **Itens de uma palavra só:** a foto no card todo e só a palavra, de 82 a 108, na área calma. A foto explica o resto.
 - **Depois da série, quebre:** o card seguinte muda de fundo e de layout, pra marcar que a lista acabou.
@@ -184,7 +186,7 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 
 **Variações:**
 
-- **Etiquetas tortas:** pra itens de 1 a 4 palavras, cada item numa `tarja` com `rot` de 2 a 5 graus, alternando o sinal e o recuo (esquerda, direita, centro), encostando uma na outra. O `conferir` vai avisar A2, porque conta cada tarja como um destaque: aqui pode manter, desde que mais nada no card esteja destacado.
+- **Etiquetas tortas** (só em marca `enfeitado`): pra itens de 1 a 4 palavras, cada item numa `tarja` com `rot` de 2 a 5 graus, alternando o sinal e o recuo (esquerda, direita, centro), encostando uma na outra. O `conferir` vai avisar A2, porque conta cada tarja como um destaque: aqui pode manter, desde que mais nada no card esteja destacado. As etiquetas de uma lista inclinam juntas e contam como a peça inclinada do card (regra 21).
 - **Com foto e pessoa de um lado:** a foto ocupa o card, a pessoa fica no lado dela e as barras, mais estreitas (`l` de 480 a 540), empilham no lado oposto.
 - **Passou de cinco itens:** deixou de ser esta receita. A lista vira série: dois ou mais cards no mesmo molde, com três ou quatro itens cada e `tipo: "lista"` (receita `lista-em-serie`). A fonte não diminui.
 
@@ -201,15 +203,15 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
 ```json
 {"papel": "meio", "tipo": "comparacao", "fundo": {"tipo": "cor", "cor": "fundo_escuro"},
  "pecas": [
-  {"tipo": "foto", "x": 0, "y": 0, "l": 1080, "a": 675, "arquivo": "fotos/antes.jpg", "trat": {"escurecer": 0.55, "degrade": 0, "desfoque": 0}},
-  {"tipo": "foto", "x": 0, "y": 675, "l": 1080, "a": 675, "arquivo": "fotos/depois.jpg", "trat": {"escurecer": 0, "degrade": 0.8, "desfoque": 0}},
+  {"tipo": "foto", "x": 0, "y": 0, "l": 1080, "a": 675, "arquivo": "fotos/planta.jpg", "trat": {"saturacao": 0, "degrade": 0.8}},
+  {"tipo": "foto", "x": 0, "y": 675, "l": 1080, "a": 675, "arquivo": "fotos/planta.jpg", "trat": {"degrade": 0.8}},
   {"tipo": "texto", "x": 108, "y": 480, "l": 864, "tam": 58, "papel": "titulo", "entrelinha": 1.1, "alinhamento": "centro", "trechos": [{"t": "❌ Regar todo dia,\nno mesmo horário", "voz": "grita", "cor": "texto_claro"}]},
   {"tipo": "texto", "x": 108, "y": 1120, "l": 864, "tam": 58, "papel": "titulo", "entrelinha": 1.1, "alinhamento": "centro", "trechos": [{"t": "✅ Regar quando a terra\nsecar dois dedos", "voz": "grita", "cor": "texto_claro"}]}
  ]}
 ```
 
-- *Fixo:* a divisa no meio exato (y 675); as duas frases com o mesmo tamanho (de 52 a 60), o mesmo alinhamento e a mesma distância da base da sua metade. O lado "errado" é o apagado (aqui, a foto bem escurecida) e o lado "certo" fica com a cor natural. O motor não faz preto e branco; apagar é escurecer. O `fundo` de cor fica todo coberto pelas fotos: se o A5 reclamar dele por causa do card vizinho, é alarme falso.
-- *Posição:* cada frase fica na base da sua metade, que é onde o degradê protege. Confira o `rosto` e a `calma` de cada foto dentro da metade dela: se o rosto cai na base, mude o `enq.y` da foto pra ele subir; se as duas fotos têm a área calma no topo, as duas frases sobem juntas. Nunca uma em cima e outra embaixo.
+- *Fixo:* a divisa no meio exato (y 675); as duas frases com o mesmo tamanho (de 52 a 60), o mesmo alinhamento e a mesma distância da base da sua metade. É a mesma foto nas duas metades: em cima em preto e branco (`saturacao: 0`), que é o lado "errado", e embaixo em cor, o lado "certo". Como a única diferença entre as metades é a cor, a comparação se lê antes do texto. Com duas fotos diferentes vale igual: a do lado errado vai em preto e branco. O degradê é o mesmo nas duas e só segura a frase. O `fundo` de cor fica todo coberto pelas fotos: se o A5 reclamar dele por causa do card vizinho, é alarme falso.
+- *Posição:* cada frase fica na base da sua metade, que é onde o degradê protege. Com a mesma foto nas duas metades, o `enq` das duas é igual, pra elas mostrarem o mesmo pedaço. Confira o `rosto` e a `calma` da foto dentro de cada metade: se o rosto cai na base, mude o `enq.y` pra ele subir; se as duas fotos têm a área calma no topo, as duas frases sobem juntas. Nunca uma em cima e outra embaixo.
 - *Marca:* `seco`: sem emoji; um rótulo pequeno em caixa alta ("antes", "depois", de 26 a 30, `papel: "detalhe"`) acima de cada frase. `medio`: ❌ e ✅ no começo da frase, como no exemplo. `enfeitado`: cada frase numa tarja, com cores diferentes pros dois lados. Com `titulo_caixa: "alta"`, frases de 46 a 52.
 
 **Variações:**
@@ -426,13 +428,13 @@ Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, f
  "fundo": {"tipo": "foto", "arquivo": "fotos/bastidor.jpg"},
  "pecas": [
   {"tipo": "texto", "x": 108, "y": 170, "l": 520, "tam": 42, "papel": "corpo", "entrelinha": 1.3, "apoio": "sombra", "trechos": [{"t": "Minha avó nunca pesou\num ingrediente na vida.", "voz": "conversa", "cor": "texto_claro"}]},
-  {"tipo": "texto", "x": 392, "y": 960, "l": 580, "tam": 58, "papel": "titulo", "entrelinha": 1.1, "alinhamento": "dir", "apoio": "sombra", "trechos": [{"t": "Levei dez anos\npra entender que\na receita era a mão.", "voz": "grita", "cor": "texto_claro"}]}
+  {"tipo": "texto", "x": 332, "y": 940, "l": 640, "tam": 64, "papel": "titulo", "entrelinha": 1.1, "alinhamento": "dir", "apoio": "sombra", "trechos": [{"t": "Levei dez anos\npra entender que\na receita era a mão.", "voz": "grita", "cor": "texto_claro"}]}
  ]}
 ```
 
-- *Fixo:* as duas vozes e a proporção entre elas (contexto de 40 a 43, frase forte de 53 a 60, razão de 1,3 a 1,5). O exemplo usa `legibilidade: "sombra"`: a foto fica intacta e cada bloco leva `apoio: "sombra"`.
+- *Fixo:* as duas vozes e a proporção entre elas (contexto de 40 a 43, frase forte de 60 a 66, razão de 1,5 a 1,6). O exemplo usa `legibilidade: "sombra"`: a foto fica intacta e cada bloco leva `apoio: "sombra"`.
 - *Posição:* é a receita em que a posição mais muda. Em cada card, veja as áreas de `calma` da foto: se há uma em cima e outra embaixo, os dois blocos vão em diagonal (em cima à esquerda, embaixo à direita, como no exemplo), com o `rosto` livre no meio; se há uma área só, os dois blocos vão juntos nela, o contexto em cima da frase forte. Não repita a posição do card anterior, a não ser que a foto obrigue.
-- *Marca:* `seco`: como no exemplo. `medio`: um fio fino (`forma: "linha"` com `rot`) ligando os dois blocos da diagonal. `enfeitado`: a frase forte numa tarja por linha, ou um elemento da marca marcando o card. Com `titulo_caixa: "alta"`, a frase forte desce pra 46 a 52; o contexto não muda.
+- *Marca:* `seco`: como no exemplo. `medio`: um fio fino (`forma: "linha"` com `rot`) ligando os dois blocos da diagonal. `enfeitado`: a frase forte numa tarja por linha, ou um elemento da marca marcando o card. Com `titulo_caixa: "alta"`, a frase forte desce pra 54 a 58; o contexto não muda.
 
 **Variações:**
 

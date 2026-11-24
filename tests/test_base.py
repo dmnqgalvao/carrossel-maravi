@@ -46,7 +46,7 @@ CAMPOS_PECA = {
     "desenho": {"svg", "arquivo"},
 }
 CAMPOS_ENQ = {"x", "y", "zoom"}
-CAMPOS_TRAT = {"escurecer", "degrade", "desfoque"}
+CAMPOS_TRAT = {"escurecer", "degrade", "desfoque"} | set(projeto.AJUSTES_COR)
 
 
 def _ler(*partes):
@@ -174,8 +174,59 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 
 def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel."""
-    for nome, teto in (("regras.md", 280), ("conteudo-para-forma.md", 950), ("conceitos.md", 220)):
+    for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
+
+
+# ---------------------------------------------------------------- o que o motor sabe fazer com a foto e a marca
+
+def _trats(card):
+    """Todo `trat` de foto do card: o do fundo e o de cada peça foto."""
+    fundo = card.get("fundo") or {}
+    return [fundo.get("trat") or {}] + [p.get("trat") or {} for p in card.get("pecas", []) if p["tipo"] == "foto"]
+
+
+def test_regras_ensina_os_ajustes_de_cor():
+    texto = _ler("regras.md")
+    assert sorted(projeto.AJUSTES_COR) == ["brilho", "contraste", "realces", "saturacao", "sombras"]
+    for campo in projeto.AJUSTES_COR:
+        assert "`%s`" % campo in texto, "regras.md não ensina o ajuste `%s`" % campo
+    for termo in ("escurecer", "degrade", "preto e branco"):
+        assert termo in texto
+
+
+def test_comparacao_tem_exemplo_em_preto_e_branco():
+    cards = _blocos_json(_receitas()["comparacao"])
+    assert any(t.get("saturacao") == 0 for card in cards for t in _trats(card)), \
+        "a receita comparacao precisa de um exemplo com saturacao 0 de um lado"
+    assert any(t.get("saturacao", 1) == 1 for t in _trats(cards[0])[1:]), "e o outro lado fica em cor"
+
+
+NEGA_PB = re.compile(r"\b(não|nao|sem|nem|nunca)\b[^.\n]{0,40}\b(preto e branco|p&b)\b"
+                     r"|\b(preto e branco|p&b)\b[^.\n]{0,30}\b(não|nao)\b (existe|tem|dá|funciona)", re.I)
+
+
+def test_ninguem_diz_que_nao_tem_preto_e_branco():
+    for nome in ("regras.md", "conteudo-para-forma.md", "conceitos.md"):
+        m = NEGA_PB.search(_ler(nome))
+        assert not m, "%s ainda diz que não há preto e branco: %r" % (nome, m.group(0))
+    assert NEGA_PB.search("O motor não faz preto e branco; apagar é escurecer.")
+    assert not NEGA_PB.search("Preto e branco é `saturacao: 0`. Não precisa de mais nada.")
+
+
+def test_logo_e_elementos_tem_caminho_certo():
+    texto = _ler("regras.md")
+    for caminho in ("marca/logo", "marca/elementos/"):
+        assert caminho in texto, "regras.md não diz onde fica `%s`" % caminho
+    assert "cm marca aplicar" in texto and "cm marca mostrar" in texto
+
+
+def test_assinatura_tem_as_seis_posicoes():
+    from motor import marca
+    secao = _secoes(_ler("regras.md"))["Depende da marca"]
+    assert len(marca.POSICOES) == 6
+    for posicao in marca.POSICOES:
+        assert "`%s`" % posicao in secao, "a regra da assinatura não dá a posição `%s`" % posicao
 
 
 # ---------------------------------------------------------------- esquemas

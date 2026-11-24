@@ -30,7 +30,7 @@ Cada regra traz o motivo, pra você conseguir decidir num caso que ela não prev
 
 10. **Texto corrido nunca vai solto em foto nítida.** Ou está numa área calma, ou a foto recebe o tratamento da marca, ou o texto ganha um suporte (regra 18). Um título curto e grande aguenta mais que um parágrafo. *Quem confere:* `conferir E3` mede o contraste contra a cor mediana do fundo atrás do texto; uma foto cheia de detalhe pode passar no número e continuar ruim de ler, então olhe.
 
-11. **Imagem real em vez de ilustração genérica:** a pessoa, o produto, o print, o lugar. Use as fotos que vieram. Você não busca foto em banco nem gera imagem; se falta foto pra um card, ele vira tipografia. *Quem confere:* só o olho.
+11. **Imagem real em vez de ilustração genérica:** a pessoa, o produto, o print, o lugar. Use as fotos que vieram, do jeito que vieram (ajuste de cor só com motivo, na seção própria). Você não busca foto em banco nem gera imagem; se falta foto pra um card, ele vira tipografia. *Quem confere:* só o olho.
 
 12. **Foto grande ou tipografia limpa.** Não existe foto pequena de enfeite num canto. A foto ocupa o card todo ou uma parte grande dele (metade, uma faixa), ou então é o próprio objeto do conteúdo (o print, o produto, a planta), também grande. *Quem confere:* só o olho.
 
@@ -57,11 +57,22 @@ A identidade vem em `projeto.marca`. O motor aplica sozinho só três coisas: as
     | `sombra` | `apoio: "sombra"` em cada texto que está sobre a foto; a foto fica intacta | é uma mancha borrada só atrás do bloco: serve pra pouco texto |
     | `suporte` | título ou frase curta numa `tarja`; parágrafo sobre uma `forma` de cor chapada | a caixa também não cobre o rosto, e conta como o destaque do card |
 
-    *Quem confere:* `conferir E3`, e o olho.
+    Os ajustes de cor da foto (seção "Ajuste de cor da foto") vêm antes desses e não os substituem. *Quem confere:* `conferir E3`, e o olho.
 
 19. **Quanto texto: `texto.alvo` e `texto.teto`,** em palavras por card. Marca contemplativa trabalha com umas 9; o padrão fica entre 20 e 40; conteúdo técnico ou de venda chega perto de 80. Componha mirando o alvo. Passou do teto, proponha dividir o card em dois. *Quem confere:* `conferir A4`.
 
-20. **Assinatura: `assinatura`.** Com `nenhuma`, não ponha nada. Com `arroba`, é uma peça `texto` com `papel: "assinatura"`, de 18 a 24 px, no canto que `posicao` manda (em cima, y perto de 85; embaixo, y perto de 1245; à esquerda, x na margem; à direita, `alinhamento: "dir"` terminando na margem), igual em todos os cards. Com `logo`, é uma peça `desenho` com o `arquivo` da marca, de 40 a 70 px de altura, no mesmo canto. A cor é a que der contraste no fundo daquele card. Ela só sai do lugar no card em que cairia em cima do rosto ou do texto: aí vai pra borda oposta. Nunca cresce. *Quem confere:* só o olho.
+20. **Assinatura: `assinatura`.** Com `nenhuma`, não ponha nada. Com `arroba`, é uma peça `texto` com `papel: "assinatura"`, de 18 a 24 px. Com `logo`, é uma peça `desenho` com `arquivo: "marca/logo.<ext>"`: o `cm marca aplicar` copia o logo pra pasta `marca/` do projeto, e o caminho exato já vem em `marca.assinatura.arquivo`. A caixa do logo tem a proporção do arquivo e de 40 a 70 px de altura. O canto é o que `posicao` manda, igual em todos os cards:
+
+    | `posicao` | arroba (caixa com `l` 400) | logo (caixa de 160 × 60) |
+    |---|---|---|
+    | `sup_esq` | x 108, y 85, `alinhamento: "esq"` | x 108, y 70 |
+    | `sup_centro` | x 340, y 85, `"centro"` | x 460, y 70 |
+    | `sup_dir` | x 572, y 85, `"dir"` | x 812, y 70 |
+    | `inf_esq` | x 108, y 1245, `"esq"` | x 108, y 1220 |
+    | `inf_centro` | x 340, y 1245, `"centro"` | x 460, y 1220 |
+    | `inf_dir` | x 572, y 1245, `"dir"` | x 812, y 1220 |
+
+    São pontos de partida pra margem de 108; com outra margem ou outro tamanho de logo, o x das pontas acompanha. A cor da arroba é a que der contraste no fundo daquele card; o logo tem a cor que tem, e se ele some em algum fundo, avise a pessoa que falta uma versão clara (ou escura) dele. A assinatura só sai do lugar no card em que cairia em cima do rosto ou do texto: aí vai pra borda oposta. Nunca cresce. *Quem confere:* só o olho.
 
 21. **Quanto enfeite: `enfeite` e `cantos`.** A designer trabalha dos dois jeitos, e cada marca escolhe o seu:
 
@@ -69,13 +80,39 @@ A identidade vem em `projeto.marca`. O motor aplica sozinho só três coisas: as
     |---|---|---|---|
     | destaque | peso e sublinhado | mais tarja ou marca-texto | mais palavra em cor no título, pílula, selo |
     | formas | no máximo um fio fino | tarja, caixa de contorno, fio, barra lateral | mais etiqueta, seta e sublinhado desenhados (`desenho`), forma de cor deslocada atrás de outra |
-    | inclinação (`rot`) | nenhuma | nenhuma | uma peça por card, de 2 a 6 graus |
+    | inclinação (`rot`) | nenhuma | nenhuma | uma peça por card, de 2 a 6 graus; as etiquetas de uma mesma lista inclinam juntas e contam como uma |
     | emoji | só o que veio na copy | um por card, com função (❌, ✅, 👉) | pode virar adesivo na capa, até quatro |
-    | elementos da pasta da marca | não | um, discreto | sim: fita, clipe, textura, mascote |
+    | elementos da marca (`marca/elementos/`) | não | um, discreto | sim, sempre que existirem: fita, clipe, textura, selo, mascote |
 
-    `cantos: "retos"` é `raio: 0` em tudo. `"arredondados"` libera `raio` de 16 a 32 em caixas e em fotos com moldura, e pílula (`raio` maior que metade da altura) em etiquetas. Os três níveis obedecem a seção Sempre: enfeitado não é licença pra dois destaques, nem pra texto no rosto. *Quem confere:* só o olho.
+    `cantos: "retos"` é `raio: 0` em tudo. `"arredondados"` libera `raio` de 16 a 32 em caixas e em fotos com moldura, e pílula (`raio` maior que metade da altura) em etiquetas. Os três níveis obedecem a seção Sempre: enfeitado não é licença pra dois destaques, nem pra texto no rosto.
+
+    Inclinação é peça de conteúdo torta: tarja, etiqueta, foto, bloco de texto. Um fio ou uma divisa de fundo em diagonal, e um desenho girado em quartos de volta, são estrutura e valem em qualquer nível.
+
+    Os elementos da marca são arquivos dela (PNG ou SVG) que o `cm marca aplicar` copia pra `marca/elementos/`, dentro do projeto. Antes de compor, veja quais existem: `cm marca mostrar <nome>` traz a lista em `elementos`. Cada um entra como peça `desenho` (ou `foto`, se for uma textura pra cobrir área) com `arquivo: "marca/elementos/<nome do arquivo>"`. Em marca `enfeitado` que tem elementos, use os dela antes de desenhar um enfeite seu: é por eles que o carrossel é reconhecido. Sem nada na pasta, o enfeitado se faz com formas, tarjas e `desenho` em SVG. *Quem confere:* só o olho.
 
 Mais dois campos: `margem` (padrão 108) é a regra 14, e `observacoes` são recados livres da marca ("sem verde-limão", "nunca foto de comida com flash"). Leia as observações antes de compor: elas valem mais que qualquer receita daqui.
+
+## Ajuste de cor da foto
+
+No padrão, a foto entra como a pessoa mandou. O `trat` de uma foto (peça `foto` ou `fundo` de foto) tem cinco ajustes de cor, e cada um só entra com um motivo:
+
+| campo | faixa | sem ajuste | o que faz |
+|---|---|---|---|
+| `saturacao` | 0 a 2 | 1 | quanta cor a foto tem: 0 é preto e branco; acima de 1 a cor fica mais viva |
+| `contraste` | 0 a 2 | 1 | acima de 1 afasta os tons do cinza médio (foto mais dura); abaixo, aproxima (mais lavada) |
+| `brilho` | 0 a 2 | 1 | clareia (acima de 1) ou escurece (abaixo de 1) a foto inteira |
+| `realces` | -1 a 1 | 0 | mexe só na metade clara: negativo segura o que está estourado, positivo clareia mais |
+| `sombras` | -1 a 1 | 0 | mexe só na metade escura: positivo levanta o que está fechado, negativo fecha mais |
+
+Os três motivos que valem:
+
+- **Unificar uma série.** Fotos de origens diferentes (celular, estúdio, quadro de vídeo) lado a lado denunciam a colagem. Escolha a mais bonita como referência e aproxime as outras dela, em passos pequenos: `saturacao` e `contraste` entre 0,85 e 1,15, `brilho` entre 0,9 e 1,1.
+- **Dar leitura.** Foto escura, em que a pessoa some: `sombras` de 0,3 a 0,6 levanta o que está fechado sem lavar o resto. Céu ou parede estourada bem onde o texto vai: `realces` de -0,3 a -0,6. É melhor consertar a foto do que pôr texto claro em cima de um borrão.
+- **Contraste de sentido.** O lado "errado" de uma comparação em preto e branco (`saturacao: 0`) e o "certo" em cor; a foto de antes em preto e branco e a de agora em cor. É o único caso em que o ajuste aparece, e por isso ele tem que querer dizer alguma coisa.
+
+Estilizar não é motivo. Filtro em toda foto, cor saturada pra "dar vida" e carrossel inteiro em preto e branco por elegância tiram da foto o que ela tem de real (regra 11). Pele alaranjada e céu elétrico são o sinal de que passou do ponto.
+
+A ordem é fixa: primeiro os ajustes de cor, depois o `desfoque`, e por cima de tudo `escurecer` e `degrade`, que continuam sendo o controle de legibilidade (regra 18). Clarear ou dar contraste não protege texto nenhum: a regra 10 vale igual. Uma peça `recorte` herda os ajustes de cor da foto do mesmo arquivo no card (da peça `foto`, ou do `fundo`), pra pessoa recortada não sair com outra cor. *Quem confere:* o `conferir E3` já mede o contraste do texto contra a foto ajustada; se o ajuste ficou bom, só o olho.
 
 ## Medidas de partida
 
@@ -100,7 +137,7 @@ O que a tabela não diz e você vai precisar:
 | entrelinha do título | 0,95 a 1,1 (0,9 a 1,0 em caixa alta) |
 | entrelinha do corpo | 1,25 a 1,35 |
 | letras por linha no corpo | 18 a 42; o bom fica perto de 30 |
-| texto dentro de tarja | 30 a 46 px |
+| texto dentro de tarja | 30 a 46 px na frase de apoio; 50 a 62 px quando é o título do item, sobre foto |
 | detalhe (fonte de um dado, legenda, crédito) | 24 a 30 px |
 | assinatura | 18 a 24 px, a uns 85 px do topo ou do pé |
 | frase que é o card inteiro | 80 a 130 px |
@@ -141,5 +178,6 @@ Depois de `cm medir` e de `cm conferir` sem erro, abra a folha do `cm previa` e 
 - Olhando a folha inteira, a sequência de fundos alterna, ou dois vizinhos se confundem?
 - O vazio é de propósito (respiro em volta do bloco) ou é sobra (tudo espremido em cima e metade do card sem nada)?
 - O motivo do conceito aparece na capa e volta no fecho? Ele compete com o texto?
+- As fotos parecem da mesma série? Alguma ficou com cara de filtro?
 - A assinatura está no mesmo lugar em todos os cards e não encosta em nada?
 - Este carrossel parece feito pra esta copy, ou serviria pra qualquer outra? Se serviria, falta conceito (`conceitos.md`), ou a receita errada foi usada.
