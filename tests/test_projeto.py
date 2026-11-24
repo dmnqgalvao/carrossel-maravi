@@ -239,3 +239,31 @@ def test_cli_compor_invalido_sai_com_2(tmp_path):
     r = rodar("compor", pasta, str(arq))
     assert r.returncode == 2
     assert "cards[0].papel" in r.stderr
+
+
+def _escrever_sem_id(prj_, tirar):
+    d = {"versao": 1, "nome": "x", "cards": [dict(card(), id="c1")]}
+    d["cards"][0]["pecas"][0]["id"] = "p1"
+    if tirar == "card":
+        del d["cards"][0]["id"]
+    else:
+        del d["cards"][0]["pecas"][0]["id"]
+    return d
+
+
+@pytest.mark.parametrize("tirar,campo", [("card", "cards[0].id"), ("peca", "cards[0].pecas[0].id")])
+def test_ler_exige_id(prj, tirar, campo):
+    with open(os.path.join(prj, "projeto.json"), "w") as f:
+        json.dump(_escrever_sem_id(prj, tirar), f)
+    with pytest.raises(ErroProjeto) as e:
+        projeto.ler(prj)
+    assert campo in str(e.value)
+
+
+@pytest.mark.parametrize("tirar", ["card", "peca"])
+def test_gravar_exige_id(prj, tirar):
+    arq = os.path.join(prj, "projeto.json")
+    antes = open(arq, "rb").read()
+    with pytest.raises(ErroProjeto):
+        projeto.gravar(prj, _escrever_sem_id(prj, tirar))
+    assert open(arq, "rb").read() == antes

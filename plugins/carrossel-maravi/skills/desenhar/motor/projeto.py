@@ -62,14 +62,14 @@ def ler(pasta):
         raise ErroProjeto("%s está quebrado (%s): %s" % (ARQUIVO, e, arq))
     if isinstance(dados, dict) and dados.get("versao", VERSAO) != VERSAO:
         raise ErroProjeto("versão %r do %s não é suportada (esta é a %d)" % (dados["versao"], ARQUIVO, VERSAO))
-    erros = validar(dados)
+    erros = validar(dados, exigir_ids=True)
     if erros:
         raise ErroProjeto("%s inválido:\n%s" % (ARQUIVO, "\n".join(erros)))
     return _preencher(dados)
 
 
 def gravar(pasta, dados):
-    erros = validar(dados)
+    erros = validar(dados, exigir_ids=True)
     if erros:
         raise ErroProjeto("projeto inválido:\n" + "\n".join(erros))
     texto = json.dumps(_preencher(dados), ensure_ascii=False, indent=2) + "\n"
@@ -160,11 +160,11 @@ def _val_campos_texto(erros, c, o):
             _checar(erros, cc, tr, "marca_texto", _cor_ok, "precisa ser #rrggbb ou nome da paleta", nulo=True)
 
 
-def _val_peca(erros, c, p):
+def _val_peca(erros, c, p, exigir_ids=False):
     if not isinstance(p, dict):
         erros.append("%s: precisa ser objeto" % c)
         return
-    _checar(erros, c, p, "id", lambda v: isinstance(v, str) and v != "", "precisa ser texto")
+    _checar(erros, c, p, "id", lambda v: isinstance(v, str) and v != "", "precisa ser texto", obrigatorio=exigir_ids)
     t, m = _enum(*TIPOS_PECA)
     if p.get("tipo") not in TIPOS_PECA:
         erros.append("%s.tipo: %s" % (c, "obrigatório" if "tipo" not in p else m))
@@ -234,10 +234,12 @@ def _val_fundo(erros, c, f):
         erros.append('%s.tipo: precisa ser "cor" ou "foto"' % c)
 
 
-def _val_card(erros, c, card, vistos):
+def _val_card(erros, c, card, vistos, exigir_ids=False):
     if not isinstance(card, dict):
         erros.append("%s: precisa ser objeto" % c)
         return
+    if exigir_ids and "id" not in card:
+        erros.append("%s.id: obrigatório" % c)
     if "id" in card:
         if not isinstance(card["id"], str) or not card["id"]:
             erros.append("%s.id: precisa ser texto" % c)
@@ -256,15 +258,17 @@ def _val_card(erros, c, card, vistos):
     vp = set()
     for j, p in enumerate(pecas):
         cp = "%s.pecas[%d]" % (c, j)
-        _val_peca(erros, cp, p)
+        _val_peca(erros, cp, p, exigir_ids)
         if isinstance(p, dict) and isinstance(p.get("id"), str) and p["id"]:
             if p["id"] in vp:
                 erros.append("%s.id: repetido no card (%s)" % (cp, p["id"]))
             vp.add(p["id"])
 
 
-def validar(dados):
-    """Lista de problemas; vazia = válido. Cada item começa pelo caminho do campo."""
+def validar(dados, exigir_ids=False):
+    """Lista de problemas; vazia = válido. Cada item começa pelo caminho do campo.
+
+    Com exigir_ids=False (rascunho antes do compor) ids ausentes passam; ler e gravar exigem."""
     if not isinstance(dados, dict):
         return ["projeto: precisa ser objeto"]
     erros = []
@@ -286,7 +290,7 @@ def validar(dados):
         return erros
     vistos = set()
     for i, c in enumerate(cards):
-        _val_card(erros, "cards[%d]" % i, c, vistos)
+        _val_card(erros, "cards[%d]" % i, c, vistos, exigir_ids)
     return erros
 
 
