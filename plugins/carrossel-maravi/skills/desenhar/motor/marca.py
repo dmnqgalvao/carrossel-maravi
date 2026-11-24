@@ -1,0 +1,291 @@
+"""Identidade de marca: cores, as duas vozes de fonte e as chaves de estilo."""
+
+import copy
+import json
+import os
+import re
+import tempfile
+from collections import Counter
+
+from motor import dados_dir
+from motor.projeto import NOMES_PALETA, slug
+
+CAIXAS = ("normal", "alta", "minusculas")
+LEGIBILIDADES = ("escurecer", "degrade", "sombra", "suporte")
+ENFEITES = ("seco", "medio", "enfeitado")
+CANTOS = ("retos", "arredondados")
+POSICOES = ("sup_esq", "sup_centro", "sup_dir", "inf_esq", "inf_centro", "inf_dir")
+TIPOS_ASSINATURA = ("nenhuma", "arroba", "logo")
+
+PADRAO = {
+    "nome": "padrão",
+    "cores": {
+        "fundo_claro": "#f7f7f7",
+        "fundo_escuro": "#2b2b2b",
+        "texto_claro": "#ffffff",
+        "texto_escuro": "#2b2b2b",
+        "acento": "#fb76b2",
+        "acento2": None,
+    },
+    "fontes": {
+        "grita": {"familia": "Bricolage Grotesque", "peso": 800},
+        "conversa": {"familia": "DM Sans", "peso": 400},
+        "extra": None,
+    },
+    "titulo_caixa": "normal",
+    "legibilidade": "escurecer",
+    "enfeite": "seco",
+    "cantos": "retos",
+    "assinatura": {"tipo": "nenhuma"},
+    "texto": {"alvo": 30, "teto": 50},
+    "margem": 108,
+    "observacoes": [],
+}
+
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+_PREFIXO = re.compile(r"^[A-Z]{6}\+")
+
+
+class ErroMarca(Exception):
+    """Erro de marca, com mensagem pronta pra mostrar à pessoa."""
+
+
+# ---------------------------------------------------------------- esquema
+
+def _misturar(base, extra):
+    """Cópia de `base` com `extra` por cima; objetos se misturam, o resto substitui."""
+    if not isinstance(base, dict) or not isinstance(extra, dict):
+        return copy.deepcopy(extra)
+    r = copy.deepcopy(base)
+    for k, v in extra.items():
+        r[k] = _misturar(base[k], v) if isinstance(base.get(k), dict) and isinstance(v, dict) else copy.deepcopy(v)
+    return r
+
+
+def completar(parcial):
+    """Marca inteira: o padrão com `parcial` por cima. Nunca altera `parcial` nem PADRAO."""
+    if not isinstance(parcial, dict):
+        return copy.deepcopy(PADRAO)
+    m = _misturar(PADRAO, parcial)
+    if isinstance(parcial.get("assinatura"), dict):
+        m["assinatura"] = copy.deepcopy(parcial["assinatura"])
+    return m
+
+
+def _num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _enum(erros, m, campo, opcoes):
+    if m.get(campo) not in opcoes:
+        erros.append("%s: precisa ser um de: %s" % (campo, ", ".join(opcoes)))
+
+
+def _validar_fonte(erros, caminho, f, pode_ser_nula):
+    if f is None:
+        if not pode_ser_nula:
+            erros.append("%s: obrigatória" % caminho)
+        return
+    if not isinstance(f, dict):
+        erros.append("%s: precisa ser objeto {familia, peso}" % caminho)
+        return
+    if not isinstance(f.get("familia"), str) or not f["familia"].strip():
+        erros.append("%s.familia: precisa ser o nome da fonte" % caminho)
+    if not _num(f.get("peso")) or not 1 <= f["peso"] <= 1000:
+        erros.append("%s.peso: precisa ser número de 1 a 1000" % caminho)
+
+
+def validar(m):
+    """Lista de problemas (vazia = válida). Campos que faltam valem o padrão."""
+    if not isinstance(m, dict):
+        return ["marca: precisa ser objeto"]
+    m = completar(m)
+    erros = []
+    if not isinstance(m["nome"], str) or not m["nome"].strip():
+        erros.append("nome: precisa ser texto")
+    if not isinstance(m["cores"], dict):
+        erros.append("cores: precisa ser objeto")
+    else:
+        for nome in NOMES_PALETA:
+            v = m["cores"].get(nome)
+            if v is None and nome == "acento2":
+                continue
+            if not isinstance(v, str) or not _HEX.match(v):
+                erros.append("cores.%s: precisa ser #rrggbb" % nome)
+    if not isinstance(m["fontes"], dict):
+        erros.append("fontes: precisa ser objeto")
+    else:
+        _validar_fonte(erros, "fontes.grita", m["fontes"].get("grita"), False)
+        _validar_fonte(erros, "fontes.conversa", m["fontes"].get("conversa"), False)
+        _validar_fonte(erros, "fontes.extra", m["fontes"].get("extra"), True)
+    _enum(erros, m, "titulo_caixa", CAIXAS)
+    _enum(erros, m, "legibilidade", LEGIBILIDADES)
+    _enum(erros, m, "enfeite", ENFEITES)
+    _enum(erros, m, "cantos", CANTOS)
+    a = m["assinatura"]
+    if not isinstance(a, dict) or a.get("tipo") not in TIPOS_ASSINATURA:
+        erros.append("assinatura.tipo: precisa ser um de: " + ", ".join(TIPOS_ASSINATURA))
+    elif a["tipo"] != "nenhuma":
+        if a.get("posicao") not in POSICOES:
+            erros.append("assinatura.posicao: precisa ser um de: " + ", ".join(POSICOES))
+        campo = "texto" if a["tipo"] == "arroba" else "arquivo"
+        if not isinstance(a.get(campo), str) or not a[campo]:
+            erros.append("assinatura.%s: obrigatório" % campo)
+    t = m["texto"]
+    if not isinstance(t, dict) or not _num(t.get("alvo")) or not _num(t.get("teto")):
+        erros.append("texto: precisa ser {alvo, teto} com números")
+    elif t["alvo"] < 30:
+        erros.append("texto.alvo: o corpo não pode ficar abaixo de 30")
+    elif t["teto"] < t["alvo"]:
+        erros.append("texto.teto: não pode ser menor que o alvo")
+    if not _num(m["margem"]) or m["margem"] < 0:
+        erros.append("margem: precisa ser número, 0 ou mais")
+    if not isinstance(m["observacoes"], list) or not all(isinstance(o, str) for o in m["observacoes"]):
+        erros.append("observacoes: precisa ser lista de textos")
+    return erros
+
+
+def cor(m, valor):
+    """Nome da paleta ou #rrggbb -> #rrggbb."""
+    if isinstance(valor, str) and _HEX.match(valor):
+        return valor.lower()
+    if valor in NOMES_PALETA:
+        c = completar(m)["cores"].get(valor)
+        if not c:
+            raise ErroMarca("a marca não tem a cor %s" % valor)
+        return c
+    raise ErroMarca("cor %r não é #rrggbb nem nome da paleta (%s)" % (valor, ", ".join(NOMES_PALETA)))
+
+
+# ---------------------------------------------------------------- biblioteca de marcas
+
+def _pasta_marcas():
+    return os.path.join(dados_dir(), "marcas")
+
+
+def _pasta(nome):
+    s = slug(nome) if isinstance(nome, str) else ""
+    if not s:
+        raise ErroMarca("nome de marca inválido: use letras ou números")
+    return os.path.join(_pasta_marcas(), s)
+
+
+def salvar(m):
+    """Grava a marca (completa) em <dados>/marcas/<slug>/ e devolve essa pasta."""
+    m = completar(m)
+    erros = validar(m)
+    if erros:
+        raise ErroMarca("marca inválida:\n" + "\n".join(erros))
+    pasta = _pasta(m["nome"])
+    os.makedirs(os.path.join(pasta, "elementos"), exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".marca-", suffix=".tmp", dir=pasta)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
+        os.replace(tmp, os.path.join(pasta, "marca.json"))
+    except BaseException:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
+    return pasta
+
+
+def _ler_arquivo(arq):
+    try:
+        with open(arq, encoding="utf-8") as f:
+            return json.load(f)
+    except OSError as e:
+        raise ErroMarca("não consegui abrir %s: %s" % (arq, e))
+    except ValueError as e:
+        raise ErroMarca("%s está quebrado (%s)" % (arq, e))
+
+
+def listar():
+    """Nomes das marcas guardadas, em ordem alfabética."""
+    base = _pasta_marcas()
+    if not os.path.isdir(base):
+        return []
+    nomes = []
+    for d in sorted(os.listdir(base)):
+        arq = os.path.join(base, d, "marca.json")
+        if os.path.isfile(arq):
+            nome = _ler_arquivo(arq).get("nome")
+            nomes.append(nome if isinstance(nome, str) and nome else d)
+    return nomes
+
+
+def ler(nome):
+    """Marca guardada (completa). Aceita o nome ou o slug."""
+    arq = os.path.join(_pasta(nome), "marca.json")
+    if not os.path.isfile(arq):
+        raise ErroMarca("não existe a marca %r (guardadas: %s)" % (nome, ", ".join(listar()) or "nenhuma"))
+    return completar(_ler_arquivo(arq))
+
+
+def aplicar(pasta_prj, nome):
+    """Copia a marca guardada para projeto["marca"]."""
+    from motor import projeto
+    m = ler(nome)
+    dados = projeto.ler(pasta_prj)
+    dados["marca"] = m
+    projeto.gravar(pasta_prj, dados)
+
+
+# ---------------------------------------------------------------- sugestões a partir de um material
+
+def _sem_prefixo(nome):
+    """Tira o prefixo de subconjunto de PDF (ABCDEF+Fonte)."""
+    return _PREFIXO.sub("", nome)
+
+
+def _hex(rgb):
+    return "#%02x%02x%02x" % tuple(rgb[:3])
+
+
+def _cores_dominantes(im, n=6):
+    from PIL import Image
+    im = im.convert("RGB")
+    im.thumbnail((200, 200))
+    q = im.quantize(colors=n, method=Image.MEDIANCUT)
+    pal = q.getpalette()
+    usados = sorted(q.getcolors(), reverse=True)  # [(quantidade, índice)]
+    return [_hex(pal[i * 3:i * 3 + 3]) for _, i in usados][:n]
+
+
+def _sugerir_pdf(caminho):
+    import fitz
+    try:
+        doc = fitz.open(caminho)
+    except Exception as e:
+        raise ErroMarca("não consegui abrir o PDF %s: %s" % (caminho, e))
+    try:
+        uso = Counter()
+        for pagina in doc:
+            for bloco in pagina.get_text("dict")["blocks"]:
+                for linha in bloco.get("lines", []):
+                    for span in linha["spans"]:
+                        n = len(span["text"].strip())
+                        if n and span.get("font"):
+                            uso[_sem_prefixo(span["font"])] += n
+        cores = []
+        if doc.page_count:
+            from PIL import Image
+            pix = doc[0].get_pixmap(matrix=fitz.Matrix(0.5, 0.5), alpha=False)
+            cores = _cores_dominantes(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
+    finally:
+        doc.close()
+    return {"fontes": [f for f, _ in sorted(uso.items(), key=lambda kv: (-kv[1], kv[0]))], "cores": cores}
+
+
+def sugerir(caminho):
+    """{"fontes": [...do mais usado ao menos], "cores": ["#hex", ... até 6]} a partir de PDF ou imagem."""
+    if not os.path.isfile(caminho):
+        raise ErroMarca("não achei o arquivo %s" % caminho)
+    if caminho.lower().endswith(".pdf"):
+        return _sugerir_pdf(caminho)
+    from PIL import Image
+    try:
+        with Image.open(caminho) as im:
+            return {"fontes": [], "cores": _cores_dominantes(im)}
+    except OSError:
+        raise ErroMarca("%s não é PDF nem imagem que eu consiga abrir" % caminho)

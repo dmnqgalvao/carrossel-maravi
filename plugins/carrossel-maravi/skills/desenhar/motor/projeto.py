@@ -28,7 +28,7 @@ class ErroProjeto(Exception):
 
 # ---------------------------------------------------------------- pasta
 
-def _slug(nome):
+def slug(nome):
     s = unicodedata.normalize("NFKD", nome)
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
     return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
@@ -39,10 +39,10 @@ def _caminho(pasta):
 
 
 def novo(pasta_base, nome):
-    slug = _slug(nome)
-    if not slug:
+    pasta_slug = slug(nome)
+    if not pasta_slug:
         raise ErroProjeto("nome inválido: use letras ou números")
-    pasta = os.path.join(pasta_base, "carrossel-maravi", slug)
+    pasta = os.path.join(pasta_base, "carrossel-maravi", pasta_slug)
     if os.path.exists(pasta):
         raise ErroProjeto("já existe um projeto em %s" % pasta)
     os.makedirs(os.path.join(pasta, "fotos"))

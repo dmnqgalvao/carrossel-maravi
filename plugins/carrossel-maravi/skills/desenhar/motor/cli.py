@@ -12,7 +12,9 @@ import sys
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import projeto  # noqa: E402
+from motor import fontes, marca, projeto  # noqa: E402
+from motor.fontes import ErroFonte  # noqa: E402
+from motor.marca import ErroMarca  # noqa: E402
 from motor.projeto import ErroProjeto  # noqa: E402
 
 
@@ -91,7 +93,54 @@ def registrar_projeto(sub):
     p.set_defaults(func=lambda a: projeto.remover_peca(a.prj, a.card, a.peca))
 
 
-REGISTRADORES = [registrar_projeto]
+def _marca_criar(a):
+    parcial = _json(a.dados) if a.dados else {}
+    if not isinstance(parcial, dict):
+        raise ErroMarca("--json precisa ser um objeto")
+    parcial["nome"] = a.nome
+    print(marca.salvar(marca.completar(parcial)))
+
+
+def _fonte_conferir(a):
+    faltam = fontes.faltando(marca.completar(projeto.ler(a.prj)["marca"]))
+    if faltam:
+        raise ErroFonte("faltam fontes: %s. Use: fonte adicionar <arquivo> com o arquivo de cada uma." % ", ".join(faltam))
+    print("todas as fontes da marca estão disponíveis")
+
+
+def _mostrar(obj):
+    print(json.dumps(obj, ensure_ascii=False, indent=2))
+
+
+def registrar_marca(sub):
+    mc = sub.add_parser("marca", help="identidade de marca").add_subparsers(dest="acao", required=True, metavar="ação")
+    p = mc.add_parser("criar", help="guarda uma marca (o que faltar fica com o padrão)")
+    p.add_argument("nome")
+    p.add_argument("--json", dest="dados", help="marca parcial em JSON")
+    p.set_defaults(func=_marca_criar)
+    p = mc.add_parser("listar")
+    p.set_defaults(func=lambda a: print("\n".join(marca.listar())))
+    p = mc.add_parser("mostrar")
+    p.add_argument("nome")
+    p.set_defaults(func=lambda a: _mostrar(marca.ler(a.nome)))
+    p = mc.add_parser("aplicar", help="copia a marca para o projeto")
+    p.add_argument("prj")
+    p.add_argument("nome")
+    p.set_defaults(func=lambda a: marca.aplicar(a.prj, a.nome))
+    p = mc.add_parser("sugerir", help="fontes e cores de um PDF ou imagem")
+    p.add_argument("arquivo")
+    p.set_defaults(func=lambda a: _mostrar(marca.sugerir(a.arquivo)))
+
+    ft = sub.add_parser("fonte", help="fontes").add_subparsers(dest="acao", required=True, metavar="ação")
+    p = ft.add_parser("adicionar", help="guarda um .ttf/.otf")
+    p.add_argument("arquivo")
+    p.set_defaults(func=lambda a: _mostrar(fontes.adicionar(a.arquivo)))
+    p = ft.add_parser("conferir", help="diz se faltam fontes da marca do projeto")
+    p.add_argument("prj")
+    p.set_defaults(func=_fonte_conferir)
+
+
+REGISTRADORES = [registrar_projeto, registrar_marca]
 
 
 def main(argv=None):
@@ -102,7 +151,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         args.func(args)
-    except ErroProjeto as e:
+    except (ErroProjeto, ErroMarca, ErroFonte) as e:
         print(str(e), file=sys.stderr)
         return 2
     return 0

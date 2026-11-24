@@ -1,0 +1,171 @@
+import json
+import os
+import subprocess
+import sys
+
+import fitz
+import pytest
+from PIL import Image
+
+from motor import marca, projeto
+from motor.marca import ErroMarca
+
+CLI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                   "plugins", "carrossel-maravi", "skills", "desenhar", "motor", "cli.py")
+
+
+def rodar(dados, *args):
+    env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env)
+
+
+def test_completar_preenche_padroes():
+    m = marca.completar({"nome": "x"})
+    assert m["margem"] == 108 and m["texto"]["teto"] == 50 and m["texto"]["alvo"] == 30
+    assert m["cores"]["acento"] == "#fb76b2" and m["cores"]["acento2"] is None
+    assert m["fontes"]["grita"] == {"familia": "Bricolage Grotesque", "peso": 800}
+    assert m["assinatura"] == {"tipo": "nenhuma"} and m["observacoes"] == []
+
+
+def test_completar_mistura_sem_mexer_no_padrao():
+    m = marca.completar({"cores": {"acento": "#112233"}, "fontes": {"grita": {"familia": "Rubik"}}})
+    assert m["cores"]["acento"] == "#112233" and m["cores"]["fundo_claro"] == "#f7f7f7"
+    assert m["fontes"]["grita"] == {"familia": "Rubik", "peso": 800}
+    m["cores"]["fundo_claro"] = "#000000"
+    m["observacoes"].append("x")
+    assert marca.PADRAO["cores"]["fundo_claro"] == "#f7f7f7" and marca.PADRAO["observacoes"] == []
+
+
+def test_padrao_e_valido():
+    assert marca.validar(marca.completar({})) == []
+
+
+def test_validar_rejeita_cor_ruim():
+    m = marca.completar({})
+    m["cores"]["acento"] = "rosa"
+    erros = marca.validar(m)
+    assert erros and "cores.acento" in erros[0]
+
+
+def test_validar_rejeita_legibilidade_desconhecida():
+    m = marca.completar({})
+    m["legibilidade"] = "neon"
+    assert any("legibilidade" in e for e in marca.validar(m))
+
+
+def test_validar_outros_campos():
+    m = marca.completar({})
+    m["fontes"]["conversa"] = None
+    m["texto"] = {"alvo": 20, "teto": 10}
+    m["assinatura"] = {"tipo": "arroba", "texto": "@x", "posicao": "meio"}
+    m["cantos"] = "bicudos"
+    erros = " ".join(marca.validar(m))
+    for campo in ("fontes.conversa", "texto.alvo", "assinatura.posicao", "cantos"):
+        assert campo in erros
+
+
+def test_salvar_listar_ler(dados):
+    pasta = marca.salvar(marca.completar({"nome": "Minha Marca", "cores": {"acento": "#123456"}}))
+    assert os.path.isdir(os.path.join(pasta, "elementos"))
+    assert os.path.exists(os.path.join(dados, "marcas", "minha-marca", "marca.json"))
+    assert marca.listar() == ["Minha Marca"]
+    assert marca.ler("Minha Marca")["cores"]["acento"] == "#123456"
+    assert marca.ler("minha-marca")["nome"] == "Minha Marca"
+
+
+def test_salvar_recusa_marca_invalida_e_ler_recusa_inexistente(dados):
+    with pytest.raises(ErroMarca):
+        marca.salvar({"nome": "ruim", "legibilidade": "neon"})
+    with pytest.raises(ErroMarca):
+        marca.salvar({"nome": "!!!"})
+    with pytest.raises(ErroMarca):
+        marca.ler("nao existe")
+    assert marca.listar() == []
+
+
+def test_aplicar_copia_para_o_projeto(dados, tmp_path):
+    marca.salvar(marca.completar({"nome": "Verde", "cores": {"acento": "#00aa00"}}))
+    prj = projeto.novo(str(tmp_path), "Dica")
+    marca.aplicar(prj, "Verde")
+    assert projeto.ler(prj)["marca"]["cores"]["acento"] == "#00aa00"
+    assert marca.completar(projeto.ler(prj)["marca"])["margem"] == 108
+
+
+def test_cor_resolve_nome_e_hex():
+    m = marca.completar({})
+    assert marca.cor(m, "acento") == "#fb76b2"
+    assert marca.cor(m, "#112233") == "#112233"
+    with pytest.raises(ErroMarca):
+        marca.cor(m, "acento2")
+    with pytest.raises(ErroMarca):
+        marca.cor(m, "rosa")
+
+
+def _perto(a, b, tol=8):
+    return all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def _rgb(h):
+    return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def test_sugerir_imagem(tmp_path):
+    im = Image.new("RGB", (100, 100), (255, 0, 0))
+    im.paste((0, 0, 255), (50, 0, 100, 100))
+    im.save(tmp_path / "s.png")
+    r = marca.sugerir(str(tmp_path / "s.png"))
+    cores = [_rgb(c) for c in r["cores"]]
+    assert len(cores) <= 6 and r["fontes"] == []
+    assert any(_perto(c, (255, 0, 0)) for c in cores) and any(_perto(c, (0, 0, 255)) for c in cores)
+
+
+def test_sugerir_pdf_ordena_fontes_pelo_uso(tmp_path):
+    doc = fitz.open()
+    pg = doc.new_page()
+    pg.insert_text((72, 100), "oi", fontname="helv", fontsize=20)
+    pg.insert_text((72, 200), "um texto bem mais comprido aqui", fontname="tibo", fontsize=20)
+    pg.draw_rect(fitz.Rect(0, 400, 595, 842), color=None, fill=(0, 0.5, 0.2))
+    doc.save(str(tmp_path / "b.pdf"))
+    r = marca.sugerir(str(tmp_path / "b.pdf"))
+    assert r["fontes"][0].startswith("Times") and r["fontes"][1].startswith("Helvetica")
+    assert any(_perto(_rgb(c), (0, 128, 51), 40) for c in r["cores"])
+
+
+def test_sugerir_tira_prefixo_de_subconjunto():
+    assert marca._sem_prefixo("ABCDEF+Montserrat-Bold") == "Montserrat-Bold"
+    assert marca._sem_prefixo("Montserrat-Bold") == "Montserrat-Bold"
+    assert marca._sem_prefixo("Abcdef+x") == "Abcdef+x"
+
+
+def test_sugerir_recusa_o_que_nao_conhece(tmp_path):
+    (tmp_path / "x.txt").write_text("oi")
+    with pytest.raises(ErroMarca):
+        marca.sugerir(str(tmp_path / "x.txt"))
+    with pytest.raises(ErroMarca):
+        marca.sugerir(str(tmp_path / "nao-existe.png"))
+
+
+def test_cli_marca_e_fonte(dados, tmp_path):
+    r = rodar(dados, "marca", "criar", "Azul", "--json", '{"cores": {"acento": "#0000ff"}}')
+    assert r.returncode == 0, r.stderr
+    assert "Azul" in rodar(dados, "marca", "listar").stdout
+    assert json.loads(rodar(dados, "marca", "mostrar", "Azul").stdout)["cores"]["acento"] == "#0000ff"
+    prj = projeto.novo(str(tmp_path), "Dica")
+    assert rodar(dados, "marca", "aplicar", prj, "Azul").returncode == 0
+    assert projeto.ler(prj)["marca"]["cores"]["acento"] == "#0000ff"
+    assert rodar(dados, "fonte", "conferir", prj).returncode == 0
+    ruim = rodar(dados, "marca", "criar", "Ruim", "--json", '{"legibilidade": "neon"}')
+    assert ruim.returncode == 2 and "legibilidade" in ruim.stderr
+    r = rodar(dados, "marca", "mostrar", "nao-existe")
+    assert r.returncode == 2 and r.stderr
+
+
+def test_cli_fonte_conferir_acusa_faltando(dados, tmp_path):
+    prj = projeto.novo(str(tmp_path), "Dica")
+    m = marca.completar({})
+    m["fontes"]["grita"]["familia"] = "Fonte Que Nao Existe"
+    d = projeto.ler(prj)
+    d["marca"] = m
+    projeto.gravar(prj, d)
+    r = rodar(dados, "fonte", "conferir", prj)
+    assert r.returncode == 2 and "Fonte Que Nao Existe" in r.stderr
