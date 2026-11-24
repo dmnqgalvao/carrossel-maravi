@@ -163,13 +163,50 @@ def test_area_calma_evita_pessoa():
     assert areas                                        # o miolo estreito deixa espaço dos lados
 
 
+def _cruza(a, m):
+    h, w = m.shape
+    x0, x1 = int(round(a["x"] * w)), int(round((a["x"] + a["l"]) * w))
+    y0, y1 = int(round(a["y"] * h)), int(round((a["y"] + a["a"]) * h))
+    return m[y0:y1, x0:x1].any()
+
+
+def _cobertura(a, m):
+    h, w = m.shape
+    x0, x1 = int(round(a["x"] * w)), int(round((a["x"] + a["l"]) * w))
+    y0, y1 = int(round(a["y"] * h)), int(round((a["y"] + a["a"]) * h))
+    return m[y0:y1, x0:x1].mean()
+
+
+def test_area_calma_pessoa_no_meio_deixa_um_lado_de_cada_vez():
+    img = Image.new("RGB", (400, 500), (90, 90, 90))
+    m = np.zeros((500, 400), bool)
+    m[:, 133:267] = True
+    areas = foto.areas_calmas(img, m)
+    assert any(a["x"] + a["l"] <= 0.5 for a in areas)
+    assert any(a["x"] >= 0.5 for a in areas)
+    for a in areas:
+        assert a["l"] >= 1 / 3.0 - 1e-3
+        assert not _cruza(a, m)
+
+
+def test_area_calma_ao_lado_da_cabeca_e_por_celula_nao_por_caixa():
+    img = Image.new("RGB", (400, 500), (90, 90, 90))
+    m = _silhueta()          # cabeça estreita no topo, corpo largo embaixo
+    m[300:, :] = True        # o corpo ocupa a largura toda até o pé do quadro: só sobra o espaço ao lado da cabeça
+    areas = foto.areas_calmas(img, m)
+    # existe área que começa no alto, ao lado da cabeça, e que um teste por caixa da pessoa recusaria
+    assert any(a["y"] < 0.1 and (a["x"] + a["l"]) * 400 <= 170 for a in areas)
+    for a in areas:
+        assert _cobertura(a, m) < 0.2
+
+
 def test_area_calma_limites_e_sem_duplicatas():
     img = Image.new("RGB", (400, 500), (200, 200, 200))
     areas = foto.areas_calmas(img, None)
     assert 1 <= len(areas) <= 5
     notas = [a["nota"] for a in areas]
     for a in areas:
-        assert a["l"] >= 0.35 - 1e-9 and a["a"] >= 0.15 - 1e-9
+        assert a["l"] >= 1 / 3.0 - 1e-3 and a["a"] >= 0.15 - 1e-9
         assert 0 <= a["nota"] <= 1 and 0.7 < a["lum"] < 0.85
     for i, a in enumerate(areas):
         for b in areas[i + 1:]:

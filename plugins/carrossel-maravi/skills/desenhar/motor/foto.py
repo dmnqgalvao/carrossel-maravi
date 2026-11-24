@@ -27,7 +27,8 @@ LADO_MAXIMO = 2400
 LADO_MODELO = 512
 MINIMO_PESSOA = 0.05            # fração da imagem na máscara abaixo da qual não há pessoa
 GRADE_COLUNAS, GRADE_LINHAS = 12, 15
-MIN_LARGURA, MIN_ALTURA = 0.35, 0.15
+MIN_LARGURA, MIN_ALTURA = 1 / 3.0, 0.15      # 4 de 12 colunas; 15% da altura
+COBERTURA_PESSOA = 0.2          # célula da grade conta como pessoa acima de 20% dos pixels na máscara
 DETALHE_MAXIMO = 0.3            # detalhe a partir do qual uma região não tem nada de calma
 _sessao = None
 
@@ -257,8 +258,10 @@ def areas_calmas(img, mascara):
         mh, mw = m.shape
         ls = np.linspace(0, mh, nl + 1).astype(int)
         cs = np.linspace(0, mw, nc + 1).astype(int)
-        # uma célula só está livre se nenhum pixel da pessoa cai nela
-        ocupada = np.add.reduceat(np.add.reduceat(m.astype(np.int32), ls[:-1], axis=0), cs[:-1], axis=1) > 0
+        # a célula é "pessoa" se mais de 20% dos seus pixels estão na máscara (não pela caixa da pessoa)
+        dentro = np.add.reduceat(np.add.reduceat(m.astype(np.int64), ls[:-1], axis=0), cs[:-1], axis=1)
+        total = np.outer(np.diff(ls), np.diff(cs)).clip(min=1)
+        ocupada = dentro / total > COBERTURA_PESSOA
     t_det, t_bri, t_oc = _tabela_somas(detalhe), _tabela_somas(brilho), _tabela_somas(ocupada)
     min_c = int(np.ceil(MIN_LARGURA * nc - 1e-9))
     min_l = int(np.ceil(MIN_ALTURA * nl - 1e-9))
