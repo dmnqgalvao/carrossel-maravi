@@ -12,7 +12,7 @@ import sys
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import buscar, conferir, fontes, foto, marca, projeto, render  # noqa: E402
+from motor import buscar, conferir, fontes, foto, marca, previa, projeto, render  # noqa: E402
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -193,7 +193,14 @@ def registrar_conferir(sub):
     p.set_defaults(func=_conferir)
 
 
-REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_conferir]
+def registrar_previa(sub):
+    p = sub.add_parser("previa", help="folha de contato com todos os cards (imprime o caminho da imagem)")
+    p.add_argument("prj")
+    p.set_defaults(func=lambda a: print(os.path.join(os.path.abspath(a.prj), previa.gerar(a.prj)["folha"])))
+
+
+REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_conferir,
+                 registrar_previa]
 
 
 def main(argv=None):
