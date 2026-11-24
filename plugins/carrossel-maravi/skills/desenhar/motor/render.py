@@ -91,7 +91,9 @@ class Sessao:
         try:
             from playwright.sync_api import sync_playwright
             self._pw = sync_playwright().start()
-            self._navegador = self._pw.chromium.launch()
+            # a página e as fotos são arquivos locais: sem isto o Chromium trata cada arquivo como
+            # origem própria e não carrega a máscara (mask-image) que recorta a pessoa
+            self._navegador = self._pw.chromium.launch(args=["--allow-file-access-from-files"])
         except Exception as e:
             self.__exit__(None, None, None)
             raise ErroRender(

@@ -17,7 +17,9 @@
  *
  * Foto: primeiro os ajustes de cor (brilho, contraste, realces/sombras, saturação), depois o
  * desfoque, e por cima a película de `escurecer` e o `degrade`. No padrão nenhum filtro entra.
- * Um recorte usa os ajustes de cor da primeira foto do card com o mesmo arquivo (ou do fundo).
+ * Um recorte se desenha igual à sua foto de origem (a primeira peça foto do card com o mesmo
+ * arquivo, ou o fundo de foto com ele): a mesma foto com o mesmo tratamento inteiro, recortada
+ * na silhueta da pessoa; o degradê fica no lugar em que está na foto de origem.
  */
 (function () {
   "use strict";
@@ -289,12 +291,9 @@
     return el;
   }
 
-  function pecaFoto(p, ctx) {
-    var div = novaPeca(p);
-    caixa(div, p);
-    div.style.borderRadius = (p.raio || 0) + "px";
-    var img = ctx.imagens[url(p.arquivo, ctx.base)];
-    var trat = p.trat || {};
+  // A foto `img` enquadrada pela caixa de `p`, com o tratamento `trat` inteiro.
+  // `degradeEm` ({x, y, l, a} relativo à caixa de `p`): onde o degradê fica; sem ele, a caixa toda.
+  function pintarFoto(div, p, img, trat, degradeEm) {
     var cores = filtroDeCor(trat, div);
     if (trat.desfoque) {
       // o desfoque deixa a borda meio transparente; uma cópia nítida por baixo fecha a caixa
@@ -312,20 +311,57 @@
     if (trat.degrade) {
       var deg = document.createElement("div");
       deg.className = "pelicula";
+      if (degradeEm) {
+        deg.style.left = degradeEm.x + "px";
+        deg.style.top = degradeEm.y + "px";
+        deg.style.width = degradeEm.l + "px";
+        deg.style.height = degradeEm.a + "px";
+        deg.style.right = "auto";
+        deg.style.bottom = "auto";
+      }
       deg.style.background =
         "linear-gradient(to top, rgba(0,0,0," + trat.degrade + ") 0%, rgba(0,0,0,0) " + DEGRADE_ALTURA + "%)";
       div.appendChild(deg);
     }
+  }
+
+  function pecaFoto(p, ctx) {
+    var div = novaPeca(p);
+    caixa(div, p);
+    div.style.borderRadius = (p.raio || 0) + "px";
+    pintarFoto(div, p, ctx.imagens[url(p.arquivo, ctx.base)], p.trat || {}, null);
     girar(div, p.rot);
     return div;
+  }
+
+  function mascarar(div, recorte, j, k) {
+    var props = {
+      "mask-image": 'url("' + recorte.url + '")',
+      "mask-repeat": "no-repeat",
+      "mask-position": -j.sx * k + "px " + -j.sy * k + "px",
+      "mask-size": recorte.l * k + "px " + recorte.a * k + "px",
+    };
+    Object.keys(props).forEach(function (nome) {
+      div.style.setProperty(nome, props[nome]);
+      div.style.setProperty("-webkit-" + nome, props[nome]);
+    });
   }
 
   function pecaRecorte(p, ctx) {
     var div = novaPeca(p);
     caixa(div, p);
-    var el = imagemEnquadrada(div, p, ctx.imagens[url(arquivoDoRecorte(p.arquivo), ctx.base)]);
-    var trat = Object.prototype.hasOwnProperty.call(ctx.ajustesDoCard, p.arquivo) ? ctx.ajustesDoCard[p.arquivo] : null;
-    el.style.filter = filtroDeCor(trat, div);
+    var recorte = ctx.imagens[url(arquivoDoRecorte(p.arquivo), ctx.base)];
+    var origem = Object.prototype.hasOwnProperty.call(ctx.origensDoCard, p.arquivo) ? ctx.origensDoCard[p.arquivo] : null;
+    var trat = (origem && origem.trat) || {};
+    if (origem && (trat.escurecer || trat.degrade || trat.desfoque)) {
+      // a foto de origem com o tratamento dela, na silhueta da pessoa (o recorte tem o tamanho da foto)
+      var j = janela(recorte.l, recorte.a, p.l, p.a, p.enq);
+      mascarar(div, recorte, j, p.l / j.sl);
+      pintarFoto(div, p, ctx.imagens[url(origem.arquivo, ctx.base)], trat,
+                 { x: origem.x - p.x, y: origem.y - p.y, l: origem.l, a: origem.a });
+    } else {
+      imagemEnquadrada(div, p, recorte).style.filter = filtroDeCor(trat, div);
+    }
     girar(div, p.rot);
     return div;
   }
@@ -390,21 +426,22 @@
     return { tipo: "foto", id: "", x: 0, y: 0, l: CARD_L, a: CARD_A, arquivo: f.arquivo, enq: f.enq, trat: f.trat };
   }
 
-  // arquivo -> trat da primeira foto do card com esse arquivo (o fundo só se nenhuma peça tiver)
-  function ajustesPorArquivo(card) {
+  // arquivo -> a foto de origem de um recorte: a primeira peça foto do card com esse arquivo
+  // (o fundo de foto só se nenhuma peça tiver)
+  function origensPorArquivo(card) {
     var mapa = {};
-    function guardar(arquivo, trat) {
-      if (!Object.prototype.hasOwnProperty.call(mapa, arquivo)) mapa[arquivo] = trat || {};
+    function guardar(foto) {
+      if (!Object.prototype.hasOwnProperty.call(mapa, foto.arquivo)) mapa[foto.arquivo] = foto;
     }
     (card.pecas || []).forEach(function (p) {
-      if (p.tipo === "foto") guardar(p.arquivo, p.trat);
+      if (p.tipo === "foto") guardar(p);
     });
-    if (card.fundo && card.fundo.tipo === "foto") guardar(card.fundo.arquivo, card.fundo.trat);
+    if (card.fundo && card.fundo.tipo === "foto") guardar(fundoComoPeca(card.fundo));
     return mapa;
   }
 
   function desenharCard(card, ctx) {
-    ctx.ajustesDoCard = ajustesPorArquivo(card);
+    ctx.origensDoCard = origensPorArquivo(card);
     var sec = document.createElement("section");
     sec.className = "card";
     sec.dataset.id = card.id;

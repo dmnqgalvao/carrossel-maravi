@@ -718,3 +718,84 @@ def test_logo_da_marca_desenha(tmp_path):
         im = im.convert("RGB")
         assert _perto(im.getpixel((300, 200)), (255, 0, 0))
         assert _perto(im.getpixel((700, 700)), (0, 0, 255))
+
+
+# ---------------------------------------------------------------- recorte igual à foto de origem
+
+def _quadrado(pasta, cor, nome="x.jpg"):
+    """Recorte sintético: a mesma cor da foto, opaco num quadrado central (no card: 340..740 x 475..875)."""
+    pessoa = Image.new("RGBA", (540, 675), (0, 0, 0, 0))
+    pessoa.paste(cor + (255,), (170, 237, 370, 437))
+    os.makedirs(os.path.join(pasta, "fotos", ".analise"), exist_ok=True)
+    pessoa.save(os.path.join(pasta, "fotos", ".analise", nome + ".recorte.png"))
+
+
+def _com_recorte(tmp_path, trat, cor=(200, 120, 60), alto=False, pecas_meio=(), nome="prj"):
+    caixa = {"x": 0, "y": 0, "l": 1080, "a": 1350}
+    recorte = dict(caixa, id="p9", tipo="recorte", arquivo="fotos/x.jpg")
+    pasta = _prj(tmp_path, [_card(list(pecas_meio) + [recorte], fundo=dict(_fundo("fotos/x.jpg"), trat=trat))],
+                 nome=nome)
+    _imagem(os.path.join(pasta, "fotos", "x.jpg"), (540, 675), cor)
+    if alto:  # quadrado alto, do topo ao pé do card
+        pessoa = Image.new("RGBA", (540, 675), (0, 0, 0, 0))
+        pessoa.paste(cor + (255,), (220, 0, 320, 675))  # no card: 440..640, altura toda
+        os.makedirs(os.path.join(pasta, "fotos", ".analise"), exist_ok=True)
+        pessoa.save(os.path.join(pasta, "fotos", ".analise", "x.jpg.recorte.png"))
+    else:
+        _quadrado(pasta, cor)
+    return pasta
+
+
+def _iguais(a, b, tol):
+    return all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+# forma preta embaixo do recorte: se a pessoa não for desenhada, aparece o preto
+_PRETO = {"id": "p1", "tipo": "forma", "forma": "ret", "x": 340, "y": 0, "l": 400, "a": 1350, "cor": "#000000"}
+
+
+@pytest.mark.navegador
+def test_recorte_acompanha_o_escurecer(tmp_path):
+    from motor import render
+    pasta = _com_recorte(tmp_path, {"escurecer": 0.5}, pecas_meio=[_PRETO])
+    ((dentro, fora),) = _pixels(render.png(pasta), (540, 675), (100, 675))
+    assert _iguais(dentro, fora, 3), (dentro, fora)
+    assert fora[0] < 120  # a foto está mesmo escurecida
+
+
+@pytest.mark.navegador
+def test_recorte_acompanha_o_degrade(tmp_path):
+    from motor import render
+    pasta = _com_recorte(tmp_path, {"degrade": 0.8}, alto=True, pecas_meio=[_PRETO])
+    ((pe, pe_fora, topo, topo_fora),) = _pixels(render.png(pasta), (540, 1330), (100, 1330), (540, 20), (100, 20))
+    assert _iguais(pe, pe_fora, 4), (pe, pe_fora)
+    assert _iguais(topo, topo_fora, 4), (topo, topo_fora)
+    assert pe_fora[0] < topo_fora[0] - 60  # o degradê está mesmo lá embaixo
+
+
+@pytest.mark.navegador
+def test_recorte_continua_cobrindo_o_texto(tmp_path):
+    from motor import render
+    texto = _texto("p2", "MMMMMMMM", tam=200, l=1080, x=0, y=500, cor="#000000", marca_texto="#000000")
+    pasta = _com_recorte(tmp_path, {"escurecer": 0.5, "desfoque": 6}, pecas_meio=[texto])
+    ((pessoa, letra, foto),) = _pixels(render.png(pasta), (540, 650), (200, 650), (100, 1200))
+    assert _iguais(pessoa, foto, 4), (pessoa, foto)  # a pessoa (tratada igual à foto) por cima do texto
+    assert _perto(letra, (0, 0, 0))  # o texto existe ali do lado
+
+
+@pytest.mark.navegador
+def test_recorte_sem_tratamento_nao_muda(tmp_path):
+    from motor import render
+    cor = (200, 120, 60)
+    com = _com_recorte(tmp_path, {}, cor=cor, nome="com")
+    # referência: a mesma imagem como fundo com outro nome, então o recorte não acha foto de origem
+    ref = _com_recorte(tmp_path, {}, cor=cor, nome="ref")
+    shutil.copy(os.path.join(ref, "fotos", "x.jpg"), os.path.join(ref, "fotos", "outra.jpg"))
+    d = projeto.ler(ref)
+    d["cards"][0]["fundo"]["arquivo"] = "fotos/outra.jpg"
+    projeto.gravar(ref, d)
+    _colorida(os.path.join(com, "fotos", "x.jpg"))
+    _colorida(os.path.join(ref, "fotos", "outra.jpg"))
+    (a,), (b,) = render.png(com), render.png(ref)
+    with Image.open(a) as ia, Image.open(b) as ib:
+        assert ia.tobytes() == ib.tobytes()
