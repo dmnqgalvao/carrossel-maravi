@@ -697,3 +697,24 @@ def test_recorte_com_erro_de_foto_vira_erro_de_render(tmp_path, monkeypatch):
     with pytest.raises(render.ErroRender) as e:
         render.png(pasta)
     assert "não consegui abrir x.jpg" in str(e.value)
+
+
+# ---------------------------------------------------------------- marca dentro do projeto
+
+@pytest.mark.navegador
+def test_logo_da_marca_desenha(tmp_path):
+    from motor import marca, render
+    origem = os.path.join(str(tmp_path), "logo.png")
+    _imagem(origem, (200, 100), (255, 0, 0))
+    pasta_marca = marca.salvar(marca.completar(
+        {"nome": "Teste", "assinatura": {"tipo": "logo", "arquivo": origem, "posicao": "inf_dir"}}))
+    _imagem(os.path.join(pasta_marca, "elementos", "bola.png"), (100, 100), (0, 0, 255))
+    logo = {"id": "p1", "tipo": "desenho", "x": 100, "y": 100, "l": 400, "a": 200, "arquivo": "marca/logo.png"}
+    bola = {"id": "p2", "tipo": "foto", "x": 600, "y": 600, "l": 200, "a": 200, "arquivo": "marca/elementos/bola.png"}
+    pasta = _prj(tmp_path, [_card([logo, bola], fundo={"tipo": "cor", "cor": "#ffffff"})])
+    marca.aplicar(pasta, "Teste")
+    (saida,) = render.png(pasta)
+    with Image.open(saida) as im:
+        im = im.convert("RGB")
+        assert _perto(im.getpixel((300, 200)), (255, 0, 0))
+        assert _perto(im.getpixel((700, 700)), (0, 0, 255))

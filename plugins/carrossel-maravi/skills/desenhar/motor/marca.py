@@ -4,6 +4,7 @@ import copy
 import json
 import os
 import re
+import shutil
 import tempfile
 from collections import Counter
 
@@ -170,14 +171,48 @@ def _pasta(nome):
     return os.path.join(_pasta_marcas(), s)
 
 
+def _dentro(caminho, pasta):
+    caminho, pasta = os.path.realpath(caminho), os.path.realpath(pasta)
+    try:
+        return os.path.commonpath([caminho, pasta]) == pasta
+    except ValueError:  # discos diferentes no Windows
+        return False
+
+
+def _logo_de(m, pasta):
+    """Caminho absoluto do logo da marca (relativo à pasta da marca, ou absoluto); None sem logo."""
+    a = m["assinatura"]
+    if a.get("tipo") != "logo":
+        return None
+    arq = a["arquivo"]
+    return arq if os.path.isabs(arq) else os.path.join(pasta, arq)
+
+
 def salvar(m):
-    """Grava a marca (completa) em <dados>/marcas/<slug>/ e devolve essa pasta."""
+    """Grava a marca (completa) em <dados>/marcas/<slug>/ e devolve essa pasta.
+
+    Logo fora da pasta da marca é copiado pra lá como logo.<ext>; `assinatura.arquivo` guarda o
+    caminho relativo à pasta da marca. Um caminho relativo vale a partir da pasta da marca, se
+    o arquivo estiver lá, ou da pasta atual."""
     m = completar(m)
     erros = validar(m)
     if erros:
         raise ErroMarca("marca inválida:\n" + "\n".join(erros))
     pasta = _pasta(m["nome"])
+    logo = None
+    if m["assinatura"]["tipo"] == "logo":
+        logo = _logo_de(m, pasta)
+        if not os.path.isfile(logo):
+            logo = os.path.abspath(m["assinatura"]["arquivo"])
+        if not os.path.isfile(logo):
+            raise ErroMarca("não achei o logo %s" % m["assinatura"]["arquivo"])
     os.makedirs(os.path.join(pasta, "elementos"), exist_ok=True)
+    if logo is not None:
+        if not _dentro(logo, pasta):
+            destino = os.path.join(pasta, "logo" + os.path.splitext(logo)[1])
+            shutil.copyfile(logo, destino)
+            logo = destino
+        m["assinatura"]["arquivo"] = os.path.relpath(logo, pasta).replace(os.sep, "/")
     fd, tmp = tempfile.mkstemp(prefix=".marca-", suffix=".tmp", dir=pasta)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -222,11 +257,52 @@ def ler(nome):
     return completar(_ler_arquivo(arq))
 
 
+def elementos(nome):
+    """Arquivos da pasta elementos/ da marca (caminhos relativos a ela), em ordem."""
+    base = os.path.join(_pasta(nome), "elementos")
+    achados = []
+    for raiz, _, arquivos in os.walk(base):
+        for a in arquivos:
+            achados.append(os.path.relpath(os.path.join(raiz, a), base).replace(os.sep, "/"))
+    return sorted(achados)
+
+
+def _tirar(caminho):
+    if os.path.islink(caminho) or os.path.isfile(caminho):
+        os.remove(caminho)
+    elif os.path.isdir(caminho):
+        shutil.rmtree(caminho)
+
+
 def aplicar(pasta_prj, nome):
-    """Copia a marca guardada para projeto["marca"]."""
+    """Copia a marca guardada para projeto["marca"], e o logo e os elementos para <projeto>/marca/.
+
+    O logo vira marca/logo.<ext> e os elementos ficam em marca/elementos/ com o nome que têm.
+    Aplicar de novo troca a pasta marca/ inteira; nada fora dela é apagado."""
     from motor import projeto
     m = ler(nome)
+    origem = _pasta(nome)
     dados = projeto.ler(pasta_prj)
+    logo = _logo_de(m, origem)
+    if logo is not None and not os.path.isfile(logo):
+        raise ErroMarca("não achei o logo da marca %s: %s" % (m["nome"], logo))
+    destino = os.path.join(pasta_prj, "marca")
+    tmp = tempfile.mkdtemp(prefix=".marca-", dir=pasta_prj)
+    try:
+        pasta_elementos = os.path.join(origem, "elementos")
+        if os.path.isdir(pasta_elementos):
+            shutil.copytree(pasta_elementos, os.path.join(tmp, "elementos"))
+        else:
+            os.makedirs(os.path.join(tmp, "elementos"))
+        if logo is not None:
+            nome_logo = "logo" + os.path.splitext(logo)[1]
+            shutil.copyfile(logo, os.path.join(tmp, nome_logo))
+            m["assinatura"]["arquivo"] = "marca/" + nome_logo
+        _tirar(destino)
+        os.replace(tmp, destino)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
     dados["marca"] = m
     projeto.gravar(pasta_prj, dados)
 

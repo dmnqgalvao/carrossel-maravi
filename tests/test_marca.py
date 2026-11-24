@@ -175,3 +175,77 @@ def test_texto_e_palavras_por_card():
     assert marca.validar(marca.completar({"texto": {"alvo": 9, "teto": 21}})) == []
     for ruim in ({"alvo": 0, "teto": 5}, {"alvo": 10, "teto": 5}, {"alvo": 2.5, "teto": 9}):
         assert any("texto" in e for e in marca.validar(marca.completar({"texto": ruim}))), ruim
+
+
+# ---------------------------------------------------------------- logo e elementos
+
+def _png(caminho, cor=(255, 0, 0)):
+    os.makedirs(os.path.dirname(str(caminho)), exist_ok=True)
+    Image.new("RGB", (40, 20), cor).save(str(caminho))
+
+
+def _marca_com_logo(tmp_path, nome="Logo Teste"):
+    origem = tmp_path / "material" / "meu logo.png"
+    _png(origem)
+    pasta = marca.salvar(marca.completar(
+        {"nome": nome, "assinatura": {"tipo": "logo", "arquivo": str(origem), "posicao": "inf_dir"}}))
+    _png(os.path.join(pasta, "elementos", "onda.png"), (0, 0, 255))
+    _png(os.path.join(pasta, "elementos", "estrela fina.png"), (0, 255, 0))
+    return pasta
+
+
+def test_salvar_copia_logo_para_a_pasta_da_marca(dados, tmp_path):
+    pasta = _marca_com_logo(tmp_path)
+    assert os.path.isfile(os.path.join(pasta, "logo.png"))
+    assert marca.ler("Logo Teste")["assinatura"]["arquivo"] == "logo.png"
+    # salvar de novo o que foi lido mantém o logo que já está na pasta
+    marca.salvar(marca.ler("Logo Teste"))
+    assert marca.ler("Logo Teste")["assinatura"]["arquivo"] == "logo.png"
+
+
+def test_salvar_logo_inexistente_da_erro(dados, tmp_path):
+    falta = str(tmp_path / "nao tem.png")
+    with pytest.raises(ErroMarca) as e:
+        marca.salvar(marca.completar({"nome": "Sem", "assinatura": {"tipo": "logo", "arquivo": falta,
+                                                                   "posicao": "inf_dir"}}))
+    assert falta in str(e.value)
+    assert marca.listar() == []
+
+
+def test_aplicar_copia_logo_e_elementos(dados, tmp_path):
+    _marca_com_logo(tmp_path)
+    prj = projeto.novo(str(tmp_path), "Dica")
+    marca.aplicar(prj, "Logo Teste")
+    assert os.path.isfile(os.path.join(prj, "marca", "logo.png"))
+    assert sorted(os.listdir(os.path.join(prj, "marca", "elementos"))) == ["estrela fina.png", "onda.png"]
+    assert projeto.ler(prj)["marca"]["assinatura"]["arquivo"] == "marca/logo.png"
+
+
+def test_aplicar_de_novo_substitui(dados, tmp_path):
+    pasta = _marca_com_logo(tmp_path)
+    prj = projeto.novo(str(tmp_path), "Dica")
+    marca.aplicar(prj, "Logo Teste")
+    os.remove(os.path.join(pasta, "elementos", "onda.png"))
+    with open(os.path.join(prj, "fotos", "minha.txt"), "w") as f:
+        f.write("fica")
+    marca.aplicar(prj, "Logo Teste")
+    assert os.listdir(os.path.join(prj, "marca", "elementos")) == ["estrela fina.png"]
+    assert os.path.isfile(os.path.join(prj, "fotos", "minha.txt"))
+    assert sorted(n for n in os.listdir(prj) if n.startswith(".marca")) == []  # nada provisório sobrando
+
+
+def test_aplicar_marca_sem_logo_traz_so_elementos(dados, tmp_path):
+    pasta = marca.salvar(marca.completar({"nome": "Arroba", "assinatura": {"tipo": "arroba", "texto": "@exemplo",
+                                                                          "posicao": "inf_dir"}}))
+    _png(os.path.join(pasta, "elementos", "a.png"))
+    prj = projeto.novo(str(tmp_path), "Dica")
+    marca.aplicar(prj, "Arroba")
+    assert os.listdir(os.path.join(prj, "marca")) == ["elementos"]
+    assert projeto.ler(prj)["marca"]["assinatura"]["texto"] == "@exemplo"
+
+
+def test_cli_mostrar_lista_elementos(dados, tmp_path):
+    _marca_com_logo(tmp_path)
+    r = rodar(dados, "marca", "mostrar", "Logo Teste")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["elementos"] == ["estrela fina.png", "onda.png"]

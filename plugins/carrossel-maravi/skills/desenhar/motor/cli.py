@@ -124,7 +124,7 @@ def registrar_marca(sub):
     p.set_defaults(func=lambda a: print("\n".join(marca.listar())))
     p = mc.add_parser("mostrar")
     p.add_argument("nome")
-    p.set_defaults(func=lambda a: _mostrar(marca.ler(a.nome)))
+    p.set_defaults(func=lambda a: _mostrar(dict(marca.ler(a.nome), elementos=marca.elementos(a.nome))))
     p = mc.add_parser("aplicar", help="copia a marca para o projeto")
     p.add_argument("prj")
     p.add_argument("nome")
