@@ -12,8 +12,9 @@ import sys
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import fontes, marca, projeto, render  # noqa: E402
+from motor import buscar, fontes, foto, marca, projeto, render  # noqa: E402
 from motor.fontes import ErroFonte  # noqa: E402
+from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
 from motor.projeto import ErroProjeto  # noqa: E402
 from motor.render import ErroFonteFaltando, ErroRender  # noqa: E402
@@ -152,7 +153,30 @@ def registrar_render(sub):
     p.set_defaults(func=lambda a: print("\n".join(render.png(a.prj))))
 
 
-REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render]
+def _fotos(a):
+    if a.trazer:
+        for origem in a.trazer:
+            buscar.trazer(origem, a.prj)
+    pasta = os.path.join(a.prj, "fotos")
+    nomes = sorted(n for n in os.listdir(pasta) if foto.eh_foto(n)) if os.path.isdir(pasta) else []
+    resultados = [(n, foto.analisar(a.prj, n, refazer=a.refazer)) for n in nomes]
+    if a.json:
+        _mostrar([dict({"arquivo": "fotos/" + n}, **r) for n, r in resultados])
+    else:
+        for n, r in resultados:
+            print(foto.descrever(n, r))
+
+
+def registrar_fotos(sub):
+    p = sub.add_parser("fotos", help="traz e analisa as fotos do projeto (pessoa, rosto, área calma, luz)")
+    p.add_argument("prj")
+    p.add_argument("--trazer", nargs="+", metavar="origem", help="arquivo, pasta ou link do Google Drive")
+    p.add_argument("--refazer", action="store_true", help="ignora a análise guardada")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_fotos)
+
+
+REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos]
 
 
 def main(argv=None):
@@ -166,7 +190,7 @@ def main(argv=None):
     except ErroFonteFaltando as e:
         print(str(e), file=sys.stderr)
         return 3
-    except (ErroProjeto, ErroMarca, ErroFonte, ErroRender) as e:
+    except (ErroProjeto, ErroMarca, ErroFonte, ErroRender, ErroFoto) as e:
         print(str(e), file=sys.stderr)
         return 2
     return 0
