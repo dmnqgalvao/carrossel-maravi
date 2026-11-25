@@ -251,7 +251,13 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None):
                         if doc is not None:
                             doc.close()
                         doc, doc_de = _abrir_pdf(arquivo), arquivo
-                    img, medida = _pagina_pdf(doc, num_pdf)
+                    try:
+                        img, medida = _pagina_pdf(doc, num_pdf)
+                    except Exception as e:  # página danificada: o PyMuPDF não diz de outro jeito
+                        raise ErroReferencia("não consegui ler a página %d de %s (%s). Exporte o PDF de novo "
+                                             "ou passe só as outras páginas com --paginas."
+                                             % (num_pdf, os.path.basename(arquivo),
+                                                (str(e).splitlines() or [type(e).__name__])[0]))
                 numero = num_pdf if paginas is not None else i + 1
                 img.save(os.path.join(tmp, "paginas", "p%03d.jpg" % numero), "JPEG", quality=QUALIDADE)
                 fundos.update(marca.cores_dominantes(img, 3)[:2])
@@ -268,6 +274,9 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None):
         if os.path.isdir(destino):
             shutil.rmtree(destino)
         os.replace(tmp, destino)
+    except OSError as e:  # disco cheio, sem permissão
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise ErroReferencia("não consegui gravar a referência em %s (%s)" % (raiz, e.strerror or e))
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise

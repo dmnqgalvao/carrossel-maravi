@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+import traceback
 
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -123,9 +124,10 @@ def _marca_criar(a):
 
 
 def _fonte_conferir(a):
-    faltam = fontes.faltando(marca.completar(projeto.ler(a.prj)["marca"]))
+    faltam = fontes.faltando(marca.conferir_do_projeto(projeto.ler(a.prj)["marca"]))
     if faltam:
-        raise ErroFonte("faltam fontes: %s. Use: fonte adicionar <arquivo> com o arquivo de cada uma." % ", ".join(faltam))
+        raise ErroFonteFaltando("faltam fontes: %s. Use: fonte adicionar <arquivo> com o arquivo de cada uma."
+                                % ", ".join(faltam))
     print("todas as fontes da marca estão disponíveis")
 
 
@@ -187,6 +189,9 @@ def _correcao(a):
 
 
 def _fotos(a):
+    if not os.path.isfile(os.path.join(a.prj, projeto.ARQUIVO)):
+        raise ErroProjeto("%s não é a pasta de um projeto (falta o %s). Crie com cm novo ou confira o caminho."
+                          % (a.prj, projeto.ARQUIVO))
     if a.trazer:
         for origem in a.trazer:
             buscar.trazer(origem, a.prj)
@@ -324,6 +329,12 @@ def main(argv=None):
     except (ErroProjeto, ErroMarca, ErroFonte, ErroRender, ErroFoto, ErroReferencia) as e:
         print(str(e), file=sys.stderr)
         return 2
+    except Exception as e:  # defeito do plugin: uma linha simples; o traceback só pra quem pedir
+        if os.environ.get("CARROSSEL_MARAVI_DEBUG") == "1":
+            traceback.print_exc()
+        primeira = (str(e).splitlines() or [""])[0]
+        print("deu um erro inesperado no plugin: %s: %s" % (type(e).__name__, primeira), file=sys.stderr)
+        return 70
     return getattr(args, "saida", 0)
 
 

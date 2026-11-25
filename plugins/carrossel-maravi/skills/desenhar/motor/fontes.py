@@ -238,7 +238,8 @@ def adicionar(arquivo):
 
 # ---------------------------------------------------------------- uso pela marca
 
-def _familias(m):
+def familias(m):
+    """As famílias da marca (grita, conversa, extra), sem repetir."""
     vistas = []
     for voz in ("grita", "conversa", "extra"):
         f = m["fontes"].get(voz)
@@ -249,13 +250,18 @@ def _familias(m):
 
 def faltando(m):
     """Famílias da marca que não têm arquivo em lugar nenhum."""
-    return [f for f in _familias(_marca.completar(m)) if not achar(f)]
+    return [f for f in familias(_marca.completar(m)) if not achar(f)]
+
+
+def so_do_sistema(m):
+    """Famílias da marca que só existem instaladas no sistema (o navegador as acha pelo nome)."""
+    return [f for f in familias(_marca.completar(m)) if any(a["sistema"] for a in achar(f))]
 
 
 def css(m):
     """Blocos @font-face de todas as famílias da marca que têm arquivo (URL file:// codificada)."""
     blocos = []
-    for familia in _familias(_marca.completar(m)):
+    for familia in familias(_marca.completar(m)):
         for a in achar(familia):
             if a["sistema"]:
                 continue  # instalada: o navegador resolve pelo nome

@@ -146,6 +146,16 @@ def validar(m):
     return erros
 
 
+def conferir_do_projeto(m):
+    """A marca que veio no projeto.json, completa; ErroMarca com os campos errados se não for válida."""
+    erros = validar(m)
+    if erros:
+        raise ErroMarca("a marca do projeto (campo marca do projeto.json) está inválida:\n"
+                        + "\n".join("marca." + e for e in erros)
+                        + "\nAplique de novo uma marca salva (cm marca aplicar) ou corrija esses campos.")
+    return completar(m)
+
+
 def cor(m, valor):
     """Nome da paleta ou #rrggbb -> #rrggbb."""
     if isinstance(valor, str) and _HEX.match(valor):

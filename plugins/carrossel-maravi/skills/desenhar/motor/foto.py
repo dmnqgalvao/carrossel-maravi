@@ -168,7 +168,13 @@ def _mascara(img):
     mw, mh = _tamanho_modelo(*img.size)
     pequena = img.convert("RGB").resize((mw, mh), Image.LANCZOS)
     x = np.asarray(pequena, np.float32) / 127.5 - 1.0
-    saida = _modelo().run(None, {"input": x.transpose(2, 0, 1)[None]})[0][0, 0]
+    modelo = _modelo()
+    try:
+        saida = modelo.run(None, {"input": x.transpose(2, 0, 1)[None]})[0][0, 0]
+    except Exception as e:  # erro do onnxruntime (memória, provedor de GPU)
+        nome = os.path.basename(getattr(img, "filename", "") or "") or "a foto"
+        raise ErroFoto("o modelo que acha a pessoa na foto falhou em %s (%s). Tente de novo; se repetir, "
+                       "exporte a foto em JPG menor." % (nome, (str(e).splitlines() or [type(e).__name__])[0]))
     return np.clip(saida, 0.0, 1.0)
 
 
@@ -331,13 +337,20 @@ def _abrir_da_pasta(caminho, nome):
     return _abrir(caminho)
 
 
-def _gravar_json(caminho, dados):
-    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+def _gravar(caminho, gravar):
+    """Grava por troca na pasta da análise; disco cheio ou sem permissão vira ErroFoto."""
+    try:
+        os.makedirs(os.path.dirname(caminho), exist_ok=True)
+        gravar_por_troca(caminho, gravar)
+    except OSError as e:
+        raise ErroFoto("não consegui gravar %s (%s)" % (caminho, e.strerror or e))
 
+
+def _gravar_json(caminho, dados):
     def escrever(tmp):
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(dados, f, ensure_ascii=False, indent=2)
-    gravar_por_troca(caminho, escrever)
+    _gravar(caminho, escrever)
 
 
 def _ler_json(caminho):
@@ -488,8 +501,7 @@ def recorte(pasta_prj, arquivo):
     alfa = Image.fromarray((suave * 255).astype(np.uint8)).resize(img.size, Image.BICUBIC)
     saida = img.convert("RGBA")
     saida.putalpha(alfa)
-    os.makedirs(pasta_analise, exist_ok=True)
-    gravar_por_troca(destino, lambda t: saida.save(t, format="PNG"))
+    _gravar(destino, lambda t: saida.save(t, format="PNG"))
     return rel
 
 
@@ -568,8 +580,7 @@ def conferencia(pasta_prj):
             d.text((x + 8, topo + altura - CONFERENCIA_FAIXA + 10), rotulo, fill=(0, 0, 0), font=fonte)
         topo += altura
     destino = os.path.join(_pasta_do_projeto(pasta_prj, os.path.join("fotos", ".analise")), "conferencia.jpg")
-    os.makedirs(os.path.dirname(destino), exist_ok=True)
-    gravar_por_troca(destino, lambda t: folha.save(t, "JPEG", quality=90))
+    _gravar(destino, lambda t: folha.save(t, "JPEG", quality=90))
     return CONFERENCIA
 
 

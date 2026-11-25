@@ -22,6 +22,18 @@ _PNG_NUMERADO = re.compile(r"^\d{2,}\.png$")
 _EMBUTIDO = ("data:", "blob:")
 
 
+_FONTES_QUE_NAO_CARREGARAM = """(familias) => {
+  const c = document.createElement('canvas').getContext('2d');
+  const t = 'mmmmmmmmmmlli1WQ@#&ÀçÕ';
+  return familias.filter((f) => ['monospace', 'serif'].every((generica) => {
+    c.font = '72px ' + generica;
+    const antes = c.measureText(t).width;
+    c.font = '72px "' + f.replace(/"/g, '') + '", ' + generica;
+    return c.measureText(t).width === antes;
+  }));
+}"""
+
+
 class ErroRender(Exception):
     """O navegador invisível não abriu ou não conseguiu desenhar."""
 
@@ -103,14 +115,15 @@ class Sessao:
 
     def __enter__(self):
         dados = projeto.ler(self.pasta)
+        m = marca.conferir_do_projeto(dados["marca"])
         _garantir_recortes(self.pasta, dados)
-        m = marca.completar(dados["marca"])
         faltam = fontes.faltando(m)
         if faltam:
             raise ErroFonteFaltando("falta o arquivo da fonte: %s" % ", ".join(faltam))
         dados["marca"] = m
         self.projeto = dados
         self._css = fontes.css(m)
+        self._do_sistema = fontes.so_do_sistema(m)
         self.pastas_liberadas += fontes.pastas()
         self._base = Path(self.pasta).as_uri() + "/"
         try:
@@ -155,7 +168,22 @@ class Sessao:
             except Exception as e:
                 raise ErroRender("não consegui desenhar os cards: %s" % _mensagem_do_js(e))
             self._modo[escala] = sem_texto
+            self._conferir_fontes_do_sistema(pagina)
         return pagina
+
+    def _conferir_fontes_do_sistema(self, pagina):
+        """Fonte do sistema não tem @font-face: se o navegador não a achar pelo nome, cairia calado
+        numa fonte genérica. Mede um texto com ela e com as genéricas; igual às duas = não carregou."""
+        if not self._do_sistema:
+            return
+        try:
+            faltam = pagina.evaluate(_FONTES_QUE_NAO_CARREGARAM, self._do_sistema)
+        except Exception as e:
+            raise ErroRender("não consegui conferir as fontes: %s" % _mensagem_do_js(e))
+        if faltam:
+            raise ErroFonteFaltando(
+                "falta o arquivo da fonte: %s (está instalada no computador, mas o navegador que desenha "
+                "não consegue usar). Use: fonte adicionar <arquivo .ttf ou .otf>." % ", ".join(faltam))
 
     def _liberado(self, url):
         """data: e blob: sim; file: só de dentro das pastas liberadas; o resto (rede) não."""
@@ -188,11 +216,22 @@ class Sessao:
     def _card(self, pagina, card_id):
         return pagina.locator('section.card[data-id="%s"]' % card_id.replace('"', '\\"'))
 
+    def _foto_do_card(self, pagina, card_id):
+        """Os bytes do PNG de um card já desenhado."""
+        try:
+            return self._card(pagina, card_id).screenshot(animations="disabled")
+        except Exception as e:
+            raise ErroRender("não consegui tirar a imagem do card %s: %s" % (card_id, _mensagem_do_js(e)))
+
     # ------------------------------------------------------------ o que sai
 
     def medir(self):
         """[{card, peca, x, y, l, a, linhas, estoura, largura, altura}] dos textos e tarjas."""
-        return self._pagina().evaluate("() => CM.medidas()")
+        pagina = self._pagina()
+        try:
+            return pagina.evaluate("() => CM.medidas()")
+        except Exception as e:
+            raise ErroRender("não consegui medir os cards: %s" % _mensagem_do_js(e))
 
     def png(self, destino, escala=1, cards=None):
         """Um PNG por card em `destino` (01.png, 02.png… pela ordem no projeto).
@@ -215,8 +254,11 @@ class Sessao:
             if cards is not None and card_id not in cards:
                 continue
             caminho = os.path.join(destino, "%02d.png" % i)
-            dados = self._card(pagina, card_id).screenshot(animations="disabled")
-            gravar_por_troca(caminho, lambda t, d=dados: Path(t).write_bytes(d))
+            dados = self._foto_do_card(pagina, card_id)
+            try:
+                gravar_por_troca(caminho, lambda t, d=dados: Path(t).write_bytes(d))
+            except OSError as e:
+                raise ErroRender("não consegui gravar %s (%s)" % (caminho, e.strerror or e))
             saidas.append(caminho)
         return saidas
 
@@ -225,7 +267,7 @@ class Sessao:
         from PIL import Image
         if card_id not in [c["id"] for c in self.projeto["cards"]]:
             raise ErroRender("não existe o card %s" % card_id)
-        dados = self._card(self._pagina(1, sem_texto=True), card_id).screenshot(animations="disabled")
+        dados = self._foto_do_card(self._pagina(1, sem_texto=True), card_id)
         im = Image.open(io.BytesIO(dados))
         im.load()
         return im.convert("RGB")

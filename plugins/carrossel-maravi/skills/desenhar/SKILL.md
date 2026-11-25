@@ -288,20 +288,23 @@ números são a ordem de postar. Exportar de novo troca os arquivos antigos.
 
 ## Se algo der errado
 
-Código de saída 2 é erro de uso ou de arquivo, e a frase que sai explica; 3 é fonte faltando; 1,
-só no `conferir`, quer dizer que há erro de design.
+| código | quer dizer |
+|---|---|
+| 0 | deu certo |
+| 1 | o `cm conferir` achou erro de design |
+| 2 | erro do projeto, da marca, da foto, da referência ou do desenho: a frase diz o que corrigir |
+| 3 | falta o arquivo de uma fonte (no `cm fonte conferir` e ao desenhar) |
+| 70 | defeito do plugin: não repita o comando; conte pra pessoa o que saiu e que é um erro do plugin |
 
-- **"falta o arquivo da fonte: X"** (código 3): a marca pede uma fonte que não está no computador.
-  Peça o arquivo (`cm fonte adicionar`, passo 3); não troque por outra sem ela dizer que pode.
+- **"falta o arquivo da fonte: X"**: a marca pede uma fonte que o computador não tem (ou que o
+  navegador não consegue usar). Peça o arquivo (passo 3); não troque por outra sem ela dizer que pode.
 - **"não consegui abrir foto.heic: exporte a foto em JPG"**: foto de iPhone em HEIC. No Mac o
   motor converte sozinho; nos outros sistemas, peça a foto em JPG.
-- **"não consegui abrir o navegador invisível"**: rode o instalador de novo (passo 1). Ele
-  confere se o navegador está no lugar e baixa outra vez se sumiu. Depois repita o comando.
+- **"não consegui abrir o navegador invisível"**: rode o instalador de novo (passo 1) e repita o comando.
 - **"a foto X não tem pessoa pra recortar: tire a peça recorte do card N"**: a análise (ou a
   sua correção) diz que não há pessoa ali. Tire a peça `recorte` e use outra variação da capa.
 - **"não consegui baixar o modelo que acha a pessoa na foto"** (sem internet na primeira
   análise): peça pra ela conectar e rode `cm fotos` de novo. Sem a análise o `conferir` avisa (A0)
   que não olhou texto em cima de rosto: confira isso você, na folha, antes de mostrar.
-- **"projeto inválido"**, **"--json inválido"** ou **"não consegui abrir a imagem X"**: a frase
-  traz o campo errado (`cards[2].pecas[0].tam`) ou o arquivo que não está em `fotos/`. Corrija
-  no `cards.json` ou no comando; `cm fotos "$PRJ"` lista os nomes das fotos.
+- **"projeto inválido"**, **"--json inválido"** ou **"não consegui abrir a imagem X"**: a frase traz o
+  campo errado ou o arquivo que não está no projeto; `cm fotos "$PRJ"` lista os nomes das fotos.

@@ -168,7 +168,7 @@ def test_cli_fonte_conferir_acusa_faltando(dados, tmp_path):
     d["marca"] = m
     projeto.gravar(prj, d)
     r = rodar(dados, "fonte", "conferir", prj)
-    assert r.returncode == 2 and "Fonte Que Nao Existe" in r.stderr
+    assert r.returncode == 3 and "Fonte Que Nao Existe" in r.stderr
 
 
 def test_texto_e_palavras_por_card():

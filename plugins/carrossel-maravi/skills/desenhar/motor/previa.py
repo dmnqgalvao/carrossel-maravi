@@ -100,6 +100,8 @@ def gerar(pasta_prj):
             if nome not in guardar and _JPG_DA_PREVIA.match(nome) and os.path.isfile(antigo) \
                     and not os.path.islink(antigo):
                 os.remove(antigo)
+    except OSError as e:  # disco cheio, sem permissão
+        raise ErroRender("não consegui gravar a prévia em %s (%s)" % (destino, e.strerror or e))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return {"folha": "previa/folha.jpg", "cards": ["previa/" + os.path.basename(c) for c in jpgs]}

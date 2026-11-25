@@ -19,9 +19,10 @@ def _jpg(caminho, tam=(400, 200), cor=(120, 80, 40)):
 
 @pytest.fixture
 def prj(tmp_path):
-    p = tmp_path / "prj"
-    p.mkdir()
-    return str(p)
+    from motor import projeto
+    p = str(tmp_path / "prj")
+    projeto.gravar(p, {"versao": 1, "nome": "teste", "cards": []})   # `cm fotos` só roda em projeto
+    return p
 
 
 class ModeloFalso:
