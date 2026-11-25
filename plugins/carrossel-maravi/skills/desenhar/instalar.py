@@ -62,7 +62,9 @@ def falhar(erro, codigo):
 
 def criar_venv(pasta):
     print("criando o ambiente Python em " + pasta, file=sys.stderr)
-    venv.create(pasta, with_pip=True)
+    # como o `python3 -m venv`: link pro Python, não cópia. A cópia quebra quando o python3 é um atalho
+    # pra outra pasta (uv, Homebrew): o Python copiado não acha a biblioteca padrão dele.
+    venv.create(pasta, with_pip=True, symlinks=(os.name != "nt"))
 
 
 def venv_inteiro(py):

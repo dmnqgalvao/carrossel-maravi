@@ -175,3 +175,14 @@ def test_instalador_nao_baixa_o_modelo():
     with open(INSTALADOR, encoding="utf-8") as f:
         texto = f.read()
     assert "huggingface" not in texto and "modnet" not in texto.lower()
+
+
+def test_venv_usa_link_pro_python_fora_do_windows(dados, monkeypatch):
+    """Python por atalho (uv, Homebrew): o venv copiado não achava a biblioteca padrão e o ensurepip caía."""
+    spec = importlib.util.spec_from_file_location("instalar_teste4", INSTALADOR)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    pedidos = []
+    monkeypatch.setattr(mod.venv, "create", lambda pasta, **k: pedidos.append(k))
+    mod.criar_venv(os.path.join(dados, "venv"))
+    assert pedidos == [{"with_pip": True, "symlinks": os.name != "nt"}]
