@@ -22,6 +22,11 @@ TOL = 0.5
 LADO_ESQ = 440           # centro do bloco de texto abaixo disso: texto à esquerda
 LADO_DIR = 640           # acima disso: texto à direita
 MIN_MESMO_LADO = 3
+LIMITE_MOVIMENTO = 25.0     # desvio-padrão da luminância (0 a 255) da foto sob o texto, acima disso é movimentado
+MIN_CRUZAMENTO = 0.05       # fração da menor caixa: acima disso dois blocos "se cruzam"
+FOLGA_BLOCOS = 12           # px na vertical entre dois blocos com sobreposição horizontal
+FOLGA_ASSINATURA = 28       # px entre um texto e a assinatura
+DENTRO_DA_TARJA = 0.8       # fração do texto que cai dentro da tarja pra valer como "dentro dela"
 MIN_ALTURA_OCUPADA = 0.38   # fração da altura do card que o conteúdo de um card só de tipografia ocupa
 
 
@@ -408,7 +413,93 @@ def _a9(ctx):
                           "pode deixar assim." % (_nome_card(i, card), int(100.0 * altura / CARD_A)))   # truncado: 37,9% sai 37%, nunca o limite
 
 
-REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9]
+def _caixa(m):
+    return (m["x"], m["y"], m["l"], m["a"])
+
+
+def _desvio_luminancia(imagem, caixa):
+    import numpy as np
+    x0, y0 = max(0, int(caixa[0])), max(0, int(caixa[1]))
+    x1 = min(imagem.width, int(caixa[0] + caixa[2] + 0.999))
+    y1 = min(imagem.height, int(caixa[1] + caixa[3] + 0.999))
+    if x1 <= x0 or y1 <= y0:
+        return None
+    return float(np.asarray(imagem.convert("L").crop((x0, y0, x1, y1)), dtype=float).std())
+
+
+def _dentro(menor, maior):
+    """A maior parte da caixa `menor` cai dentro da caixa `maior`."""
+    area = menor[2] * menor[3]
+    return area > 0 and geometria.intersecao(menor, maior) >= DENTRO_DA_TARJA * area
+
+
+def _a10(ctx):
+    for i, card in enumerate(ctx.cards):
+        imagem = ctx.fundos.get(card["id"])
+        if imagem is None:
+            continue
+        fotos = ([_fundo(card)] if _fundo(card).get("tipo") == "foto" else []) + \
+            [p for p in card.get("pecas", []) if p["tipo"] == "foto"]
+        if not fotos:
+            continue
+        tarjas = [_caixa(m) for p, m in ctx.textos(card) if p["tipo"] == "tarja" and m]
+        for p, m in ctx.textos(card):
+            if not m or p["tipo"] != "texto" or p.get("papel") not in ("titulo", "corpo"):
+                continue
+            caixa = _caixa(m)
+            if any(_dentro(caixa, t) for t in tarjas):
+                continue
+            if not any(geometria.intersecao(caixa, geometria.caixa_da_peca(f)[:4]) > 0 for f in fotos):
+                continue
+            desvio = _desvio_luminancia(imagem, caixa)
+            if desvio is not None and desvio > LIMITE_MOVIMENTO:
+                yield _achado("aviso", "A10", card, p,
+                              "%s do %s (%s) está sobre uma parte movimentada da foto: ponha um painel liso atrás "
+                              "(card partido) ou leve o bloco pra área calma."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), p["papel"]))
+
+
+def _distancia(a, b):
+    """Distância (px) entre duas caixas; 0 se se tocam ou cruzam."""
+    dx = max(a[0] - (b[0] + b[2]), b[0] - (a[0] + a[2]), 0)
+    dy = max(a[1] - (b[1] + b[3]), b[1] - (a[1] + a[3]), 0)
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def _nome_bloco(peca):
+    if _papel(peca) == "assinatura":
+        return "a assinatura %s" % _trecho_curto(peca)
+    return _nome_peca(peca)
+
+
+def _a11(ctx):
+    for i, card in enumerate(ctx.cards):
+        itens = [(p, _caixa(m)) for p, m in ctx.textos(card) if m]
+        for k, (p, a) in enumerate(itens):
+            for q, b in itens[k + 1:]:
+                if (p["tipo"] == "tarja" and _dentro(b, a)) or (q["tipo"] == "tarja" and _dentro(a, b)):
+                    continue  # o texto que está dentro da tarja
+                menor = min(a[2] * a[3], b[2] * b[3])
+                cruza = geometria.intersecao(a, b) > MIN_CRUZAMENTO * menor
+                sobrepoe_h = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 0
+                folga_v = max(a[1] - (b[1] + b[3]), b[1] - (a[1] + a[3]))
+                colados = sobrepoe_h and folga_v < FOLGA_BLOCOS
+                ass = (_papel(p) == "assinatura") != (_papel(q) == "assinatura")
+                perto_da_assinatura = ass and _distancia(a, b) < FOLGA_ASSINATURA
+                if not (cruza or colados or perto_da_assinatura):
+                    continue
+                dois = "%s e %s" % (_nome_bloco(p), _nome_bloco(q))
+                if cruza:
+                    msg = "%s do %s se cruzam: afaste um do outro." % (_maiuscula(dois), _nome_card(i, card))
+                else:
+                    dist = int(_distancia(a, b) if ass else max(0, folga_v))
+                    minimo = FOLGA_ASSINATURA if ass else FOLGA_BLOCOS
+                    msg = "%s do %s estão a %d px um do outro (o mínimo é %d): dê mais respiro entre os blocos." \
+                        % (_maiuscula(dois), _nome_card(i, card), dist, minimo)
+                yield _achado("aviso", "A11", card, p, msg)
+
+
+REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11]
 
 
 def regras(projeto, medidas, analises, fundos):

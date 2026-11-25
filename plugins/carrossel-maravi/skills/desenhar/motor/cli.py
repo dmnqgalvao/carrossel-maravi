@@ -136,14 +136,14 @@ def _mostrar(obj):
 
 
 def registrar_marca(sub):
-    mc = sub.add_parser("marca", help="identidade de marca").add_subparsers(dest="acao", required=True, metavar="ação")
+    mc = sub.add_parser("marca", help="identidade de marca (criar, listar, mostrar, aplicar, sugerir)").add_subparsers(dest="acao", required=True, metavar="ação")
     p = mc.add_parser("criar", help="guarda uma marca (o que faltar fica com o padrão)")
     p.add_argument("nome")
     p.add_argument("--json", dest="dados", help="marca parcial em JSON")
     p.set_defaults(func=_marca_criar)
-    p = mc.add_parser("listar")
+    p = mc.add_parser("listar", help="lista as marcas guardadas")
     p.set_defaults(func=lambda a: print("\n".join(marca.listar()) or "nenhuma marca salva"))
-    p = mc.add_parser("mostrar")
+    p = mc.add_parser("mostrar", help="mostra uma marca guardada")
     p.add_argument("nome")
     p.set_defaults(func=lambda a: _mostrar(dict(marca.ler(a.nome), elementos=marca.elementos(a.nome))))
     p = mc.add_parser("aplicar", help="copia a marca para o projeto")

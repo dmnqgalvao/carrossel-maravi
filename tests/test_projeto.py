@@ -214,6 +214,12 @@ def test_resumo(prj):
     assert len(linha.splitlines()) == 1
 
 
+def test_resumo_nao_conta_assinatura(prj):
+    ass = texto(papel="assinatura", trechos=[{"t": "@a b c d", "voz": "conversa"}])
+    projeto.compor(prj, [card(tipo="dica", pecas=[texto(trechos=[{"t": "um dois", "voz": "grita"}]), ass])])
+    assert "2 palavras" in projeto.resumo(prj)
+
+
 def rodar(*args, cwd=None):
     return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, cwd=cwd)
 

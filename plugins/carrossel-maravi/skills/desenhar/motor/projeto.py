@@ -595,6 +595,8 @@ def definir_conceito(pasta, texto):
 
 def _palavras(p):
     t = p.get("texto", p) if p["tipo"] == "tarja" else p
+    if t.get("papel") == "assinatura":
+        return 0
     return sum(len(tr["t"].split()) for tr in t["trechos"])
 
 

@@ -385,6 +385,145 @@ def test_a9_forma_conta_na_altura():
     assert _a9([card([fora, txt()], tipo="dica")], [med("p1", y=1000, a=200)])
 
 
+# ---------------------------------------------------------------- A10
+
+def ruido(forca=100, semente=0):
+    import numpy as np
+    r = np.random.RandomState(semente)
+    base = r.randint(128 - forca, 128 + forca + 1, size=(1350, 1080, 1)).astype("uint8")
+    return Image.fromarray(np.repeat(base, 3, axis=2))
+
+
+def degrade(a=40, b=90):
+    import numpy as np
+    linha = np.linspace(a, b, 1080).astype("uint8")
+    img = np.tile(linha[None, :, None], (1350, 1, 3))
+    return Image.fromarray(img)
+
+
+def _a10(cards, medidas, fundos):
+    return [a for a in regras_de(cards, medidas, fundos=fundos) if a["regra"] == "A10"]
+
+
+def test_a10_texto_sobre_ruido():
+    c = card([txt(papel="titulo")], fundo=FOTO)
+    (a,) = _a10([c], [med("p1")], {"c1": ruido()})
+    assert a["nivel"] == "aviso" and a["card"] == "c1" and a["peca"] == "p1"
+    assert "card 1 (meio)" in a["msg"] and "olá mundo" in a["msg"] and "movimentada" in a["msg"]
+    assert "painel liso" in a["msg"]
+
+
+def test_a10_texto_com_sombra_e_medido_igual():
+    c = card([txt(apoio="sombra")], fundo=FOTO)
+    assert _a10([c], [med("p1")], {"c1": ruido()})
+
+
+def test_a10_texto_sobre_chapado_nao_dispara():
+    c = card([txt()], fundo=FOTO)
+    assert not _a10([c], [med("p1")], {"c1": liso("#c8c8c8")})
+
+
+def test_a10_degrade_suave_nao_dispara():
+    c = card([txt()], fundo=FOTO)
+    assert not _a10([c], [med("p1")], {"c1": degrade()})
+
+
+def test_a10_so_olha_a_caixa_do_texto():
+    img = liso("#c8c8c8")
+    img.paste(ruido(), (0, 700))   # ruído longe do texto
+    c = card([txt()], fundo=FOTO)
+    assert not _a10([c], [med("p1")], {"c1": img})
+
+
+def test_a10_card_sem_foto_nao_conta():
+    c = card([txt()])
+    assert not _a10([c], [med("p1")], {"c1": ruido()})
+    # foto que não cruza a caixa do texto também não conta
+    foto = {"id": "f", "tipo": "foto", "arquivo": "fotos/x.jpg", "x": 600, "y": 600, "l": 300, "a": 300}
+    assert not _a10([card([foto, txt()])], [med("p1")], {"c1": ruido()})
+
+
+def test_a10_foto_como_peca_cruzando_o_texto():
+    foto = {"id": "f", "tipo": "foto", "arquivo": "fotos/x.jpg", "x": 0, "y": 0, "l": 600, "a": 600}
+    assert _a10([card([foto, txt()])], [med("p1")], {"c1": ruido()})
+
+
+def test_a10_texto_em_tarja_nao_conta():
+    tarja = {"id": "t", "tipo": "tarja", "x": 108, "y": 108, "cor": "acento",
+             "texto": {"trechos": [{"t": "oi", "voz": "conversa"}], "tam": 40, "papel": "titulo"}}
+    c = card([tarja], fundo=FOTO)
+    assert not _a10([c], [med("t")], {"c1": ruido()})
+    # texto solto que fica dentro de uma tarja também não conta
+    caixa = {"id": "t", "tipo": "tarja", "x": 80, "y": 80, "l": 460, "a": 160, "cor": "acento",
+             "texto": {"trechos": [{"t": "", "voz": "conversa"}], "tam": 40, "papel": "detalhe"}}
+    c = card([caixa, txt()], fundo=FOTO)
+    assert not _a10([c], [med("t", x=80, y=80, l=460, a=160), med("p1")], {"c1": ruido()})
+
+
+def test_a10_so_titulo_e_corpo():
+    c = card([txt(papel="detalhe")], fundo=FOTO)
+    assert not _a10([c], [med("p1")], {"c1": ruido()})
+    c = card([txt(papel="assinatura")], fundo=FOTO)
+    assert not _a10([c], [med("p1")], {"c1": ruido()})
+
+
+# ---------------------------------------------------------------- A11
+
+def _a11(cards, medidas):
+    return [a for a in regras_de(cards, medidas) if a["regra"] == "A11"]
+
+
+def test_a11_caixas_que_se_cruzam():
+    c = card([txt(), txt(id="p2", t="outro bloco")])
+    (a,) = _a11([c], [med("p1", y=100, a=200), med("p2", y=200, a=200)])
+    assert a["nivel"] == "aviso" and a["card"] == "c1"
+    assert "olá mundo" in a["msg"] and "outro bloco" in a["msg"] and "card 1 (meio)" in a["msg"]
+
+
+def test_a11_encostados_por_um_canto_contam_como_zero_px():
+    # a interseção é só 2% da menor caixa, mas os blocos se tocam na vertical
+    c = card([txt(), txt(id="p2")])
+    (a,) = _a11([c], [med("p1", y=100, a=200), med("p2", x=108 + 390, y=296, a=200, l=400)])
+    assert "0 px" in a["msg"]
+
+
+def test_a11_blocos_a_8px():
+    c = card([txt(), txt(id="p2")])
+    (a,) = _a11([c], [med("p1", y=100, a=200), med("p2", y=308, a=200)])
+    assert "8 px" in a["msg"]
+
+
+def test_a11_blocos_a_30px_nao_dispara():
+    c = card([txt(), txt(id="p2")])
+    assert not _a11([c], [med("p1", y=100, a=200), med("p2", y=330, a=200)])
+
+
+def test_a11_sem_sobreposicao_horizontal_nao_conta():
+    c = card([txt(), txt(id="p2")])
+    assert not _a11([c], [med("p1", y=100, a=200, l=300), med("p2", x=700, y=305, a=200, l=300)])
+
+
+def test_a11_texto_perto_da_assinatura():
+    ass = txt(id="s", papel="assinatura", t="@marca")
+    c = card([txt(), ass])
+    (a,) = _a11([c], [med("p1", y=1000, a=200), med("s", y=1220, a=40)])   # 20 px
+    assert "assinatura" in a["msg"] and "20 px" in a["msg"]
+    assert not _a11([c], [med("p1", y=1000, a=200), med("s", y=1250, a=40)])   # 50 px: folga boa
+
+
+def test_a11_tarja_e_seu_texto_nao_contam():
+    tarja = {"id": "t", "tipo": "tarja", "x": 80, "y": 80, "l": 460, "a": 160, "cor": "acento",
+             "texto": {"trechos": [{"t": "oi", "voz": "conversa"}], "tam": 40, "papel": "detalhe"}}
+    c = card([tarja, txt()])
+    assert not _a11([c], [med("t", x=80, y=80, l=460, a=160), med("p1", x=108, y=108, a=100)])
+
+
+def test_a11_recorte_nao_conta():
+    rec = {"id": "r", "tipo": "recorte", "arquivo": "fotos/x.jpg", "x": 0, "y": 0, "l": 1080, "a": 1350}
+    c = card([txt(), rec])
+    assert not _a11([c], [med("p1")])
+
+
 # ---------------------------------------------------------------- CLI
 
 def _fake(monkeypatch, achados):

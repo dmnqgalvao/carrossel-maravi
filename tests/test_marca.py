@@ -269,3 +269,10 @@ def test_salvar_ignora_elementos(dados):
     r = rodar(dados, "marca", "criar", "Outra", "--json", '{"elementos": ["x.png"], "margem": 90}')
     assert r.returncode == 0, r.stderr
     assert "elementos" not in marca.ler("Outra") and marca.ler("Outra")["margem"] == 90
+
+
+def test_ajuda_lista_listar_e_mostrar(tmp_path):
+    geral = rodar(str(tmp_path), "--help").stdout
+    assert "listar" in geral and "mostrar" in geral
+    da_marca = rodar(str(tmp_path), "marca", "--help").stdout
+    assert "listar" in da_marca and "mostrar" in da_marca
