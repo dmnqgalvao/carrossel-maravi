@@ -4,5 +4,8 @@ __pycache__/
 /carrossel-maravi/
 .superpowers/
 .termos-privados.txt
-* 2.*
-* 3.*
+# cópias que o iCloud cria ("arquivo 2.py"), só no código do plugin, nos testes e na raiz:
+# um "card 2.json" de outro lugar não some do git
+/* [2-9].*
+/plugins/**/* [2-9].*
+/tests/**/* [2-9].*

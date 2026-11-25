@@ -111,10 +111,10 @@ cm marca mostrar "<marca>"          # leia as `observacoes` e veja os `elementos
 Acompanham o plugin: Archivo Black, Arimo, Bricolage Grotesque, DM Sans, DM Serif Display,
 Figtree, Hanken Grotesk, Instrument Serif, Montserrat, Playfair Display, Plus Jakarta Sans, Rubik
 e Work Sans. As fontes instaladas no computador também valem. Se o `fonte conferir` acusar uma
-fonte, **pare e peça o arquivo** (`.ttf` ou `.otf`) antes de compor, e guarde com
+fonte, **pare e consiga o arquivo** (`.ttf` ou `.otf`) antes de compor: fonte aberta (do Google
+Fonts, por exemplo) ela baixa da página da fonte; fonte paga, ela manda. Guarde com
 `cm fonte adicionar <arquivo>` (ele responde o nome da família, e é esse nome que vai na marca).
-Só siga com uma parecida se a pessoa disser que pode; aí troque a fonte na marca e diga que é
-aproximação. Fonte errada é marca errada, e os tamanhos e as quebras mudam com ela.
+Só siga com uma parecida se ela disser que pode, e diga que é aproximação: fonte errada é marca errada.
 
 ## 4. Dividir a copy em cards
 

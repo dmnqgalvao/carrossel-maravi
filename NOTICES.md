@@ -1,0 +1,29 @@
+# Avisos de terceiros
+
+O código do carrossel maravi está sob a licença MIT (arquivo `LICENSE`). Junto com ele vêm, ou são
+baixadas no primeiro uso, peças de terceiros, cada uma com a sua licença:
+
+## Vem junto no repositório
+
+- **Fontes** em `plugins/carrossel-maravi/skills/desenhar/fontes/`: Archivo Black, Arimo, Bricolage
+  Grotesque, DM Sans, DM Serif Display, Figtree, Hanken Grotesk, Instrument Serif, Montserrat,
+  Playfair Display, Plus Jakarta Sans, Rubik e Work Sans, todas sob a SIL Open Font License 1.1. O
+  texto de cada licença está na mesma pasta (`OFL-<nome>.txt`).
+
+## Baixado no primeiro uso
+
+- **Modelo de recorte MODNet** (versão ONNX do repositório `Xenova/modnet` no Hugging Face), sob a
+  licença Apache 2.0. Vai pra `~/.carrossel-maravi/modelos/` na primeira análise de foto.
+- **Bibliotecas que o instalador põe no ambiente próprio** (`~/.carrossel-maravi/venv`):
+  - Playwright (Apache 2.0), que baixa o Chromium sem janela (licença BSD e as dos componentes dele);
+  - onnxruntime (MIT);
+  - NumPy (BSD-3-Clause);
+  - Pillow (MIT-CMU);
+  - **PyMuPDF (AGPL-3.0, ou licença comercial da Artifex)**: quem redistribuir o plugin junto com o
+    PyMuPDF, ou oferecer o plugin como serviço, precisa cumprir a AGPL ou ter a licença comercial;
+  - gdown (MIT) e o que ele usa (requests, Apache 2.0; Beautiful Soup, MIT; filelock, Unlicense;
+    tqdm, MPL 2.0 e MIT);
+  - certifi (MPL 2.0);
+  - pytest (MIT), só pra quem desenvolve.
+
+Nenhuma dessas peças é alterada pelo plugin.
