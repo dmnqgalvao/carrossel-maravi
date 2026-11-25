@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 
-import fitz
+import pymupdf
 import pytest
 from PIL import Image
 
@@ -23,7 +23,7 @@ def rodar(dados, *args):
 
 def fazer_pdf(caminho, paginas, largura=810, altura=1012.5):
     """paginas: lista de listas de (texto, x, y, tamanho, cor, fonte)."""
-    doc = fitz.open()
+    doc = pymupdf.open()
     for textos in paginas:
         pg = doc.new_page(width=largura, height=altura)
         for t in textos:
@@ -145,7 +145,7 @@ def test_folha_tem_20_por_folha(dados, tmp_path):
 
 
 def test_limite_de_paginas_e_intervalo(dados, tmp_path):
-    doc = fitz.open()
+    doc = pymupdf.open()
     for _ in range(601):
         doc.new_page(width=810, height=1012.5)
     doc.save(str(tmp_path / "grande.pdf"))
@@ -241,3 +241,13 @@ def test_cli_erro_vai_pra_stderr_com_saida_2(dados, tmp_path):
     assert r.returncode == 2 and "nada.pdf" in r.stderr and r.stdout == ""
     r = rodar(dados, "referencia", "guardar", "m", "x.pdf", "--paginas", "abc")
     assert r.returncode == 2 and "--paginas" in r.stderr
+
+
+def test_motor_usa_o_nome_novo_do_pymupdf():
+    """`import fitz` imprime um aviso de obsoleto na saída no PyMuPDF 1.28, e a saída do cm é lida."""
+    motor = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         "plugins", "carrossel-maravi", "skills", "desenhar", "motor")
+    for nome in os.listdir(motor):
+        if nome.endswith(".py"):
+            with open(os.path.join(motor, nome), encoding="utf-8") as f:
+                assert "import fitz" not in f.read(), nome

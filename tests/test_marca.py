@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 
-import fitz
+import pymupdf
 import pytest
 from PIL import Image
 
@@ -120,11 +120,11 @@ def test_sugerir_imagem(tmp_path):
 
 
 def test_sugerir_pdf_ordena_fontes_pelo_uso(tmp_path):
-    doc = fitz.open()
+    doc = pymupdf.open()
     pg = doc.new_page()
     pg.insert_text((72, 100), "oi", fontname="helv", fontsize=20)
     pg.insert_text((72, 200), "um texto bem mais comprido aqui", fontname="tibo", fontsize=20)
-    pg.draw_rect(fitz.Rect(0, 400, 595, 842), color=None, fill=(0, 0.5, 0.2))
+    pg.draw_rect(pymupdf.Rect(0, 400, 595, 842), color=None, fill=(0, 0.5, 0.2))
     doc.save(str(tmp_path / "b.pdf"))
     r = marca.sugerir(str(tmp_path / "b.pdf"))
     assert r["fontes"][0].startswith("Times") and r["fontes"][1].startswith("Helvetica")

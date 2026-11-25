@@ -347,9 +347,9 @@ def cores_dominantes(im, n=6):
 
 
 def _sugerir_pdf(caminho):
-    import fitz
+    import pymupdf
     try:
-        doc = fitz.open(caminho)
+        doc = pymupdf.open(caminho)
     except Exception as e:
         raise ErroMarca("não consegui abrir o PDF %s: %s" % (caminho, e))
     try:
@@ -364,7 +364,7 @@ def _sugerir_pdf(caminho):
         cores = []
         if doc.page_count:
             from PIL import Image
-            pix = doc[0].get_pixmap(matrix=fitz.Matrix(0.5, 0.5), alpha=False)
+            pix = doc[0].get_pixmap(matrix=pymupdf.Matrix(0.5, 0.5), alpha=False)
             cores = _cores_dominantes(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))
     finally:
         doc.close()

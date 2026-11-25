@@ -144,9 +144,9 @@ def test_cm_fotos_em_pasta_que_nao_e_projeto(tmp_path):
 
 
 def test_pagina_danificada_da_referencia_vira_erro_de_referencia(tmp_path, monkeypatch):
-    import fitz
+    import pymupdf
     pdf = str(tmp_path / "ref.pdf")
-    doc = fitz.open()
+    doc = pymupdf.open()
     doc.new_page(width=200, height=250)
     doc.save(pdf)
     doc.close()

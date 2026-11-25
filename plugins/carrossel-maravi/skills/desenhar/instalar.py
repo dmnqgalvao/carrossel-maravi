@@ -25,15 +25,15 @@ PACOTES = [
     "onnxruntime>=1.17,<2",
     "numpy<3",
     "pillow>=10,<12",
-    "pymupdf>=1.24,<2",
+    "pymupdf>=1.24.3,<2",
     "gdown>=5,<6",
     "certifi>=2024",
 ]
 PACOTES_DEV = ["pytest>=8,<9"]
-IMPORTS = "playwright, onnxruntime, numpy, PIL, fitz, gdown, certifi"
+IMPORTS = "playwright, onnxruntime, numpy, PIL, pymupdf, gdown, certifi"
 # combinações em que a suíte inteira rodou
 TESTADO = ("Python 3.9 (playwright 1.60, onnxruntime 1.19, numpy 2.0, pillow 11.3, pymupdf 1.26, gdown 5.2) "
-           "e Python 3.12")
+           "e Python 3.12 (playwright 1.65, onnxruntime 1.32, numpy 2.5, pillow 11.3, pymupdf 1.28, gdown 5.2)")
 
 # Rodado com o Python do venv: abre o navegador invisível e fecha. É a prova de que ele funciona.
 ABRIR_NAVEGADOR = r"""

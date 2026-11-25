@@ -57,9 +57,9 @@ def _expandir(origens):
 
 
 def _abrir_pdf(caminho):
-    import fitz
+    import pymupdf
     try:
-        doc = fitz.open(caminho)
+        doc = pymupdf.open(caminho)
     except Exception as e:
         raise ErroReferencia("não consegui abrir o PDF %s: %s" % (caminho, e))
     if doc.needs_pass:
@@ -130,11 +130,11 @@ def _textos(pagina, k):
 
 def _pagina_pdf(doc, numero):
     """(imagem PIL de 540 px de largura, medidas da página)."""
-    import fitz
+    import pymupdf
     pagina = doc[numero - 1]
     k = LARGURA_NORMAL / pagina.rect.width
     esc = LARGURA_PAGINA / pagina.rect.width
-    pix = pagina.get_pixmap(matrix=fitz.Matrix(esc, esc), alpha=False)
+    pix = pagina.get_pixmap(matrix=pymupdf.Matrix(esc, esc), alpha=False)
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
     medida = {"l": LARGURA_NORMAL, "a": round(pagina.rect.height * k), "imagens": len(pagina.get_images()),
               "textos": _textos(pagina, k)}
