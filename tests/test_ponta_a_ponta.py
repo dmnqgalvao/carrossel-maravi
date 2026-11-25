@@ -1,0 +1,356 @@
+"""Ponta a ponta: o roteiro do `SKILL.md` rodado pela linha de comando, do projeto novo aos PNGs.
+
+O exemplo (`tests/exemplo/`) é inventado: uma loja de plantas que não existe, com cinco cards.
+As fotos são desenhadas aqui mesmo, e a análise delas entra pronta (o que o `cm fotos` guardaria),
+pra o teste não baixar nem rodar o modelo de 25 MB que acha a pessoa na foto.
+
+Os outros testes conferem o que o `SKILL.md` e o README prometem: todo comando do `cli.py` é
+citado, e nada do que eles citam deixa de existir."""
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+
+import pytest
+from PIL import Image, ImageDraw
+
+from motor import cli, projeto
+from test_base import _achados, _arrobas, _termos_privados
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLUGIN = os.path.join(RAIZ, "plugins", "carrossel-maravi")
+SKILL = os.path.join(PLUGIN, "skills", "desenhar")
+CLI = os.path.join(SKILL, "motor", "cli.py")
+SKILL_MD = os.path.join(SKILL, "SKILL.md")
+README = os.path.join(PLUGIN, "README.md")
+EXEMPLO = os.path.join(RAIZ, "tests", "exemplo")
+CARDS = os.path.join(EXEMPLO, "cards.json")
+COPY = os.path.join(EXEMPLO, "copy.md")
+
+MARCA = {"enfeite": "medio"}  # o resto é o padrão; a tarja do exemplo pede pelo menos `medio`
+ACENTO = (251, 118, 178)  # o acento da marca padrão, #fb76b2
+
+# As duas fotos com gente, em px de uma foto de 1080 x 1350: a cabeça desenhada (centro x, y e raio),
+# a parede lisa (x0, y0, x1, y1) e a luz dela (0 a 1).
+CENAS = {
+    "canto.jpg": {"cabeca": (800, 405, 92), "parede": (0, 0, 540, 1170), "lum": 0.24},
+    "janela.jpg": {"cabeca": (324, 810, 92), "parede": (540, 0, 1080, 1350), "lum": 0.82},
+}
+
+
+# ---------------------------------------------------------------- fotos sintéticas
+
+def _parede(cima, baixo):
+    im = Image.new("RGB", (1080, 1350))
+    d = ImageDraw.Draw(im)
+    for y in range(1350):
+        f = y / 1349.0
+        d.line([(0, y), (1080, y)], fill=tuple(round(a + (b - a) * f) for a, b in zip(cima, baixo)))
+    return im, d
+
+
+def _pessoa(d, cabeca, camisa):
+    cx, cy, r = cabeca
+    d.rounded_rectangle([cx - 190, cy + r + 20, cx + 190, 1400], radius=90, fill=camisa)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(206, 160, 130))
+    d.pieslice([cx - r - 6, cy - r - 10, cx + r + 6, cy + r], 180, 360, fill=(52, 38, 32))
+
+
+def _planta(d, cx, base, folhas, escala=1.0):
+    e = escala
+    d.polygon([(cx - 70 * e, base - 120 * e), (cx + 70 * e, base - 120 * e), (cx + 50 * e, base), (cx - 50 * e, base)],
+              fill=(176, 96, 62))
+    for i, cor in enumerate(folhas):
+        dx = (i - (len(folhas) - 1) / 2.0) * 62 * e
+        topo = base - (300 - 28 * abs(i - (len(folhas) - 1) / 2.0)) * e
+        d.ellipse([cx + dx - 44 * e, topo, cx + dx + 44 * e, base - 110 * e], fill=cor)
+
+
+def fotos_sinteticas(pasta):
+    """Três fotos 4:5 de uma mesma série inventada, gravadas em `pasta`; devolve os nomes.
+
+    canto.jpg: a pessoa à direita, com a planta, numa sala escura (a parede da esquerda é lisa).
+    janela.jpg: a mesma cena perto da janela, clara, com a pessoa à esquerda e o rosto mais embaixo.
+    folha.jpg: só a planta, colorida e à direita, pra se ver a diferença entre cor e preto e branco."""
+    os.makedirs(pasta, exist_ok=True)
+    verde, verde2, amarelo = (62, 120, 72), (84, 142, 80), (212, 186, 70)
+
+    im, d = _parede((74, 64, 58), (56, 48, 44))
+    d.rectangle([0, 1180, 1080, 1350], fill=(40, 34, 30))
+    _pessoa(d, CENAS["canto.jpg"]["cabeca"], (150, 108, 88))
+    _planta(d, 690, 900, [verde, amarelo, verde2, amarelo])
+    im.save(os.path.join(pasta, "canto.jpg"), quality=90)
+
+    im, d = _parede((230, 219, 202), (212, 200, 182))
+    d.rectangle([40, 80, 440, 640], fill=(247, 244, 232), outline=(186, 170, 146), width=14)
+    d.line([(240, 80), (240, 640)], fill=(186, 170, 146), width=10)
+    d.line([(40, 360), (440, 360)], fill=(186, 170, 146), width=10)
+    _planta(d, 150, 640, [verde, verde2, verde, verde2], escala=0.8)
+    _pessoa(d, CENAS["janela.jpg"]["cabeca"], (150, 108, 88))
+    im.save(os.path.join(pasta, "janela.jpg"), quality=90)
+
+    im, d = _parede((150, 196, 160), (128, 176, 142))
+    _planta(d, 790, 1060, [verde, amarelo, verde2, verde, amarelo, verde2], escala=1.2)
+    im.save(os.path.join(pasta, "folha.jpg"), quality=90)
+    return ["canto.jpg", "janela.jpg", "folha.jpg"]
+
+
+def _caixa(x0, y0, x1, y1):
+    return {"x": round(x0 / 1080.0, 4), "y": round(y0 / 1350.0, 4),
+            "l": round((x1 - x0) / 1080.0, 4), "a": round((y1 - y0) / 1350.0, 4)}
+
+
+def analises_sinteticas():
+    """A análise de cada foto, no formato que o `cm fotos` guarda em `fotos/.analise/<arquivo>.json`."""
+    saida = {}
+    for nome, cena in CENAS.items():
+        cx, cy, r = cena["cabeca"]
+        saida[nome] = {
+            "l": 1080, "a": 1350, "lum_media": cena["lum"],
+            "pessoa": _caixa(cx - 190, cy - r - 10, cx + 190, 1350),
+            "rosto": _caixa(cx - r, cy - r, cx + r, cy + r),
+            "calma": [dict(_caixa(*cena["parede"]), nota=0.97, lum=cena["lum"])],
+        }
+    saida["folha.jpg"] = {"l": 1080, "a": 1350, "lum_media": 0.62, "pessoa": None, "rosto": None,
+                          "calma": [dict(_caixa(0, 0, 540, 1350), nota=0.99, lum=0.66)]}
+    return saida
+
+
+# ---------------------------------------------------------------- ajudantes
+
+def _cm(*args, **kw):
+    """Roda o `cm` como a skill roda: outro processo, com a pasta de dados temporária do teste."""
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True,
+                          env=dict(os.environ), **kw)
+
+
+def _ok(r):
+    assert r.returncode == 0, r.stderr or r.stdout
+    return r.stdout
+
+
+def _ler(caminho):
+    assert os.path.exists(caminho), "falta %s" % os.path.relpath(caminho, RAIZ)
+    with open(caminho, encoding="utf-8") as f:
+        return f.read()
+
+
+def _cards():
+    return json.loads(_ler(CARDS))
+
+
+def _comandos():
+    """{"novo": {opções}, "marca aplicar": {opções}, …} tirado do parser de verdade do `cli.py`."""
+    sub = argparse.ArgumentParser(prog="cm").add_subparsers(dest="comando")
+    for registrar in cli.REGISTRADORES:
+        registrar(sub)
+
+    def opcoes(p):
+        return set(o for a in p._actions for o in a.option_strings if o.startswith("--")) - {"--help"}
+
+    comandos = {}
+    for nome, p in sub.choices.items():
+        grupos = [a for a in p._actions if isinstance(a, argparse._SubParsersAction)]
+        if grupos:
+            for acao, q in grupos[0].choices.items():
+                comandos["%s %s" % (nome, acao)] = opcoes(q)
+        else:
+            comandos[nome] = opcoes(p)
+    return comandos
+
+
+def _citacoes(texto):
+    """Cada `cm …` escrito como código (linha de bloco cercado, ou trecho entre crases): [palavras]."""
+    pedacos, corrido, em_bloco = [], [], False
+    for linha in texto.splitlines():
+        if linha.strip().startswith("```"):
+            em_bloco = not em_bloco
+        elif em_bloco:
+            pedacos.append(linha.split(" #")[0])
+        else:
+            corrido.append(linha)
+    pedacos += re.findall(r"`([^`]+)`", "\n".join(corrido))  # o trecho entre crases pode quebrar de linha
+    return [p.split() for p in pedacos if p.split()[:1] == ["cm"] and len(p.split()) > 1]
+
+
+def _citacoes_erradas(texto, comandos):
+    """Os `cm …` do texto que não existem no parser, ou que usam opção que o comando não tem."""
+    grupos = set(n.split()[0] for n in comandos if " " in n)
+    erradas = []
+    for palavras in _citacoes(texto):
+        if palavras[1:] in [[g] for g in grupos]:
+            continue  # o grupo citado sozinho (`cm card`), sem ação
+        nome = " ".join(palavras[1:3]) if palavras[1] in grupos else palavras[1]
+        linha = " ".join(palavras)
+        if nome not in comandos:
+            erradas.append("não existe: " + linha)
+        elif set(re.findall(r"--[a-z-]+", linha)) - comandos[nome]:
+            erradas.append("opção que o comando não tem: " + linha)
+    return erradas
+
+
+def _texto_de(peca):
+    campos = peca["texto"] if peca["tipo"] == "tarja" else peca
+    return campos.get("papel"), "".join(tr["t"] for tr in campos["trechos"])
+
+
+def _junto(texto):
+    return " ".join(texto.split())
+
+
+# ---------------------------------------------------------------- o exemplo
+
+def test_exemplo_tem_cinco_cards_inventados():
+    cards = _cards()
+    assert [c["papel"] for c in cards] == ["capa", "meio", "meio", "meio", "fecho"]
+    tipos = [c.get("tipo") for c in cards]
+    assert all(tipos) and len(set(tipos[1:4])) == 3, "os três cards do meio são de tipos diferentes: %s" % tipos
+    assert projeto.validar({"versao": 1, "nome": "exemplo", "cards": cards}) == []
+    assert cards[0]["fundo"]["tipo"] == "foto", "a capa é foto no card todo"
+    pecas = [(i, p) for i, c in enumerate(cards) for p in c["pecas"]]
+    assert not any(p["tipo"] == "recorte" for _, p in pecas), "o exemplo não pode depender do modelo de recorte"
+    com_tarja = set(i for i, p in pecas if p["tipo"] == "tarja")
+    com_ajuste = set()
+    for i, c in enumerate(cards):
+        trats = [c["fundo"].get("trat") or {}] + [p.get("trat") or {} for p in c["pecas"] if p["tipo"] == "foto"]
+        if any(t.get(k, padrao) != padrao for t in trats for k, (_, _, padrao) in projeto.AJUSTES_COR.items()):
+            com_ajuste.add(i)
+    assert com_tarja and com_ajuste and com_tarja != com_ajuste, "um card com tarja e outro com ajuste de cor"
+
+
+def test_exemplo_nao_reescreve_a_copy():
+    """Cada texto dos cards está na copy, palavra por palavra (só a quebra de linha é de quem diagrama)."""
+    copy = _junto(_ler(COPY))
+    for i, card in enumerate(_cards(), 1):
+        for p in card["pecas"]:
+            if p["tipo"] not in ("texto", "tarja"):
+                continue
+            papel, texto = _texto_de(p)
+            if papel != "assinatura":
+                assert _junto(texto) in copy, "card %d: “%s” não está na copy" % (i, _junto(texto))
+
+
+def test_exemplo_e_readme_sem_cliente_nem_arroba():
+    arquivos = [COPY, CARDS, README]
+    for caminho in arquivos:
+        texto = _ler(caminho).replace("carrossel-maravi@carrossel-maravi", "")  # o id do plugin no marketplace
+        assert _arrobas(texto) == [], "%s tem arroba de verdade" % os.path.basename(caminho)
+    padroes = _termos_privados()
+    if padroes is None:
+        pytest.skip("a lista privada de termos não está nesta máquina")
+    assert _achados(arquivos, padroes) == []
+
+
+# ---------------------------------------------------------------- o que o SKILL.md e o README prometem
+
+def test_skill_tem_gatilho_e_cabe_na_leitura():
+    texto = _ler(SKILL_MD)
+    m = re.match(r"^---\n(.*?)\n---\n", texto, re.S)
+    assert m, "o SKILL.md começa pelo frontmatter"
+    campos = dict(l.split(": ", 1) for l in m.group(1).splitlines())
+    assert campos["name"] == "desenhar"
+    for gatilho in ("maravi", "faz um design maravi", "carrossel maravi", "maravi nessa copy", "1080x1350"):
+        assert gatilho in campos["description"], "a description não traz %r" % gatilho
+    for doc in ("regras.md", "conteudo-para-forma.md", "conceitos.md", "referencia.md"):
+        assert "base/" + doc in texto, "o SKILL.md não manda ler base/%s" % doc
+    assert "## Se algo der errado" in texto
+    assert "instalar.py" in texto and "${CLAUDE_SKILL_DIR}" in texto
+    assert len(texto.splitlines()) <= 300, "o SKILL.md passou de 300 linhas: o detalhe de design mora em base/"
+
+
+def test_skill_cita_todos_os_comandos():
+    texto = _ler(SKILL_MD)
+    comandos = _comandos()
+    assert {"novo", "card adicionar", "marca aplicar", "referencia estilo"} <= set(comandos)
+    for nome in comandos:
+        assert re.search(r"\bcm %s\b" % re.escape(nome), texto), "o SKILL.md não cita `cm %s`" % nome
+
+
+def test_skill_e_readme_so_citam_o_que_existe():
+    comandos = _comandos()
+    for caminho in (SKILL_MD, README):
+        assert _citacoes_erradas(_ler(caminho), comandos) == [], os.path.basename(caminho)
+    assert len(_citacoes(_ler(SKILL_MD))) >= len(comandos)
+
+
+def test_o_teste_das_citacoes_pega_comando_e_opcao_inventados():
+    texto = ("rode `cm fotos <prj> [--traser\na.jpg]` e depois\n```bash\ncm pintar \"$PRJ\"   # não existe\n```\n"
+             "`cm` sozinho, `cmd x` e `outro cm y` não contam; `cm peca` e `cm medir <prj>` existem")
+    assert _citacoes(texto) == [["cm", "pintar", '"$PRJ"'], ["cm", "fotos", "<prj>", "[--traser", "a.jpg]"],
+                                ["cm", "peca"], ["cm", "medir", "<prj>"]]
+    assert _citacoes_erradas(texto, _comandos()) == [
+        'não existe: cm pintar "$PRJ"', "opção que o comando não tem: cm fotos <prj> [--traser a.jpg]"]
+
+
+def test_readme_do_plugin_ensina_a_instalar_e_a_pedir():
+    texto = _ler(README)
+    for trecho in ("/plugin marketplace add", "/plugin install carrossel-maravi@carrossel-maravi",
+                   "faz um design maravi", "carrossel maravi", "Canva"):
+        assert trecho in texto, "o README do plugin não traz %r" % trecho
+    assert not re.search(r"Carrossel Maravi|CARROSSEL MARAVI", texto), "o nome é sempre em minúsculas"
+
+
+# ---------------------------------------------------------------- o roteiro inteiro
+
+@pytest.mark.navegador
+def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
+    # a marca: criar, achar na lista, aplicar no projeto e conferir as fontes
+    _ok(_cm("marca", "criar", "exemplo", "--json", json.dumps(MARCA)))
+    assert _ok(_cm("marca", "listar")).split() == ["exemplo"]
+    prj = _ok(_cm("novo", "Loja de plantas (exemplo)", cwd=str(tmp_path))).strip()
+    assert os.path.samefile(prj, os.path.join(str(tmp_path), "carrossel-maravi", "loja-de-plantas-exemplo"))
+    _ok(_cm("marca", "aplicar", prj, "exemplo"))
+    assert "todas as fontes" in _ok(_cm("fonte", "conferir", prj))
+
+    # as fotos e a análise delas, já prontas na pasta do projeto
+    fotos_sinteticas(os.path.join(prj, "fotos"))
+    os.makedirs(os.path.join(prj, "fotos", ".analise"))
+    for nome, analise in analises_sinteticas().items():
+        with open(os.path.join(prj, "fotos", ".analise", nome + ".json"), "w", encoding="utf-8") as f:
+            json.dump(analise, f)
+
+    # compor, medir, conferir
+    _ok(_cm("compor", prj, CARDS))
+    resumo = _ok(_cm("resumo", prj)).splitlines()
+    assert len(resumo) == 5 and resumo[0].startswith("1. c1  capa") and resumo[4].startswith("5. c5  fecho")
+    medidas = json.loads(_ok(_cm("medir", prj)))
+    assert medidas and not any(m["estoura"] for m in medidas)
+    r = _cm("conferir", prj, "--json")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert json.loads(r.stdout) == [], "o exemplo passa sem erro e sem aviso"
+    assert "tudo certo" in _ok(_cm("conferir", prj))
+    assert not os.path.exists(os.path.join(dados, "modelos", "modnet.onnx")), "o teste não pode baixar o modelo"
+
+    # a folha de contato que o modelo olha antes de mostrar
+    folha = _ok(_cm("previa", prj)).strip()
+    assert folha == os.path.join(prj, "previa", "folha.jpg")
+    with Image.open(folha) as im:
+        assert im.size[0] == 5 * 328 + 8 and im.size[1] < 500, "cinco miniaturas numa fileira só"
+
+    # os PNGs finais
+    saidas = _ok(_cm("exportar", prj, "png")).split("\n")[:-1]
+    assert saidas == [os.path.join(prj, "exportados", "%02d.png" % n) for n in range(1, 6)]
+    imagens = []
+    for caminho in saidas:
+        with Image.open(caminho) as im:
+            assert im.size == (1080, 1350)
+            imagens.append(im.convert("RGB"))
+
+    # o ajuste de cor e a tarja chegaram ao PNG
+    cards = projeto.ler(prj)["cards"]
+    (n_pb, pb), = [(i, p) for i, c in enumerate(cards) for p in c["pecas"]
+                   if p["tipo"] == "foto" and p["trat"]["saturacao"] == 0]
+    cor_, = [p for p in cards[n_pb]["pecas"] if p["tipo"] == "foto" and p["trat"]["saturacao"] == 1]
+
+    def espalhamento(peca):
+        px = imagens[n_pb].getpixel((int(peca["x"] + 40), int(peca["y"] + 40)))
+        return max(px) - min(px)
+
+    assert espalhamento(pb) <= 6 < 25 <= espalhamento(cor_), "a foto com saturacao 0 sai cinza e a outra, em cor"
+    (n_tarja, tarja), = [(i, p) for i, c in enumerate(cards) for p in c["pecas"] if p["tipo"] == "tarja"]
+    m, = [m for m in medidas if m["card"] == cards[n_tarja]["id"] and m["peca"] == tarja["id"]]
+    px = imagens[n_tarja].getpixel((int(m["x"] + 5), int(m["y"] + 5)))
+    assert all(abs(a - b) <= 12 for a, b in zip(px, ACENTO)), "a tarja sai na cor de acento"

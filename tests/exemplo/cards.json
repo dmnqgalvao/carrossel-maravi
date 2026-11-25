@@ -1,0 +1,32 @@
+[
+ {"papel": "capa", "tipo": "capa",
+  "fundo": {"tipo": "foto", "arquivo": "fotos/canto.jpg"},
+  "pecas": [
+   {"tipo": "texto", "x": 108, "y": 124, "l": 520, "tam": 54, "papel": "corpo", "entrelinha": 1.2, "trechos": [{"t": "Sua planta não quer\nmais água.", "voz": "conversa", "cor": "texto_claro"}]},
+   {"tipo": "texto", "x": 108, "y": 268, "l": 520, "tam": 160, "papel": "titulo", "entrelinha": 0.95, "trechos": [{"t": "Quer\njanela.", "voz": "grita", "cor": "texto_claro"}]}
+  ]},
+ {"papel": "meio", "tipo": "pergunta-e-resposta", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+  "pecas": [
+   {"tipo": "forma", "forma": "ret", "x": 0, "y": 675, "l": 1080, "a": 675, "cor": "acento"},
+   {"tipo": "texto", "x": 108, "y": 440, "l": 864, "tam": 76, "papel": "titulo", "entrelinha": 1.05, "alinhamento": "centro", "trechos": [{"t": "“Folha amarela\né falta de água?”", "voz": "grita", "cor": "texto_escuro"}]},
+   {"tipo": "texto", "x": 180, "y": 750, "l": 720, "tam": 40, "papel": "corpo", "entrelinha": 1.3, "alinhamento": "centro", "trechos": [{"t": "Quase nunca.", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}, {"t": " É falta de luz: sem sol,\na planta não bebe o que você rega,\ne a raiz fica encharcada.", "voz": "conversa", "cor": "texto_escuro"}]}
+  ]},
+ {"papel": "meio", "tipo": "numero", "fundo": {"tipo": "cor", "cor": "fundo_escuro"},
+  "pecas": [
+   {"tipo": "texto", "x": 108, "y": 330, "l": 864, "tam": 280, "papel": "titulo", "entrelinha": 0.9, "trechos": [{"t": "3 dias", "voz": "grita", "cor": "acento"}]},
+   {"tipo": "texto", "x": 108, "y": 620, "l": 660, "tam": 42, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "é quanto a terra leva pra secar\nperto da janela.\nNo canto escuro da sala, ela passa\nde ", "voz": "conversa", "cor": "texto_claro"}, {"t": "duas semanas molhada", "voz": "conversa", "peso": 700, "cor": "texto_claro"}, {"t": ".", "voz": "conversa", "cor": "texto_claro"}]}
+  ]},
+ {"papel": "meio", "tipo": "comparacao", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+  "pecas": [
+   {"tipo": "foto", "x": 0, "y": 0, "l": 1080, "a": 675, "arquivo": "fotos/folha.jpg", "enq": {"x": 0.5, "y": 0.66, "zoom": 1}, "trat": {"saturacao": 0}},
+   {"tipo": "foto", "x": 0, "y": 675, "l": 1080, "a": 675, "arquivo": "fotos/folha.jpg", "enq": {"x": 0.5, "y": 0.66, "zoom": 1}},
+   {"tipo": "texto", "x": 108, "y": 250, "l": 440, "tam": 52, "papel": "titulo", "entrelinha": 1.1, "trechos": [{"t": "❌ No canto\nbonito da sala,\nlonge da luz", "voz": "grita", "cor": "texto_escuro"}]},
+   {"tipo": "texto", "x": 108, "y": 925, "l": 440, "tam": 52, "papel": "titulo", "entrelinha": 1.1, "trechos": [{"t": "✅ No canto\nfeio, colada\nna janela", "voz": "grita", "cor": "texto_escuro"}]}
+  ]},
+ {"papel": "fecho", "tipo": "fecho",
+  "fundo": {"tipo": "foto", "arquivo": "fotos/janela.jpg"},
+  "pecas": [
+   {"tipo": "texto", "x": 492, "y": 230, "l": 480, "tam": 84, "papel": "titulo", "entrelinha": 1.0, "alinhamento": "dir", "trechos": [{"t": "Onde a sua\nplanta mora\nhoje?", "voz": "grita", "cor": "texto_escuro"}]},
+   {"tipo": "tarja", "x": 554.6, "y": 510, "cor": "acento", "pad": {"x": 28, "y": 18}, "texto": {"tam": 36, "papel": "corpo", "entrelinha": 1.25, "alinhamento": "dir", "trechos": [{"t": "Me conta aqui embaixo\nque eu te ajudo a achar\no lugar dela.", "voz": "conversa", "cor": "texto_escuro"}]}}
+  ]}
+]
