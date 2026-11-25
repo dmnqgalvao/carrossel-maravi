@@ -20,6 +20,10 @@ FORMAS = ("ret", "elipse", "linha")
 NOMES_PALETA = ("fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "acento", "acento2")
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+# id de card e de peça: vira nome de arquivo (previa/<id>.jpg) e seletor na página, então só isto
+_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+ID_RESERVADO_CARD = "folha"   # previa/folha.jpg é a folha de contato
+MSG_ID = "precisa ter de 1 a 40 letras sem acento, números, - ou _"
 
 # ajustes de cor de foto em `trat`: campo -> (menor, maior, padrão); no padrão a foto fica como é
 AJUSTES_COR = {
@@ -117,6 +121,23 @@ def _checar(erros, caminho, obj, campo, teste, msg, obrigatorio=False, nulo=Fals
         erros.append("%s.%s: %s" % (caminho, campo, msg))
 
 
+def _id_ok(v):
+    return isinstance(v, str) and bool(_ID.match(v))
+
+
+def _arquivo_ok(v):
+    """Caminho relativo à pasta do projeto: sem começar em / ou \\, sem disco (C:), sem segmento `..`."""
+    if not isinstance(v, str) or not v.strip():
+        return False
+    if v[0] in "/\\" or re.match(r"^[A-Za-z]:", v):
+        return False
+    return ".." not in re.split(r"[/\\]", v)
+
+
+MSG_ARQUIVO = ("precisa ser um caminho dentro da pasta do projeto, como fotos/nome.jpg "
+               "(sem começar em / nem C:, e sem ..)")
+
+
 def _enum(*opcoes):
     return (lambda v: v in opcoes and isinstance(v, str)), "precisa ser um de: " + ", ".join(opcoes)
 
@@ -177,7 +198,7 @@ def _val_peca(erros, c, p, exigir_ids=False):
     if not isinstance(p, dict):
         erros.append("%s: precisa ser objeto" % c)
         return
-    _checar(erros, c, p, "id", lambda v: isinstance(v, str) and v != "", "precisa ser texto", obrigatorio=exigir_ids)
+    _checar(erros, c, p, "id", _id_ok, MSG_ID, obrigatorio=exigir_ids)
     t, m = _enum(*TIPOS_PECA)
     if p.get("tipo") not in TIPOS_PECA:
         erros.append("%s.tipo: %s" % (c, "obrigatório" if "tipo" not in p else m))
@@ -192,7 +213,7 @@ def _val_peca(erros, c, p, exigir_ids=False):
     if tipo == "texto":
         _val_campos_texto(erros, c, p)
     elif tipo in ("foto", "recorte"):
-        _checar(erros, c, p, "arquivo", texto_, "precisa ser texto", obrigatorio=True)
+        _checar(erros, c, p, "arquivo", _arquivo_ok, MSG_ARQUIVO, obrigatorio=True)
         if "enq" in p:
             _val_enq(erros, c + ".enq", p["enq"])
         if tipo == "foto":
@@ -230,7 +251,7 @@ def _val_peca(erros, c, p, exigir_ids=False):
         if "svg" not in p and "arquivo" not in p:
             erros.append("%s.svg: precisa de svg ou arquivo" % c)
         _checar(erros, c, p, "svg", texto_, "precisa ser texto")
-        _checar(erros, c, p, "arquivo", texto_, "precisa ser texto")
+        _checar(erros, c, p, "arquivo", _arquivo_ok, MSG_ARQUIVO)
 
 
 def _val_fundo(erros, c, f):
@@ -240,7 +261,7 @@ def _val_fundo(erros, c, f):
     if f.get("tipo") == "cor":
         _checar(erros, c, f, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", obrigatorio=True)
     elif f.get("tipo") == "foto":
-        _checar(erros, c, f, "arquivo", lambda v: isinstance(v, str), "precisa ser texto", obrigatorio=True)
+        _checar(erros, c, f, "arquivo", _arquivo_ok, MSG_ARQUIVO, obrigatorio=True)
         if "enq" in f:
             _val_enq(erros, c + ".enq", f["enq"])
         if "trat" in f:
@@ -256,8 +277,10 @@ def _val_card(erros, c, card, vistos, exigir_ids=False):
     if exigir_ids and "id" not in card:
         erros.append("%s.id: obrigatório" % c)
     if "id" in card:
-        if not isinstance(card["id"], str) or not card["id"]:
-            erros.append("%s.id: precisa ser texto" % c)
+        if not _id_ok(card["id"]):
+            erros.append("%s.id: %s" % (c, MSG_ID))
+        elif card["id"] == ID_RESERVADO_CARD:
+            erros.append('%s.id: "%s" é reservado (é o nome da folha de contato); use outro' % (c, ID_RESERVADO_CARD))
         elif card["id"] in vistos:
             erros.append("%s.id: repetido (%s)" % (c, card["id"]))
         vistos.add(card["id"] if isinstance(card["id"], str) else None)

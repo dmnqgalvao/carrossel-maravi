@@ -7,8 +7,10 @@ import io
 import os
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
-from motor import fontes, marca, projeto
+from motor import dentro, fontes, gravar_por_troca, marca, projeto
 from motor.fontes import ErroFonte
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,7 +19,7 @@ INSTALADOR = os.path.join(SKILL, "instalar.py")
 CARD_L = 1080
 CARD_A = 1350
 _PNG_NUMERADO = re.compile(r"^\d{2,}\.png$")
-_LOCAL = ("file:", "data:", "blob:")
+_EMBUTIDO = ("data:", "blob:")
 
 
 class ErroRender(Exception):
@@ -58,6 +60,23 @@ def _garantir_recortes(pasta, dados):
             feitos.add(p["arquivo"])
 
 
+def pasta_de_saida(pasta_prj, nome):
+    """<projeto>/<nome>, desde que o caminho real fique dentro do projeto (não é um atalho pra fora)."""
+    caminho = os.path.join(os.path.abspath(pasta_prj), nome)
+    if not dentro(caminho, pasta_prj):
+        raise ErroRender("a pasta %s/ do projeto aponta pra fora dele (é um atalho). Apague esse atalho e "
+                         "rode de novo: o plugin só grava dentro da pasta do projeto." % nome)
+    return caminho
+
+
+def caminho_do_file(url):
+    """Caminho local de uma URL file:, ou None se ela aponta pra outra máquina (//host/...)."""
+    partes = urlsplit(url)
+    if partes.netloc not in ("", "localhost"):
+        return None
+    return url2pathname(partes.path)
+
+
 def _mensagem_do_js(e):
     """Tira do erro do Playwright a frase que o card.js escreveu (depois de 'CM: ')."""
     m = re.search(r"CM: ([^\n]*)", str(e))
@@ -79,6 +98,8 @@ class Sessao:
         self._modo = {}  # escala -> semTexto do que está desenhado
         # pedidos da página: liberados (arquivo local, data:, blob:), bloqueados (o resto) e websockets
         self.rede = {"liberados": 0, "bloqueados": 0, "websockets": 0}
+        # o navegador só lê arquivo destas pastas (caminho real, links resolvidos)
+        self.pastas_liberadas = [self.pasta, os.path.join(SKILL, "app")]
 
     def __enter__(self):
         dados = projeto.ler(self.pasta)
@@ -90,6 +111,7 @@ class Sessao:
         dados["marca"] = m
         self.projeto = dados
         self._css = fontes.css(m)
+        self.pastas_liberadas += fontes.pastas()
         self._base = Path(self.pasta).as_uri() + "/"
         try:
             from playwright.sync_api import sync_playwright
@@ -135,9 +157,22 @@ class Sessao:
             self._modo[escala] = sem_texto
         return pagina
 
+    def _liberado(self, url):
+        """data: e blob: sim; file: só de dentro das pastas liberadas; o resto (rede) não."""
+        if url.startswith(_EMBUTIDO):
+            return True
+        if not url.startswith("file:"):
+            return False
+        caminho = caminho_do_file(url)
+        return caminho is not None and any(dentro(caminho, p) for p in self.pastas_liberadas)
+
     def _rota(self, rota):
-        """Tudo que o card usa é local; qualquer pedido pra rede é cortado."""
-        if rota.request.url.startswith(_LOCAL):
+        """Tudo que o card usa é arquivo do projeto, do plugin ou de fonte; o resto é cortado e contado."""
+        try:
+            liberado = self._liberado(rota.request.url)
+        except (OSError, ValueError):
+            liberado = False
+        if liberado:
             self.rede["liberados"] += 1
             rota.continue_()
         else:
@@ -171,15 +206,17 @@ class Sessao:
         os.makedirs(destino, exist_ok=True)
         if cards is None:
             for nome in os.listdir(destino):
-                if _PNG_NUMERADO.match(nome):
-                    os.remove(os.path.join(destino, nome))
+                antigo = os.path.join(destino, nome)
+                if _PNG_NUMERADO.match(nome) and os.path.isfile(antigo) and not os.path.islink(antigo):
+                    os.remove(antigo)
         pagina = self._pagina(escala)
         saidas = []
         for i, card_id in enumerate(ids, 1):
             if cards is not None and card_id not in cards:
                 continue
             caminho = os.path.join(destino, "%02d.png" % i)
-            self._card(pagina, card_id).screenshot(path=caminho, animations="disabled")
+            dados = self._card(pagina, card_id).screenshot(animations="disabled")
+            gravar_por_troca(caminho, lambda t, d=dados: Path(t).write_bytes(d))
             saidas.append(caminho)
         return saidas
 
@@ -216,5 +253,7 @@ def medir(pasta):
 
 def png(pasta, destino=None):
     """PNGs de todos os cards em `destino` (padrão: <pasta>/exportados), trocando os antigos."""
+    if destino is None:
+        destino = pasta_de_saida(pasta, "exportados")
     with Sessao(pasta) as s:
-        return s.png(destino or os.path.join(os.path.abspath(pasta), "exportados"))
+        return s.png(destino)

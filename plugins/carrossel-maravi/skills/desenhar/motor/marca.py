@@ -8,7 +8,7 @@ import shutil
 import tempfile
 from collections import Counter
 
-from motor import dados_dir
+from motor import dados_dir, dentro
 from motor.projeto import NOMES_PALETA, slug
 
 CAIXAS = ("normal", "alta", "minusculas")
@@ -176,14 +176,6 @@ def pasta_da_marca(nome):
     return _pasta(nome)
 
 
-def _dentro(caminho, pasta):
-    caminho, pasta = os.path.realpath(caminho), os.path.realpath(pasta)
-    try:
-        return os.path.commonpath([caminho, pasta]) == pasta
-    except ValueError:  # discos diferentes no Windows
-        return False
-
-
 def _logo_de(m, pasta):
     """Caminho absoluto do logo da marca (relativo à pasta da marca, ou absoluto); None sem logo."""
     a = m["assinatura"]
@@ -216,7 +208,7 @@ def salvar(m):
             raise ErroMarca("não achei o logo %s" % m["assinatura"]["arquivo"])
     os.makedirs(os.path.join(pasta, "elementos"), exist_ok=True)
     if logo is not None:
-        if not _dentro(logo, pasta):
+        if not dentro(logo, pasta):
             destino = os.path.join(pasta, "logo" + os.path.splitext(logo)[1])
             shutil.copyfile(logo, destino)
             logo = destino
@@ -295,6 +287,9 @@ def aplicar(pasta_prj, nome):
     if logo is not None and not os.path.isfile(logo):
         raise ErroMarca("não achei o logo da marca %s: %s" % (m["nome"], logo))
     destino = os.path.join(pasta_prj, "marca")
+    if not dentro(destino, pasta_prj):
+        raise ErroMarca("a pasta marca/ do projeto aponta pra fora dele (é um atalho). Apague esse atalho e "
+                        "rode de novo: o plugin só grava dentro da pasta do projeto.")
     tmp = tempfile.mkdtemp(prefix=".marca-", dir=pasta_prj)
     try:
         pasta_elementos = os.path.join(origem, "elementos")

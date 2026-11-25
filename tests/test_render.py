@@ -1101,7 +1101,7 @@ def test_csp_e_websocket_bloqueados(tmp_path, escuta):
         assert pg.evaluate("() => window.cmPwn") is None
         assert s.rede["websockets"] == 1  # pego pela rota de WebSocket, nunca ligado ao servidor
         # segunda camada: numa página sem a política, o WebSocket é interceptado e não chega a lugar nenhum
-        sem_csp = tmp_path / "sem-csp.html"
+        sem_csp = Path(pasta) / "sem-csp.html"  # dentro do projeto: a rota só libera arquivo de lá
         sem_csp.write_text("<!doctype html><title>x</title>")
         outra = pg.context.new_page()
         outra.goto(sem_csp.as_uri())

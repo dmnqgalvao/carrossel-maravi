@@ -164,6 +164,11 @@ def _pastas_sistema():
             os.path.join(home, ".local", "share", "fonts")]
 
 
+def pastas():
+    """Todas as pastas de onde uma fonte pode vir: a da pessoa, a do plugin e as do sistema."""
+    return [_pasta_usuario(), BUNDLE] + _pastas_sistema()
+
+
 def _assinatura(pastas):
     """{pasta: mtime} de cada pasta e subpasta que existe; muda quando alguém põe ou tira uma fonte."""
     sig = {}

@@ -24,7 +24,7 @@ import urllib.request
 
 from PIL import Image, ImageOps
 
-from . import dados_dir
+from . import dados_dir, dentro, gravar_por_troca
 
 URL_MODELO = "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx"
 EXTENSOES = (".jpg", ".jpeg", ".png", ".webp", ".heic")
@@ -86,7 +86,7 @@ def _tem_transparencia(img):
 
 def _nome_livre(pasta, stem, ext):
     nome, n = stem + ext, 2
-    while os.path.exists(os.path.join(pasta, nome)):
+    while os.path.lexists(os.path.join(pasta, nome)):
         nome = "%s-%d%s" % (stem, n, ext)
         n += 1
     return nome
@@ -105,7 +105,7 @@ def importar(origem, pasta_prj):
         img = img.resize((max(1, round(img.width * esc)), max(1, round(img.height * esc))), Image.LANCZOS)
     png = _tem_transparencia(img)
     img = img.convert("RGBA" if png else "RGB")
-    pasta = os.path.join(pasta_prj, "fotos")
+    pasta = _pasta_do_projeto(pasta_prj, "fotos")
     os.makedirs(pasta, exist_ok=True)
     stem = os.path.splitext(os.path.basename(origem))[0].lower()
     nome = _nome_livre(pasta, stem, ".png" if png else ".jpg")
@@ -309,10 +309,19 @@ def areas_calmas(img, mascara):
 
 # ---------- análise ----------
 
+def _pasta_do_projeto(pasta_prj, rel):
+    """<projeto>/<rel>, desde que o caminho real fique dentro do projeto (não é atalho pra fora)."""
+    caminho = os.path.join(pasta_prj, rel)
+    if not dentro(caminho, pasta_prj):
+        raise ErroFoto("a pasta %s/ do projeto aponta pra fora dele (é um atalho). Apague esse atalho e rode "
+                       "de novo: o plugin só grava dentro da pasta do projeto." % rel)
+    return caminho
+
+
 def _caminhos(pasta_prj, arquivo):
     nome = os.path.basename(arquivo)
+    analise = _pasta_do_projeto(pasta_prj, os.path.join("fotos", ".analise"))
     foto_ = os.path.join(pasta_prj, "fotos", nome)
-    analise = os.path.join(pasta_prj, "fotos", ".analise")
     return nome, foto_, analise
 
 
@@ -324,10 +333,11 @@ def _abrir_da_pasta(caminho, nome):
 
 def _gravar_json(caminho, dados):
     os.makedirs(os.path.dirname(caminho), exist_ok=True)
-    tmp = caminho + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(dados, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, caminho)
+
+    def escrever(tmp):
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=2)
+    gravar_por_troca(caminho, escrever)
 
 
 def _ler_json(caminho):
@@ -479,9 +489,7 @@ def recorte(pasta_prj, arquivo):
     saida = img.convert("RGBA")
     saida.putalpha(alfa)
     os.makedirs(pasta_analise, exist_ok=True)
-    tmp = destino + ".tmp"
-    saida.save(tmp, format="PNG")
-    os.replace(tmp, destino)
+    gravar_por_troca(destino, lambda t: saida.save(t, format="PNG"))
     return rel
 
 
@@ -559,11 +567,9 @@ def conferencia(pasta_prj):
             folha.paste(mini, (x, topo))
             d.text((x + 8, topo + altura - CONFERENCIA_FAIXA + 10), rotulo, fill=(0, 0, 0), font=fonte)
         topo += altura
-    destino = os.path.join(pasta_prj, CONFERENCIA)
+    destino = os.path.join(_pasta_do_projeto(pasta_prj, os.path.join("fotos", ".analise")), "conferencia.jpg")
     os.makedirs(os.path.dirname(destino), exist_ok=True)
-    tmp = destino + ".tmp"
-    folha.save(tmp, "JPEG", quality=90)
-    os.replace(tmp, destino)
+    gravar_por_troca(destino, lambda t: folha.save(t, "JPEG", quality=90))
     return CONFERENCIA
 
 

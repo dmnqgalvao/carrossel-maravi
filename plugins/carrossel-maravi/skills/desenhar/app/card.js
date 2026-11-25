@@ -486,7 +486,7 @@
       } else if (nome === "id") {
         limpo = prefixo + at.value;
       } else if (nome === "style") {
-        if (/url\(|expression|@import|\\/i.test(semBrancos(at.value))) limpo = null;
+        limpo = null; // cor e traço vêm por atributo (fill, stroke…): CSS em linha poderia carregar arquivo
       } else if (/url\(|\\/i.test(semBrancos(at.value))) {
         limpo = urlLimpa(at.value, prefixo);
       }

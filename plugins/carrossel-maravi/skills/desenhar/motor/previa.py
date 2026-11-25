@@ -5,13 +5,14 @@ Sai em `<projeto>/previa/`: um JPG por card (540 px de largura) e `folha.jpg`.
 """
 
 import os
+import re
 import shutil
 import tempfile
 
 from PIL import Image, ImageDraw, ImageFont
 
-from motor import projeto
-from motor.render import SKILL, ErroRender, Sessao
+from motor import gravar_por_troca, projeto
+from motor.render import SKILL, ErroRender, Sessao, pasta_de_saida
 
 COLUNAS = 5
 MINIATURA_L = 320
@@ -22,6 +23,7 @@ ROTULO_TAM = 20
 ROTULO_A = 30
 FONTE = os.path.join(SKILL, "fontes", "Montserrat[wght].ttf")
 QUALIDADE = 88
+_JPG_DA_PREVIA = re.compile(r"^[A-Za-z0-9_-]{1,40}\.jpg$")   # <id do card>.jpg ou folha.jpg
 
 
 def _fonte():
@@ -69,12 +71,14 @@ def _folha(cards, imagens):
 
 
 def gerar(pasta_prj):
-    """Gera `previa/<id>.jpg` de cada card e `previa/folha.jpg`; devolve os caminhos relativos ao projeto."""
+    """Gera `previa/<id>.jpg` de cada card e `previa/folha.jpg`; devolve os caminhos relativos ao projeto.
+
+    Só grava dentro da pasta do projeto, e só apaga os JPG de card que a própria prévia criou antes."""
     pasta = os.path.abspath(pasta_prj)
     cards = projeto.ler(pasta)["cards"]
     if not cards:
         raise ErroRender("o projeto não tem nenhum card, então não há o que mostrar na prévia.")
-    destino = os.path.join(pasta, "previa")
+    destino = pasta_de_saida(pasta, "previa")
     tmp = tempfile.mkdtemp(prefix="cm-previa-")
     try:
         with Sessao(pasta) as s:
@@ -84,14 +88,18 @@ def gerar(pasta_prj):
         for card, png in zip(cards, pngs):
             caminho = os.path.join(destino, card["id"] + ".jpg")
             with Image.open(png) as im:
-                im.convert("RGB").save(caminho, "JPEG", quality=QUALIDADE)
+                rgb = im.convert("RGB")
+            gravar_por_troca(caminho, lambda t, im=rgb: im.save(t, "JPEG", quality=QUALIDADE))
             jpgs.append(caminho)
         folha = os.path.join(destino, "folha.jpg")
-        _folha(cards, jpgs).save(folha, "JPEG", quality=QUALIDADE)
+        imagem_folha = _folha(cards, jpgs)
+        gravar_por_troca(folha, lambda t: imagem_folha.save(t, "JPEG", quality=QUALIDADE))
         guardar = set(os.path.basename(c) for c in jpgs) | {"folha.jpg"}
         for nome in os.listdir(destino):
-            if nome not in guardar:
-                os.remove(os.path.join(destino, nome))
+            antigo = os.path.join(destino, nome)
+            if nome not in guardar and _JPG_DA_PREVIA.match(nome) and os.path.isfile(antigo) \
+                    and not os.path.islink(antigo):
+                os.remove(antigo)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return {"folha": "previa/folha.jpg", "cards": ["previa/" + os.path.basename(c) for c in jpgs]}
