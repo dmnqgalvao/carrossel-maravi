@@ -34,7 +34,7 @@
   var CURVA_FORCA = 0.15; // realces ou sombras em ±1 sobem/descem o meio da sua metade em 15% (até 1/2π a curva só sobe)
   var SVG_NS = "http://www.w3.org/2000/svg";
 
-  var estado = { alvo: null, projeto: null, filtros: 0, mascaras: 0 };
+  var estado = { alvo: null, projeto: null, filtros: 0, mascaras: 0, desenhos: 0 };
 
   function erro(msg) {
     return new Error("CM: " + msg);
@@ -409,10 +409,96 @@
     return div;
   }
 
-  // ---------------------------------------------------------------- svg do desenho, sem nada que rode
+  // ---------------------------------------------------------------- svg do desenho, só o que desenha
 
-  var SVG_PROIBIDOS = { script: 1, foreignobject: 1, iframe: 1, object: 1, embed: 1 };
-  var LINK_PERIGOSO = /^(javascript:|data:text\/html)/i;
+  // Só estes elementos (do espaço de nomes SVG) entram, mais as primitivas de filtro (fe*).
+  var SVG_PERMITIDOS = {};
+  ("svg g defs symbol use path rect circle ellipse line polyline polygon text tspan textpath title desc " +
+    "lineargradient radialgradient stop clippath mask pattern marker image filter")
+    .split(" ")
+    .forEach(function (n) {
+      SVG_PERMITIDOS[n] = true;
+    });
+  var DATA_IMAGEM = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
+  var URL_LOCAL = /^url\(\s*(['"]?)#([^'"()\s]+)\1\s*\)(.*)$/i;
+
+  function elementoPermitido(el) {
+    if (el.namespaceURI !== SVG_NS) return false;
+    var n = el.localName.toLowerCase();
+    return SVG_PERMITIDOS[n] === true || n.indexOf("fe") === 0;
+  }
+
+  // sem espaços nem caracteres de controle (o leitor de URL também os ignora)
+  function semBrancos(v) {
+    return String(v).replace(/[\u0000- \u007f]/g, "");
+  }
+
+  // caminho relativo dentro do projeto: sem esquema, sem começar em / ou \, sem ".."
+  function caminhoDoProjeto(v, base) {
+    if (!v || v.charAt(0) === "/" || v.charAt(0) === "\\") return null;
+    var partes = v.split(/[\/\\]/);
+    if (partes[0].indexOf(":") >= 0) return null;
+    for (var i = 0; i < partes.length; i++) {
+      var parte;
+      try {
+        parte = decodeURIComponent(partes[i]);
+      } catch (e) {
+        return null;
+      }
+      if (parte === ".." || parte === ".") return null;
+    }
+    var final = new URL(v, base).href;
+    return final.indexOf(base) === 0 ? final : null;
+  }
+
+  // O valor limpo de href/src, ou null pra tirar. Só image/feImage carregam arquivo; o resto só aponta
+  // pra um id do próprio desenho.
+  function linkLimpo(valor, carrega, prefixo, base) {
+    var v = semBrancos(valor);
+    if (v.charAt(0) === "#") return v.length > 1 ? "#" + prefixo + v.slice(1) : null;
+    if (!carrega) return null;
+    if (DATA_IMAGEM.test(v)) return v;
+    return caminhoDoProjeto(v, base);
+  }
+
+  // Valor com url(...): só url(#id) do próprio desenho fica, renomeado; null pra tirar.
+  function urlLimpa(valor, prefixo) {
+    var m = String(valor).trim().match(URL_LOCAL);
+    if (!m || /url\(|\\/i.test(m[3])) return null;
+    return "url(#" + prefixo + m[2] + ")" + m[3];
+  }
+
+  function limparAtributos(el, prefixo, base) {
+    var nomeEl = el.localName.toLowerCase();
+    Array.prototype.slice.call(el.attributes).forEach(function (at) {
+      var nome = at.localName.toLowerCase();
+      var limpo = at.value;
+      if (at.name.toLowerCase().indexOf("on") === 0 || nome.indexOf("on") === 0) {
+        limpo = null;
+      } else if (nome === "href" || nome === "src") {
+        limpo = linkLimpo(at.value, nomeEl === "image" || nomeEl === "feimage", prefixo, base);
+      } else if (nome === "id") {
+        limpo = prefixo + at.value;
+      } else if (nome === "style") {
+        if (/url\(|expression|@import|\\/i.test(semBrancos(at.value))) limpo = null;
+      } else if (/url\(|\\/i.test(semBrancos(at.value))) {
+        limpo = urlLimpa(at.value, prefixo);
+      }
+      if (limpo === null) el.removeAttributeNode(at);
+      else if (limpo !== at.value) el.setAttributeNS(at.namespaceURI, at.name, limpo);
+    });
+  }
+
+  function limparFilhos(el, prefixo, base) {
+    Array.prototype.slice.call(el.childNodes).forEach(function (no) {
+      if (no.nodeType === 1 && elementoPermitido(no)) {
+        limparAtributos(no, prefixo, base);
+        limparFilhos(no, prefixo, base);
+      } else if (no.nodeType !== 3 && no.nodeType !== 4) {
+        el.removeChild(no); // elemento fora da lista, comentário, instrução
+      }
+    });
+  }
 
   function lerSvg(texto) {
     var doc = new DOMParser().parseFromString(texto, "image/svg+xml");
@@ -421,9 +507,10 @@
     return raiz;
   }
 
-  // O svg do desenho como elemento desta página, sem script, sem eventos e sem links que rodam
-  // código; null (com aviso no console) se não for svg.
-  function svgLimpo(texto) {
+  // O svg do desenho como elemento desta página, só com o que desenha: nada que rode, nada que
+  // carregue de fora do projeto, e os ids com um prefixo próprio do desenho (não colidem com os
+  // do desenhador nem com os de outro desenho). null (com aviso no console) se não for svg.
+  function svgLimpo(texto, base) {
     var raiz = lerSvg(texto);
     if (raiz && raiz.namespaceURI !== SVG_NS) {
       // como no HTML, um <svg> sem xmlns vale como svg
@@ -433,24 +520,14 @@
       }
       raiz = lerSvg(comNs);
     }
-    if (!raiz || raiz.namespaceURI !== SVG_NS) {
+    if (!raiz || !elementoPermitido(raiz)) {
       console.warn("CM: o svg de um desenho não é svg válido e ficou de fora");
       return null;
     }
-    var todos = [raiz].concat(Array.prototype.slice.call(raiz.getElementsByTagName("*")));
-    todos.forEach(function (el) {
-      if (SVG_PROIBIDOS[el.localName.toLowerCase()]) {
-        if (el.parentNode) el.parentNode.removeChild(el);
-        return;
-      }
-      Array.prototype.slice.call(el.attributes).forEach(function (at) {
-        var nome = at.localName.toLowerCase();
-        var perigoso =
-          at.name.toLowerCase().indexOf("on") === 0 ||
-          ((nome === "href" || nome === "src") && LINK_PERIGOSO.test(at.value.trim()));
-        if (perigoso) el.removeAttributeNode(at);
-      });
-    });
+    estado.desenhos += 1;
+    var prefixo = "cm-d" + estado.desenhos + "-";
+    limparAtributos(raiz, prefixo, base);
+    limparFilhos(raiz, prefixo, base);
     return document.importNode(raiz, true);
   }
 
@@ -458,7 +535,7 @@
     var div = novaPeca(p);
     caixa(div, p);
     if (p.svg) {
-      var svg = svgLimpo(p.svg);
+      var svg = svgLimpo(p.svg, ctx.base);
       if (svg) {
         div.appendChild(svg);
         if (!svg.getAttribute("viewBox") && svg.getAttribute("width") && svg.getAttribute("height")) {

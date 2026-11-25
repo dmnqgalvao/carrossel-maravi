@@ -2,6 +2,9 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<!-- Só o card.js roda (nada de script em linha nem javascript:); imagens e fontes só de arquivo local,
+     data: ou blob:; nenhuma conexão. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' file: data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <title>carrossel maravi</title>
 <link rel="stylesheet" href="card.css">
 <style id="cm-fontes"></style>

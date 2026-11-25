@@ -77,7 +77,8 @@ class Sessao:
         self._navegador = None
         self._paginas = {}  # escala -> página
         self._modo = {}  # escala -> semTexto do que está desenhado
-        self.rede = {"bloqueados": 0, "liberados": 0}  # pedidos que não são arquivo local
+        # pedidos da página: liberados (arquivo local, data:, blob:), bloqueados (o resto) e websockets
+        self.rede = {"liberados": 0, "bloqueados": 0, "websockets": 0}
 
     def __enter__(self):
         dados = projeto.ler(self.pasta)
@@ -120,6 +121,7 @@ class Sessao:
             contexto = self._navegador.new_context(
                 viewport={"width": CARD_L, "height": CARD_A}, device_scale_factor=escala)
             contexto.route("**/*", self._rota)
+            contexto.route_web_socket("**/*", self._websocket)
             pagina = contexto.new_page()
             pagina.goto(Path(PAGINA).as_uri())
             self._paginas[escala] = pagina
@@ -136,10 +138,17 @@ class Sessao:
     def _rota(self, rota):
         """Tudo que o card usa é local; qualquer pedido pra rede é cortado."""
         if rota.request.url.startswith(_LOCAL):
+            self.rede["liberados"] += 1
             rota.continue_()
         else:
             self.rede["bloqueados"] += 1
             rota.abort()
+
+    def _websocket(self, ws):
+        """WebSocket nunca é ligado ao servidor: fica preso aqui, sem rede (o card não usa nenhum).
+
+        (Fechar com ws.close() dentro do handler trava o Playwright síncrono; não ligar já basta.)"""
+        self.rede["websockets"] += 1
 
     def _card(self, pagina, card_id):
         return pagina.locator('section.card[data-id="%s"]' % card_id.replace('"', '\\"'))
