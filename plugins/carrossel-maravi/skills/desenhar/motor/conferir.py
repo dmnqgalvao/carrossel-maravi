@@ -2,6 +2,7 @@
 
 `regras` é pura (recebe medidas, análises de foto e fundos prontos); `rodar` junta tudo."""
 
+import os
 import re
 
 from motor import foto as _foto
@@ -22,11 +23,12 @@ TOL = 0.5
 LADO_ESQ = 440           # centro do bloco de texto abaixo disso: texto à esquerda
 LADO_DIR = 640           # acima disso: texto à direita
 MIN_MESMO_LADO = 3
-LIMITE_MOVIMENTO = 25.0     # desvio-padrão da luminância (0 a 255) da foto sob o texto, acima disso é movimentado
-MIN_CRUZAMENTO = 0.05       # fração da menor caixa: acima disso dois blocos "se cruzam"
-FOLGA_BLOCOS = 12           # px na vertical entre dois blocos com sobreposição horizontal
-FOLGA_ASSINATURA = 28       # px entre um texto e a assinatura
+LIMITE_MOVIMENTO = 33.0     # desvio-padrão da luminância (0 a 255) da própria foto sob o texto, acima disso é movimentado
+LADO_MEDIDA = 200           # o recorte da foto é reduzido a no máximo isto no lado maior antes de medir
+MIN_CRUZAMENTO = 0.15       # fração da menor caixa: acima disso dois blocos "se cruzam"
+FOLGA_ASSINATURA = 12       # px entre um texto e a assinatura
 DENTRO_DA_TARJA = 0.8       # fração do texto que cai dentro da tarja pra valer como "dentro dela"
+COBRE_TEXTO = 0.95          # fração do texto que uma forma cheia cobre pra esconder a foto ali
 MIN_ALTURA_OCUPADA = 0.38   # fração da altura do card que o conteúdo de um card só de tipografia ocupa
 
 
@@ -115,11 +117,12 @@ def _lugar_calmo(analise):
 
 
 class _Ctx:
-    def __init__(self, projeto, medidas, analises, fundos):
+    def __init__(self, projeto, medidas, analises, fundos, fotos=None):
         self.marca = _marca.completar(projeto.get("marca") or {})
         self.cards = projeto.get("cards") or []
         self.analises = analises or {}
         self.fundos = fundos or {}
+        self.fotos = fotos or {}
         self.medidas = {(m["card"], m["peca"]): m for m in (medidas or [])}
 
     def medida(self, card, peca):
@@ -417,41 +420,72 @@ def _caixa(m):
     return (m["x"], m["y"], m["l"], m["a"])
 
 
-def _desvio_luminancia(imagem, caixa):
-    import numpy as np
-    x0, y0 = max(0, int(caixa[0])), max(0, int(caixa[1]))
-    x1 = min(imagem.width, int(caixa[0] + caixa[2] + 0.999))
-    y1 = min(imagem.height, int(caixa[1] + caixa[3] + 0.999))
-    if x1 <= x0 or y1 <= y0:
-        return None
-    return float(np.asarray(imagem.convert("L").crop((x0, y0, x1, y1)), dtype=float).std())
-
-
-def _dentro(menor, maior):
+def _dentro(menor, maior, fracao=DENTRO_DA_TARJA):
     """A maior parte da caixa `menor` cai dentro da caixa `maior`."""
     area = menor[2] * menor[3]
-    return area > 0 and geometria.intersecao(menor, maior) >= DENTRO_DA_TARJA * area
+    return area > 0 and geometria.intersecao(menor, maior) >= fracao * area
+
+
+def _foto_sob(card, k, caixa):
+    """A foto que aparece sob o texto (peça de índice k): a `foto` mais alta abaixo dele que cruza a caixa,
+    senão o fundo de foto. None se não há, ou se uma forma cheia entre a foto e o texto a esconde."""
+    pecas = card.get("pecas", [])
+    achada, indice = None, -1
+    for n in range(k - 1, -1, -1):
+        p = pecas[n]
+        if p["tipo"] == "foto" and geometria.intersecao(caixa, geometria.caixa_da_peca(p)[:4]) > 0:
+            achada, indice = p, n
+            break
+    if achada is None:
+        if _fundo(card).get("tipo") != "foto":
+            return None
+        achada = _fundo(card)
+    for q in pecas[indice + 1:k]:
+        if q["tipo"] == "forma" and q.get("forma") != "linha" and q.get("cor") and all(c in q for c in ("x", "y", "l", "a")) \
+                and _dentro(caixa, geometria.caixa_girada(q["x"], q["y"], q["l"], q["a"], q["x"] + q["l"] / 2.0,
+                                                         q["y"] + q["a"] / 2.0, q.get("rot", 0) or 0), COBRE_TEXTO):
+            return None
+    return achada
+
+
+def _desvio_da_foto(imagem, f, caixa):
+    """Desvio-padrão da luminância da foto (como está no arquivo, sem tratamento) sob `caixa` (em px do card)."""
+    import numpy as np
+    px, py, pl, pa, _ = geometria.caixa_da_peca(f)
+    sx, sy, sl, sa = geometria.janela_da_foto(imagem.width, imagem.height, pl, pa, f.get("enq") or {})
+    x0, y0 = max(caixa[0], px), max(caixa[1], py)
+    x1, y1 = min(caixa[0] + caixa[2], px + pl), min(caixa[1] + caixa[3], py + pa)
+    if x1 <= x0 or y1 <= y0:
+        return None
+    k = sl / float(pl)
+    ix0, iy0 = int(sx + (x0 - px) * k), int(sy + (y0 - py) * k)
+    ix1, iy1 = int(sx + (x1 - px) * k + 0.999), int(sy + (y1 - py) * k + 0.999)
+    ix0, iy0 = max(0, ix0), max(0, iy0)
+    ix1, iy1 = min(imagem.width, ix1), min(imagem.height, iy1)
+    if ix1 <= ix0 or iy1 <= iy0:
+        return None
+    recorte = imagem.convert("L").crop((ix0, iy0, ix1, iy1))
+    if max(recorte.size) > LADO_MEDIDA:
+        esc = LADO_MEDIDA / float(max(recorte.size))
+        recorte = recorte.resize((max(1, round(recorte.width * esc)), max(1, round(recorte.height * esc))))
+    return float(np.asarray(recorte, dtype=float).std())
 
 
 def _a10(ctx):
     for i, card in enumerate(ctx.cards):
-        imagem = ctx.fundos.get(card["id"])
-        if imagem is None:
-            continue
-        fotos = ([_fundo(card)] if _fundo(card).get("tipo") == "foto" else []) + \
-            [p for p in card.get("pecas", []) if p["tipo"] == "foto"]
-        if not fotos:
-            continue
         tarjas = [_caixa(m) for p, m in ctx.textos(card) if p["tipo"] == "tarja" and m]
-        for p, m in ctx.textos(card):
-            if not m or p["tipo"] != "texto" or p.get("papel") not in ("titulo", "corpo"):
+        for k, p in enumerate(card.get("pecas", [])):
+            m = ctx.medida(card, p) if p["tipo"] == "texto" else None
+            if not m or p.get("papel") not in ("titulo", "corpo"):
                 continue
             caixa = _caixa(m)
             if any(_dentro(caixa, t) for t in tarjas):
                 continue
-            if not any(geometria.intersecao(caixa, geometria.caixa_da_peca(f)[:4]) > 0 for f in fotos):
+            f = _foto_sob(card, k, caixa)
+            imagem = ctx.fotos.get(f.get("arquivo")) if f else None
+            if imagem is None:
                 continue
-            desvio = _desvio_luminancia(imagem, caixa)
+            desvio = _desvio_da_foto(imagem, f, caixa)
             if desvio is not None and desvio > LIMITE_MOVIMENTO:
                 yield _achado("aviso", "A10", card, p,
                               "%s do %s (%s) está sobre uma parte movimentada da foto: ponha um painel liso atrás "
@@ -481,30 +515,26 @@ def _a11(ctx):
                     continue  # o texto que está dentro da tarja
                 menor = min(a[2] * a[3], b[2] * b[3])
                 cruza = geometria.intersecao(a, b) > MIN_CRUZAMENTO * menor
-                sobrepoe_h = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0]) > 0
-                folga_v = max(a[1] - (b[1] + b[3]), b[1] - (a[1] + a[3]))
-                colados = sobrepoe_h and folga_v < FOLGA_BLOCOS
                 ass = (_papel(p) == "assinatura") != (_papel(q) == "assinatura")
-                perto_da_assinatura = ass and _distancia(a, b) < FOLGA_ASSINATURA
-                if not (cruza or colados or perto_da_assinatura):
+                dist = _distancia(a, b)
+                perto_da_assinatura = ass and dist <= FOLGA_ASSINATURA
+                if not (cruza or perto_da_assinatura):
                     continue
                 dois = "%s e %s" % (_nome_bloco(p), _nome_bloco(q))
                 if cruza:
                     msg = "%s do %s se cruzam: afaste um do outro." % (_maiuscula(dois), _nome_card(i, card))
                 else:
-                    dist = int(_distancia(a, b) if ass else max(0, folga_v))
-                    minimo = FOLGA_ASSINATURA if ass else FOLGA_BLOCOS
-                    msg = "%s do %s estão a %d px um do outro (o mínimo é %d): dê mais respiro entre os blocos." \
-                        % (_maiuscula(dois), _nome_card(i, card), dist, minimo)
+                    msg = "%s do %s estão a %d px um do outro (o mínimo é %d): dê mais respiro até a assinatura." \
+                        % (_maiuscula(dois), _nome_card(i, card), int(dist), FOLGA_ASSINATURA)
                 yield _achado("aviso", "A11", card, p, msg)
 
 
 REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11]
 
 
-def regras(projeto, medidas, analises, fundos):
+def regras(projeto, medidas, analises, fundos, fotos=None):
     """Achados {nivel, regra, card, peca, msg}, por card na ordem do projeto, erros antes dos avisos."""
-    ctx = _Ctx(projeto, medidas, analises, fundos)
+    ctx = _Ctx(projeto, medidas, analises, fundos, fotos)
     achados = [a for regra in REGRAS for a in regra(ctx)]
     posicao = {c["id"]: i for i, c in enumerate(ctx.cards)}
     achados.sort(key=lambda a: (posicao.get(a["card"], -1), a["nivel"] != "erro"))  # estável: mantém a ordem das regras
@@ -537,7 +567,14 @@ def rodar(pasta_prj):
             analises[arquivo] = _foto.analisar(pasta_prj, arquivo)
         except _foto.ErroFoto as e:
             falhas.append("%s (%s)" % (arquivo, e))
-    achados = regras(projeto, medidas, analises, fundos)
+    fotos = {}
+    for arquivo in _fotos_usadas(projeto):
+        try:
+            nome = os.path.basename(arquivo)
+            fotos[arquivo] = _foto._abrir_da_pasta(os.path.join(pasta_prj, "fotos", nome), nome)
+        except _foto.ErroFoto:
+            pass  # a falha já foi dita pelo A0
+    achados = regras(projeto, medidas, analises, fundos, fotos)
     if falhas:
         achados.insert(0, {"nivel": "aviso", "regra": "A0", "card": None, "peca": None,
                            "msg": "Não consegui analisar as fotos: %s. A regra do texto em cima do rosto não foi conferida."
