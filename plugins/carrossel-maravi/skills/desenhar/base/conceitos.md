@@ -22,7 +22,7 @@ Não é conceito:
 2. **Procure de onde a imagem pode vir.** São quatro fontes, nesta ordem de preferência:
    - o objeto que o gancho nomeia (a agenda, o recibo, o bilhete, o mapa). Se as fotos já mostram esse objeto, ele não se desenha: veja "Quando não forçar um conceito";
    - o lugar onde o assunto acontece (a busca, a conversa por mensagem, a planilha, a câmera, o caderno);
-   - o formato da copy (ranking pede pódio, checklist pede caixinhas, antes e depois pede card partido);
+   - o formato da copy (ranking pede pódio, checklist pede caixinhas, antes e depois pede o card dividido em dois);
    - a metáfora ou o verbo que a copy já usa ("cultivar", "afundar", "atalho"). Só o que está na copy: não invente uma metáfora por cima dela.
 3. **Liste três candidatos** e desconfie do primeiro. Se ele serve pra qualquer copy do mesmo assunto, descarte. O bom é o que só serve pra esta.
 4. **Passe os candidatos pelo filtro** da próxima seção. Se nenhum passar, o conceito será de estrutura (seção "Quando não forçar").
@@ -35,7 +35,7 @@ Não é conceito:
 Um candidato só fica se a resposta for sim pras quatro perguntas:
 
 - **Dá pra montar com as peças?** `forma` (retângulo, elipse, linha), `tarja`, `texto`, tratamento de foto (`escurecer`, `desfoque`, `saturacao`), `recorte` e, pra um traço simples, `desenho` com SVG (seta, check, canto de moldura, sublinhado à mão). Se precisa de ilustração de verdade, não passa: você não gera imagem. Se precisa de texto que a copy não tem (um rótulo, um horário, um nome), também não passa: você não escreve copy.
-- **Cabe no enfeite da marca?** Em `seco`, o conceito mora na foto, na tipografia e na estrutura (uma linha, uma repetição, uma posição), sem objeto nenhum. Em `medio`, um motivo de formas simples. Em `enfeitado`, o motivo pode inclinar, sobrepor e usar os elementos da marca (ficam em `marca/elementos/` no projeto; `cm marca mostrar` lista quais existem). Se a marca tem uma fita, um selo ou um mascote, comece por eles antes de inventar um objeto.
+- **Cabe no enfeite da marca?** Em `seco`, o conceito mora na foto, na tipografia e na estrutura (uma linha, uma repetição, uma posição, a cor de acento na palavra que carrega o card), sem objeto nenhum. Em `medio`, um motivo de formas simples. Em `enfeitado`, o motivo pode inclinar, sobrepor e usar os elementos da marca (ficam em `marca/elementos/` no projeto; `cm marca mostrar` lista quais existem). Se a marca tem uma fita, um selo ou um mascote, comece por eles antes de inventar um objeto.
 - **Ajuda a ler, ou só enfeita?** O motivo bom carrega conteúdo: o balão é a fala, a grade é a semana, o círculo é a posição no ranking. Tire o motivo do card: se o card não perdeu nada, era enfeite.
 - **Respeita as regras?** Não cobre rosto, não vira um segundo destaque, não cria um quarto tamanho de texto e só usa cores da paleta.
 
@@ -54,7 +54,7 @@ Os ganchos são inventados, pra mostrar o caminho do gancho ao motivo e do motiv
 | "Como fotografar o seu prato com o celular" | visor de câmera | Quatro cantos de moldura (um `desenho` com dois traços em L, repetido com `rot` 0, 90, 180 e 270) em volta do assunto da foto. Capa: o visor enquadra o rosto. Miolo: o visor enquadra o detalhe que cada card comenta. Fecho: o visor aberto no card todo, com o convite no meio. |
 | "Quanto custa, de verdade, um bolo de festa" | conta de somar num recibo | Linhas de `texto` com o item à esquerda e o valor alinhado à direita, separadas por `forma: "linha"`; depois de um fio mais grosso, a soma em tamanho de título. Capa: o total escondido atrás de uma `forma` de cor. Miolo: uma parcela por card, sempre na mesma coluna. Fecho: o total aparece. |
 | "Do zero à primeira conversa em inglês em 4 semanas" | linha que atravessa os cards | Uma `forma: "linha"` na mesma altura em todos os cards, de borda a borda, e uma `forma` elipse que anda pra direita a cada semana (receita `processo`). Capa: o marco no começo da linha. Fecho: o marco no fim e a linha inteira em `acento`. |
-| "A mesma gaveta, antes e depois de 20 minutos" | a mesma foto em dois estados | Card partido (receita `comparacao`). Capa: as duas fotos, uma em cada metade, a do antes em preto e branco (`saturacao: 0`) e a do depois em cor, separadas por um fio. Miolo: um par por card. Fecho: só a foto do depois, inteira, sem divisão. |
+| "A mesma gaveta, antes e depois de 20 minutos" | a mesma foto em dois estados | Card dividido ao meio (receita `comparacao`). Capa: as duas fotos, uma em cada metade, a do antes em preto e branco (`saturacao: 0`) e a do depois em cor, separadas por um fio. Miolo: um par por card. Fecho: só a foto do depois, inteira, sem divisão. |
 | "Idioma não se decora, se cultiva" (a copy usa o verbo crescer) | elemento que cresce | Uma `forma` em `acento` no pé do card, da largura inteira, que ganha altura a cada card: 10% na capa, depois 30%, 50%, 70%. O texto fica sempre na parte que ainda não foi tomada. Fecho: ela ocupa o card inteiro e vira o fundo. |
 | "O segredo do pão que não murcha no dia seguinte" (a copy segura uma revelação) | desfoque como suspense | Capa: a foto do pão com `trat.desfoque` de 24 a 40 e o gancho por cima. Miolo: a mesma foto volta menos borrada a cada card (16, depois 8), como fundo. No card da revelação, ou no fecho, a foto aparece nítida, sem tratamento. |
 
@@ -81,7 +81,7 @@ A copy é de uma confeitaria. Capa: "Por que o seu bolo afunda no meio (e não �
 - *Filtro:* o bolo afundado pede ilustração, e as fotos que vieram são de bolos bonitos: não passa. O visor do forno pede números que a copy não traz: não passa. O verbo passa: é tipografia e posição, cabe numa marca `seco` e só serve pra esta copy.
 - *Conceito:* "o texto afunda: a palavra-chave desce até ser cortada pelo pé do card; no fecho, ela volta pro alto".
 - *Capa:* "Por que o seu bolo" pequeno, na área calma do alto, e "afunda" gigante, com `sangra: true`, descendo até a borda de baixo cortar um terço da palavra. O aparte fica ao lado, pequeno.
-- *Miolo:* série de causas (`tipo: "lista"`) com o bloco de texto sempre encostado na margem de baixo, mais baixo do que seria o natural. É o eco.
+- *Miolo:* série de causas (`tipo: "lista"`), com o mesmo conjunto de texto nos quatro cards e as fotos de bolo no mesmo enquadramento. O bloco desce um degrau a cada causa: no alto no primeiro card, encostado na margem de baixo no último. É o eco, e é a posição fazendo o trabalho do conceito, não o pé do card por costume.
 - *Fecho:* a pergunta sobe pro terço de cima, inteira, sobre a foto do bolo que deu certo. O que afundava voltou.
 
 Nenhum objeto foi desenhado, e mesmo assim este carrossel não serviria pra outra copy.
@@ -96,7 +96,7 @@ Conceito ruim é pior que nenhum: vira enfeite, briga com o texto e deixa o carr
 - **O assunto é delicado:** luto, doença, dívida, demissão. Motivo brincalhão banaliza. Fique na estrutura.
 - **O gancho não tem imagem:** é uma opinião abstrata, sem objeto, lugar nem formato, e os três candidatos saíram genéricos.
 - **O motivo pediria ilustração** que as peças não fazem, ou texto que a copy não tem.
-- **Cada item da lista já tem uma foto forte.** A série (o mesmo layout com a foto mudando) é a amarração.
+- **Cada item da lista já tem uma foto forte.** A série (o mesmo conjunto de texto em todos os cards, com a foto e a composição mudando) é a amarração.
 
 Nesses casos use um **conceito de estrutura**. Ele não tem objeto nenhum, mas também abre na capa e volta no fecho:
 

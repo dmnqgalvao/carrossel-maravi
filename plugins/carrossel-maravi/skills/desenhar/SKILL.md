@@ -15,9 +15,8 @@ Do outro lado está alguém que não é técnico (social media, designer, dona d
 português, em tom de conversa, curto. Ela não precisa saber o que é JSON, Chromium ou ambiente
 Python, nem o nome interno de uma peça: diga "o título da capa", "a foto do card 3".
 
-Ainda não existem, e você diz isso com naturalidade quando ela pedir: a tela de ajuste no
-navegador e a ida pro Canva (chegam nas próximas versões), e vídeo dentro do card. Por enquanto
-os ajustes são pedidos no chat e a entrega são imagens PNG, que ela pode subir no Canva.
+Ainda não existem, e você diz com naturalidade se ela pedir: a tela de ajuste no navegador, a ida pro
+Canva e vídeo no card. Por enquanto os ajustes são no chat e a entrega são PNGs, que ela sobe no Canva.
 
 ## Caminhos
 
@@ -26,7 +25,7 @@ os ajustes são pedidos no chat e a entrega são imagens PNG, que ela pode subir
   lista tudo). Aqui embaixo ela aparece como `cm`, e a pasta do projeto como `$PRJ`: são
   abreviações deste texto, e nada fica guardado entre um comando e outro.
 - Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`,
-  `conceitos.md`, `referencia.md`).
+  `conceitos.md`, `referencia.md` e `pecas.md`, a consulta de campos).
 - Projetos: `./carrossel-maravi/<nome>/` na pasta atual, com `projeto.json`, `fotos/`, `marca/`
   (logo e elementos da marca), `previa/` e `exportados/`.
 - Marcas salvas, referências e fontes que a pessoa mandou: `~/.carrossel-maravi/`.
@@ -37,11 +36,10 @@ os ajustes são pedidos no chat e a entrega são imagens PNG, que ela pode subir
 python3 "${CLAUDE_SKILL_DIR}/instalar.py"
 ```
 
-A última linha é um JSON. Com `"ok": true`, guarde `"python"` como `PY`; com `"ok": false`, o
-`"erro"` diz o que faltou. Sem `python3` (no Windows, tente `py -3`), ela instala o Python 3.9 ou mais
-novo: no Mac, rodar `python3` abre o pedido das ferramentas de linha de comando (ela aceita e você roda
-de novo); no Windows, pelo python.org ou pela Microsoft Store. A primeira vez leva minutos e ocupa uns
-550 MB (bibliotecas e o navegador invisível que desenha os cards): avise antes, pra ela não achar que travou.
+A última linha é um JSON. Com `"ok": true`, guarde `"python"` como `PY`; com `"ok": false`, o `"erro"` diz
+o que faltou. Sem `python3` (no Windows, tente `py -3`), ela instala o Python 3.9 ou mais novo: no Mac, rodar
+`python3` abre o pedido das ferramentas de linha de comando (ela aceita e você roda de novo); no Windows, pelo
+python.org ou pela Microsoft Store. A primeira vez leva minutos e ocupa uns 550 MB: avise antes.
 
 ## 2. Entender o pedido
 
@@ -90,8 +88,9 @@ O que cada campo quer dizer e os valores que aceita estão em `base/regras.md`, 
 marca" (regras 16 a 21). Campo que faltar fica com o padrão. O comando imprime a pasta da marca:
 logo vai em `"assinatura": {"tipo": "logo", "posicao": "inf_dir", "arquivo": "<caminho do logo>"}`
 (o arquivo é copiado pra lá), e fita, selo, textura ou mascote da marca (PNG ou SVG) você copia
-pra subpasta `elementos/` dela. `marca criar` num nome que já existe substitui a marca inteira:
-parta do que o `marca mostrar` devolve e mude só o que precisa.
+pra subpasta `elementos/` dela. Traço que a marca desenha sempre (moldura em volta do card, faixa,
+canto) vai escrito nas `observacoes`. `marca criar` num nome que já existe substitui a marca
+inteira: parta do que o `marca mostrar` devolve e mude só o que precisa.
 
 **Nova, com referência** (link do Canva, prints do Instagram, pasta de designs). Siga
 `base/referencia.md` inteiro antes de qualquer card. Em resumo:
@@ -108,13 +107,12 @@ cm fonte conferir "$PRJ"            # sai com erro se a marca pede fonte que nã
 cm marca mostrar "<marca>"          # leia as `observacoes` e veja os `elementos` antes de compor
 ```
 
-Acompanham o plugin: Archivo Black, Arimo, Bricolage Grotesque, DM Sans, DM Serif Display,
-Figtree, Hanken Grotesk, Instrument Serif, Montserrat, Playfair Display, Plus Jakarta Sans, Rubik
-e Work Sans. As fontes instaladas no computador também valem. Se o `fonte conferir` acusar uma
-fonte, **pare e consiga o arquivo** (`.ttf` ou `.otf`) antes de compor: fonte aberta (do Google
-Fonts, por exemplo) ela baixa da página da fonte; fonte paga, ela manda. Guarde com
-`cm fonte adicionar <arquivo>` (ele responde o nome da família, e é esse nome que vai na marca).
-Só siga com uma parecida se ela disser que pode, e diga que é aproximação: fonte errada é marca errada.
+Acompanham o plugin: Archivo Black, Arimo, Bricolage Grotesque, DM Sans, DM Serif Display, Figtree,
+Hanken Grotesk, Instrument Serif, Montserrat, Playfair Display, Plus Jakarta Sans, Rubik e Work Sans. As
+fontes instaladas no computador também valem. Se o `fonte conferir` acusar uma fonte, **pare e consiga o
+arquivo** (`.ttf` ou `.otf`) antes de compor: fonte aberta (do Google Fonts, por exemplo) ela baixa da página
+da fonte; fonte paga, ela manda. Guarde com `cm fonte adicionar <arquivo>` (ele responde o nome da família, e é
+esse que vai na marca). Só siga com uma parecida se ela disser que pode, e diga que é aproximação.
 
 ## 4. Dividir a copy em cards
 
@@ -130,13 +128,13 @@ Só siga com uma parecida se ela disser que pode, e diga que é aproximação: f
 ## 5. Ler a base e decidir
 
 Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/regras.md` (as regras, os
-campos da marca e as medidas), `base/conteudo-para-forma.md` (uma receita por tipo de conteúdo,
-com exemplo de card pronto pra adaptar) e `base/conceitos.md` (o conceito visual). Se a marca
-tem estilo aprendido, leia também: `cm referencia estilo <marca>`. Onde o estilo da marca e as
-regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra. Depois:
+campos da marca e as medidas), `base/conteudo-para-forma.md` (onde o texto vai num card com foto,
+o card partido e uma receita por tipo de conteúdo, com exemplos pra adaptar) e `base/conceitos.md`
+(o conceito visual). Se a marca tem estilo aprendido, leia também: `cm referencia estilo <marca>`.
+Onde o estilo e as regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra.
 
 1. **Classifique cada card** pela tabela do começo de `conteudo-para-forma.md` e olhe a sequência
-   inteira (o que abre, o que alterna, onde entra um respiro).
+   inteira: que foto abre e que foto fecha, o que alterna de um card pro outro, onde entra um respiro.
 2. **Escolha o conceito visual** pelo passo a passo de `conceitos.md`: um motivo tirado do gancho
    desta copy, que abre na capa e volta no fecho, ou um conceito de estrutura quando não cabe
    forçar. Grave a frase com `cm conceito "$PRJ" "<frase>"`; o `cm resumo` passa a abrir com ela.
@@ -166,7 +164,9 @@ imprime o caminho: abra com a sua ferramenta de leitura de imagem. Em cada foto,
 pessoa, a vermelha é o rosto e as verdes, numeradas, são as áreas calmas. Compare caixa por caixa
 com o que a foto mostra. O motivo: o `conferir` confia nessa análise pra barrar texto em cima de
 rosto, então análise errada dá erro falso num card que está certo, ou deixa um rosto de verdade
-sem proteção. E ela erra: toma um vaso por pessoa, põe o rosto no ombro. Onde errou, corrija:
+sem proteção. E ela erra: põe o rosto no ombro e, em imagem sem gente (objeto, cenário, ilustração),
+quase sempre inventa uma pessoa e um rosto. Aí corrija os dois pra `null` e decida onde o texto vai
+olhando a imagem e a folha, não as caixas. Onde errou, corrija:
 
 ```bash
 cm fotos "$PRJ" --corrigir vaso.jpg --json '{"pessoa": null, "rosto": null}'    # não tem ninguém ali
@@ -178,7 +178,7 @@ correção vale dali em diante, as áreas calmas são refeitas, e `--ver` de nov
 `cm fotos "$PRJ" --descartar-correcao <arquivo>` volta à análise automática.
 
 A mesma folha mostra o que cada foto traz (pra ver de perto, abra o arquivo da foto). Case cada
-foto com um card pelo que `conteudo-para-forma.md` ensina ("Case cada foto com um card"). Só
+foto com um card pelo que `conteudo-para-forma.md` ensina: se só uma tem rosto, ela é da capa. Só
 entram as fotos que a pessoa mandou: você não busca em banco nem gera imagem, e card sem foto vira
 tipografia. Fotos de origens diferentes, ou escuras demais: "Ajuste de cor da foto", em `regras.md`.
 
@@ -186,13 +186,13 @@ tipografia. Fotos de origens diferentes, ou escuras demais: "Ajuste de cor da fo
 
 Escreva os cards num arquivo `"$PRJ/cards.json"`: uma lista, um objeto por card, com `papel`
 (`capa`, `meio` ou `fecho`), `tipo` (o nome da receita), `fundo` e `pecas`, no formato dos
-exemplos de `conteudo-para-forma.md`. Parta do exemplo da receita e adapte à foto e à marca: a
-posição sai da área calma, o acabamento sai da marca, a assinatura entra em todos os cards (regra
-20). Duas coisas desde a primeira versão, porque cada uma custa uma rodada se ficar pra depois. O
-tamanho da letra sai da quantidade de texto do card (a escala de "Medidas de partida", em
-`regras.md`: pouco texto, letra grande). E a quebra de linha é feita à mão (`\n`), no sentido da
-frase: texto que quebra sozinho deixa artigo pendurado no fim da linha e palavra sozinha na última.
-Depois, o ciclo:
+exemplos de `conteudo-para-forma.md` (todos os campos, com valores e padrões: `base/pecas.md`).
+Parta do exemplo da receita e adapte à foto e à marca. Onde o texto vai sai da escada: área calma;
+se a foto não tem, card partido (foto numa parte, painel liso na outra); foto cheia com tratamento
+só na capa, no fecho e quando a foto é o conteúdo. O acabamento sai da marca, e a assinatura entra
+em todos os cards (regra 20). Duas coisas desde a primeira versão: o tamanho da letra sai da
+quantidade de texto (a escala de "Medidas de partida", em `regras.md`: pouco texto, letra grande), e
+a quebra de linha é feita à mão (`\n`), no sentido da frase, em coluna estreita. O ciclo:
 
 ```bash
 cm compor "$PRJ" "$PRJ/cards.json"   # troca todos os cards do projeto e dá os ids (c1, p1…)
@@ -202,23 +202,27 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
 ```
 
 - **`medir`** existe porque o tamanho de um texto só se sabe depois de desenhado. Use o `a` que
-  ele devolve pra encostar uma peça na outra (o `y` da de baixo é o `y` + `a` da de cima) e
+  ele devolve pra encostar uma peça na outra (o `y` da de baixo é o `y` + `a` da de cima; tarja
+  alinhada à direita ou ao centro leva `ancora`, sem conta de largura) e
   `linhas` e `estoura` pra ver se a quebra saiu como você quis. E veja quanto da altura o bloco
   ocupa: em card sem foto, de metade a dois terços; menos que isso, a letra sobe dentro da faixa.
-  (Tarja alinhada à direita ou ao centro leva `ancora`, sem conta de largura.)
 - **`conferir`** sai com código 1 quando há erro. Erro você corrige sempre. Aviso você corrige
   ou mantém com motivo, e esse motivo vai pra pessoa em uma linha. `regras.md` diz o que cada
-  código olha; `--json` devolve os achados com o card e a peça. Três casos:
+  código olha; `--json` devolve os achados com o card e a peça. Cinco casos:
   - E1 onde não há rosto é análise errada: volte ao passo 6 e corrija a foto, não o card.
-  - A8, três cards seguidos com o texto do mesmo lado: espelhe um deles pelas saídas de
-    `conteudo-para-forma.md` ("Varie o lado do bloco").
-  - A9, card de cor com o conteúdo em menos de 38% da altura: é letra pequena pra pouco texto.
-    Suba o tamanho; não troque o `tipo` pra `texto-literario` pra calar o aviso. Só fica em
-    marca de texto pequeno por identidade, e aí você conta à pessoa.
+  - A8, três cards seguidos com o texto do mesmo lado: troque o lado num deles, ou faça dele um
+    card partido com o painel do outro lado (`conteudo-para-forma.md`, "O bloco muda de lugar").
+  - A9, card de cor com o conteúdo em menos de 38% da altura: é letra pequena pra pouco texto. Suba o
+    tamanho; não troque o `tipo` pra `texto-literario` pra calar. Só fica em marca de texto pequeno.
+  - A10, texto sobre parte movimentada da foto: leve o bloco pra área calma ou parta o card.
+    Escurecer mais não adianta, porque ele mede a foto sem tratamento. Só fica num título curto
+    de capa ou de fecho, ou na peça gigante que atravessa a emenda de propósito, e você conta.
+  - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`;
+    num card partido, a assinatura vai pro meio do painel.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de
   perto, abra `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de
   `regras.md`, card por card: são os defeitos que nenhum código acusa (texto em cima do produto,
-  palavra sozinha na última linha, bloco sempre no mesmo canto, metade do card sobrando).
+  palavra sozinha na última linha, três blocos seguidos no pé, foto cheia em todos os cards).
 
 Corrija no `cards.json`, rode `compor` e o ciclo de novo. Repita até o `conferir` não ter erro e
 a folha estar boa pelo seu olho. **Nunca mostre à pessoa um carrossel que você não olhou**: o
@@ -227,8 +231,7 @@ a folha estar boa pelo seu olho. **Nunca mostre à pessoa um carrossel que você
 O que ajuda no caminho:
 - Peça `recorte` (a palavra da capa passando por trás da pessoa): o motor gera o recorte na
   primeira vez que desenha o card e demora um pouco por foto: avise antes. Só em foto com pessoa.
-- Peça `desenho`: o SVG é limpo antes de desenhar e nada carrega da internet. Só entra o que está
-  escrito nele e imagem de dentro do projeto (`marca/elementos/` e `marca/logo.<ext>` já estão lá).
+- Peça `desenho`: só entra o que está escrito no SVG e imagem de dentro do projeto; nada vem da internet.
 - Enquanto você compõe, o `cards.json` é a sua fonte. Depois que mexer com `cm peca` ou
   `cm card` (passo 9), o projeto passou na frente: pra recompor, pegue antes os cards de `cm ler`.
 
@@ -260,9 +263,8 @@ cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
   `fundo`, o `texto` da tarja): mande só o que muda, e o resto fica como estava. `null` devolve um
   campo ao padrão (`{"trat": {"saturacao": null}}`). Lista é trocada inteira: pra mudar uma
   palavra, mande os `trechos` completos. Texto novo só se a pessoa ditou.
-- `card mudar` mexe em `papel`, `tipo` e `fundo`, sem tocar nas peças. Trocar o `tipo` do fundo
-  (de cor pra foto, ou o contrário) substitui o fundo inteiro. Pra trocar o `tipo` de uma peça,
-  remova e adicione outra.
+- `card mudar` mexe em `papel`, `tipo` e `fundo`, sem tocar nas peças. Trocar o `tipo` do fundo (de cor
+  pra foto, ou o contrário) substitui o fundo inteiro. Peça não troca de `tipo`: remova e adicione outra.
 - Foto nova: `cm fotos "$PRJ" --trazer ...`, confira a análise dela (passo 6) e reposicione o
   texto, porque o rosto e a área calma mudaram.
 - Ajuste de cor a pedido ("mais contraste na capa", "clareia essa") é o `trat` da foto, nas
@@ -278,14 +280,12 @@ não fica bom e ofereça o mais perto disso que funciona. Se é só aviso, a dec
 
 ## 10. Exportar
 
-Quando ela pedir, ou disser que está bom:
-
 ```bash
 cm exportar "$PRJ" png      # exportados/01.png, 02.png… em 1080x1350; imprime os caminhos
 ```
 
-Exporte só com o `conferir` sem erro e a última folha olhada. Diga em que pasta ficaram; os
-números são a ordem de postar. Exportar de novo troca os arquivos antigos.
+Exporte quando ela pedir ou disser que está bom, e só com o `conferir` sem erro e a última folha olhada.
+Diga em que pasta ficaram; os números são a ordem de postar. Exportar de novo troca os arquivos antigos.
 
 ## Se algo der errado
 
@@ -303,8 +303,8 @@ números são a ordem de postar. Exportar de novo troca os arquivos antigos.
 - **"não consegui abrir o navegador invisível"**: rode o instalador de novo (passo 1) e repita o comando.
 - **"a foto X não tem pessoa pra recortar: tire a peça recorte do card N"**: a análise (ou a
   sua correção) diz que não há pessoa ali. Tire a peça `recorte` e use outra variação da capa.
-- **"não consegui baixar o modelo que acha a pessoa na foto"**: sem internet, peça pra ela conectar;
-  se a frase fala de certificado, rode o instalador de novo. Depois, `cm fotos` de novo. Sem a análise
-  o `conferir` avisa (A0) que não olhou texto em cima de rosto: confira isso você, na folha.
+- **"não consegui baixar o modelo que acha a pessoa na foto"**: sem internet, peça pra ela conectar; se
+  fala de certificado, rode o instalador de novo. Depois, `cm fotos` de novo. Sem a análise o `conferir`
+  avisa (A0) que não olhou texto em cima de rosto: confira isso você, na folha.
 - **"projeto inválido"**, **"--json inválido"** ou **"não consegui abrir a imagem X"**: a frase traz o
   campo errado ou o arquivo que não está no projeto; `cm fotos "$PRJ"` lista os nomes das fotos.

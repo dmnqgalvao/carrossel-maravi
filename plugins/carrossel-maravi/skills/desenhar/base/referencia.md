@@ -2,7 +2,7 @@
 
 Use este documento quando a marca já tem um estilo e a pessoa te passa designs que ela fez (ou que fizeram pra ela) pra você seguir esse estilo nos carrosséis novos. Você vai olhar muitas páginas, separar o que é identidade do que é hábito de layout e escrever o resultado num `estilo.md` curto, que serve pra um carrossel que ainda não existe. Aprender o estilo não é copiar um post: o que sai daqui são regras, nunca a descrição de um card nem uma frase da copy dela.
 
-O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A9 do `cm conferir`). Leia `regras.md` antes.
+O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A11 do `cm conferir`). Leia `regras.md` antes.
 
 ## 1. De onde vêm as referências
 
@@ -30,8 +30,8 @@ Primeiro, **o que é o quê**, folha por folha: carrossel de feed (1080×1350 ou
 
 Depois, dentro dos carrosséis, duas gavetas que você nunca mistura:
 
-- **Identidade** é o que se repete em todo post, de qualquer assunto: as duas fontes e o papel de cada uma, as cores e o papel de cada uma, a assinatura (arroba, logo, onde fica), a caixa do título, a margem, o raio dos cantos. Vira campos da marca (`fontes`, `cores`, `titulo_caixa`, `assinatura`, `margem`, `cantos`) e entra com `cm marca criar`.
-- **Hábito de layout** é o que a designer faz ao compor: como é a capa, como é o miolo, como é o fecho; quanto texto cabe num card; como o texto convive com a foto (área calma, tarja, escurecido); o nível de enfeite (`seco`, `medio` ou `enfeitado`); os recursos que voltam (um selo, uma seta desenhada, uma fita). Isso vira texto no `estilo.md`.
+- **Identidade** é o que se repete em todo post, de qualquer assunto: as duas fontes e o papel de cada uma, as cores e o papel de cada uma, a assinatura (arroba, logo, onde fica), a caixa do título, a margem, o raio dos cantos. Vira campos da marca (`fontes`, `cores`, `titulo_caixa`, `assinatura`, `margem`, `cantos`) e entra com `cm marca criar`. Procure também o traço gráfico fixo: uma moldura de cor em volta do card, uma faixa, um canto que volta em todo post. Olhe em quais cards ele aparece (às vezes só nos de fundo claro) e meça a espessura. Ele não tem campo próprio: vai pras `observacoes` da marca ("moldura de 24 px em acento nos cards claros") e pra seção Identidade do `estilo.md`.
+- **Hábito de layout** é o que a designer faz ao compor: como é a capa, como é o miolo, como é o fecho; quanto texto cabe num card; como o texto convive com a foto (na área calma, num painel ao lado dela, em tarja, sobre a foto escurecida); o ritmo (se alterna foto cheia com card partido, claro com escuro, e onde o bloco de texto cai a cada card); o que uma série repete de um card pro outro e o que ela muda; qual foto vai pra capa e qual vai pro fecho; o nível de enfeite (`seco`, `medio` ou `enfeitado`); os recursos que voltam (um selo, uma seta desenhada, uma fita). Isso vira texto no `estilo.md`.
 
 Teste pra saber em que gaveta uma coisa cai: se muda de um carrossel pra outro sem que a marca deixe de ser ela, é hábito; se mudar faz a marca virar outra, é identidade. Uma coisa que aparece uma vez só é acidente, não regra: só conta o que se repete em pelo menos três posts.
 
@@ -40,7 +40,7 @@ Teste pra saber em que gaveta uma coisa cai: se muda de um carrossel pra outro s
 Com PDF, `medidas.json` tem, por página, cada trecho de texto com fonte, tamanho (`tam`), cor e posição, tudo normalizado pra um card de 1080 de largura. Use os números:
 
 - tamanho do título e do corpo (os dois `tam` mais comuns por voz) e a razão entre eles, que você compara com a tabela "Medidas de partida" de `regras.md`;
-- margem (`margem_esquerda` do resumo) e a largura da coluna de texto (`l` ÷ 1080);
+- margem (`margem_esquerda` do resumo), a largura da coluna de texto (`l` ÷ 1080) e, nos cards em que a foto ocupa só uma parte, onde fica a emenda entre a foto e o painel;
 - palavras por card (`palavras_por_pagina`): a mediana vira `texto.alvo` e o maior valor que se repete vira `texto.teto`;
 - nome das fontes (`resumo.fontes`) e cores do texto; as cores de fundo vêm de uma quantização das páginas, então confira na folha qual é fundo, qual é acento e qual é foto.
 
@@ -60,11 +60,11 @@ Pergunte o mínimo, e junto, numa mensagem só:
 Escreva o texto e grave: `cm referencia estilo <marca> --gravar estilo.md`. A identidade vai pelos campos: `cm marca criar <marca> --json '{…}'` (as observações da marca recebem o que for recado curto, como "sem verde-limão"). Se a marca já existe, junte a identidade nova à que ela tem. O arquivo tem sempre estas seções, nesta ordem, cada uma com regras que valem pra um carrossel novo:
 
 - `## Identidade`: fontes, cores, assinatura, caixa do título, margem, cantos (o que foi pro `cm marca criar`, em uma linha cada, mais o que não cabe nos campos).
-- `## Capa`: o que ocupa o card, o que carrega a capa, quanto texto, onde o título cai.
-- `## Miolo`: composição típica, como o bloco de texto se posiciona, o que muda de um card pro outro.
+- `## Capa`: que foto vai pra capa, o que carrega a capa, quanto texto, onde o título cai.
+- `## Miolo`: as composições que voltam (foto cheia, card partido e em que arranjos, card de cor), como o bloco de texto se posiciona, e, numa série, qual é o conjunto de texto que se repete e se a composição gira.
 - `## Fecho`: como termina, o tom, o tamanho da chamada.
-- `## Ritmo`: alternância de fundos, quantos cards, como o assunto avança.
-- `## Fotos`: tipo de foto, quanto ocupa, tratamento (escurecer, ajuste de cor), como convive com o texto.
+- `## Ritmo`: o que alterna de um card pro outro (foto cheia e card partido, claro e escuro, o lugar do bloco), quantos cards, como o assunto avança.
+- `## Fotos`: tipo de foto, quanto ocupa (o card todo, a metade, uma faixa), tratamento (escurecer, ajuste de cor), como convive com o texto.
 - `## Recursos`: selos, setas, tarjas, elementos da marca, e quando cada um aparece.
 - `## Nunca`: o que a pessoa não quer e o que as referências nunca fazem.
 - `## Medidas`: título, corpo, razão, margem, palavras por card, cada um com a faixa medida e se é medida ou estimativa.

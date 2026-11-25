@@ -3,7 +3,9 @@
 Os exemplos em json dos documentos são conferidos contra o esquema de verdade (`projeto.validar`),
 contra a lista de campos que o motor conhece e contra as regras do `conferir` que não dependem de medida."""
 
+import ast
 import importlib.util
+import inspect
 import json
 import os
 import re
@@ -23,7 +25,10 @@ GERADOR = os.path.join(RAIZ, "tools", "gerar_esquemas.py")
 CASOS = ["personagem-e-fato", "lista-em-serie", "lista-no-card", "comparacao", "processo", "numero",
          "dado-denso", "frase-de-efeito", "pergunta-e-resposta", "prova", "historia", "texto-literario", "tecnico"]
 RECEITAS = ["capa"] + CASOS + ["fecho"]
+# formas que valem pra qualquer tipo de conteúdo: têm seção e esquema como as receitas, mas não são `tipo` de card
+FORMAS = ["card-partido"]
 PARTES = ["Quando", "Peças", "Variações", "Quanto cabe", "Esquema"]
+CARD_L, CARD_A = 1080, 1350
 
 # A lista de termos que não podem aparecer (nomes de quem serviu de referência) é privada:
 # fica em `.termos-privados.txt` na raiz, fora do git. Uma expressão regular por linha; `#` é comentário.
@@ -93,6 +98,30 @@ def _exemplos():
     return saida
 
 
+def _cobre_o_card(p):
+    return p["x"] <= 0 and p["y"] <= 0 and p["x"] + p["l"] >= CARD_L and p["y"] + p["a"] >= CARD_A
+
+
+def _paineis(card):
+    """As formas que fazem de painel: retângulo cheio de cor, com pelo menos um quarto do card."""
+    return [p for p in card.get("pecas", []) if p["tipo"] == "forma" and p["forma"] == "ret" and p.get("cor")
+            and p["l"] * p["a"] >= 0.25 * CARD_L * CARD_A]
+
+
+def _partido(card):
+    """Card partido: fundo de cor, uma foto que não cobre o card inteiro e um painel liso."""
+    fotos = [p for p in card.get("pecas", []) if p["tipo"] == "foto" and not _cobre_o_card(p)]
+    return (card.get("fundo") or {}).get("tipo", "cor") == "cor" and bool(fotos) and bool(_paineis(card))
+
+
+def _arranjo(card):
+    """Em que parte do card o painel fica."""
+    painel = _paineis(card)[0]
+    if painel["l"] >= CARD_L:
+        return "faixa em cima" if painel["y"] <= 0 else "faixa embaixo"
+    return "painel à esquerda" if painel["x"] <= 0 else "painel à direita"
+
+
 def _gerador():
     spec = importlib.util.spec_from_file_location("gerar_esquemas", GERADOR)
     modulo = importlib.util.module_from_spec(spec)
@@ -104,7 +133,7 @@ def _gerador():
 
 def test_treze_casos_mais_capa_e_fecho():
     secoes = _receitas()
-    for slug in RECEITAS:
+    for slug in RECEITAS + FORMAS:
         assert slug in secoes, "falta a seção ## %s" % slug
         corpo = secoes[slug]
         posicoes = []
@@ -146,11 +175,12 @@ def test_regras_tem_as_quatro_secoes():
 
 
 def test_regras_dizem_o_que_o_conferir_pega():
+    """Os códigos saem do módulo: regra nova no `conferir` sem linha em `regras.md` quebra aqui."""
     texto = _ler("regras.md")
     codigos = [f.__name__.lstrip("_").upper() for f in conferir.REGRAS]
-    assert codigos == ["E%d" % n for n in range(1, 7)] + ["A%d" % n for n in range(1, 10)]
+    assert all(re.match(r"^[EA]\d+$", c) for c in codigos) and {"E1", "A9", "A10", "A11"} <= set(codigos)
     for codigo in codigos:
-        assert re.search(r"\b%s\b" % codigo, texto), "regras.md não cita o código %s do conferir" % codigo
+        assert re.search(r"`conferir %s`" % codigo, texto), "regras.md não diz que regra o %s do conferir confere" % codigo
     assert "só o olho" in texto
 
 
@@ -173,9 +203,9 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 
 
 def test_tamanho_cabe_na_leitura():
-    """O modelo lê os três inteiros a cada carrossel."""
+    """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
-                       ("referencia.md", 150)):
+                       ("referencia.md", 150), ("pecas.md", 160)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 
@@ -326,6 +356,7 @@ TIPOGRAFICO_QUIETO = "texto-literario"
 # receitas em que o título não sai da escala: a capa (palavra-chave de 2 a 4 vezes o resto), o número
 # (o algarismo é o card) e a comparação (dois blocos iguais dividem a altura)
 TITULO_FORA_DA_ESCALA = ("capa", "numero", "comparacao")
+GLIFO_GIGANTE = 200   # título de uma palavra só deste tamanho pra cima é a letra ou o número que carrega o card
 
 
 def _escala():
@@ -346,6 +377,10 @@ def _textos(card):
         if campos:
             saida.append((campos["papel"], campos["tam"], sum(len(tr["t"].split()) for tr in campos["trechos"])))
     return saida
+
+
+def _tem_foto(card):
+    return (card.get("fundo") or {}).get("tipo") == "foto" or any(p["tipo"] == "foto" for p in card.get("pecas", []))
 
 
 def _tipograficos():
@@ -373,7 +408,7 @@ def test_exemplos_seguem_a_escala():
     assert escala, "não achei a tabela da escala em regras.md"
     vistos = 0
     for slug, corpo in _receitas().items():
-        for card in _blocos_json(corpo) if slug in RECEITAS else []:
+        for card in _blocos_json(corpo) if slug in RECEITAS + FORMAS else []:
             if card.get("tipo") == TIPOGRAFICO_QUIETO:
                 continue
             textos = _textos(card)
@@ -381,13 +416,32 @@ def test_exemplos_seguem_a_escala():
             faixa = [f for f in escala if f[0] <= palavras <= f[1]]
             assert len(faixa) == 1, "%s: %d palavras não cabem em faixa nenhuma" % (slug, palavras)
             _, _, t0, t1, b0, b1 = faixa[0]
-            for papel, tam, _ in textos:
-                if papel == "titulo" and slug not in TITULO_FORA_DA_ESCALA:
+            for papel, tam, n in textos:
+                gigante = n == 1 and tam >= GLIFO_GIGANTE
+                if papel == "titulo" and slug not in TITULO_FORA_DA_ESCALA and not gigante:
                     assert t0 <= tam <= t1, "%s (%d palavras): título %s fora de %d a %d" % (slug, palavras, tam, t0, t1)
                 if papel == "corpo" and slug != "capa":
                     assert b0 <= tam <= b1, "%s (%d palavras): corpo %s fora de %d a %d" % (slug, palavras, tam, b0, b1)
             vistos += 1
     assert vistos >= len(RECEITAS) - 1
+
+
+def test_corpo_de_card_com_foto_e_pouco_texto_fica_no_alto_da_faixa():
+    """Card com foto e até 30 palavras: corpo de 44 pra cima (linha larga com letra pequena é o defeito)."""
+    medidas = _secoes(_ler("regras.md"))["Medidas de partida"]
+    assert re.search(r"até 30 palavras[^.\n]*44", medidas), "Medidas de partida não dá o corpo do card com foto"
+    assert "linha larga com letra pequena" in _ler("regras.md").lower()
+    vistos = 0
+    for slug, corpo in _receitas().items():
+        for card in _blocos_json(corpo) if slug in RECEITAS + FORMAS else []:
+            soltos = [p for p in card["pecas"] if p["tipo"] == "texto" and p["papel"] == "corpo"]
+            palavras = sum(n for papel, _, n in _textos(card) if papel != "assinatura")
+            if not _tem_foto(card) or palavras > 30 or not soltos:
+                continue
+            for p in soltos:
+                assert p["tam"] >= 44, "%s (%d palavras, com foto): corpo %s abaixo de 44" % (slug, palavras, p["tam"])
+            vistos += 1
+    assert vistos >= 5
 
 
 @pytest.mark.navegador
@@ -412,10 +466,230 @@ def test_receitas_tipograficas_ocupam_o_card(tmp_path, dados):
         assert altura >= 0.5 * 1350, "%s: o texto ocupa só %d%% da altura do card" % (slug, 100 * altura / 1350)
 
 
+# ---------------------------------------------------------------- o que a primeira prova ensinou
+
+def _linha_da_regra(n):
+    """O parágrafo da regra `n` de `regras.md` (com a tabela e as linhas recuadas que vêm junto)."""
+    m = re.search(r"^%d\. .*?(?=^\d+\. |^## |\Z)" % n, _ler("regras.md"), re.M | re.S)
+    assert m, "não achei a regra %d" % n
+    return m.group(0)
+
+
+def _conjunto(card):
+    """As peças de texto do card, na ordem, sem posição: papel, tamanho, entrelinha e voz e peso de cada trecho."""
+    return [(p["papel"], p["tam"], p.get("entrelinha"), [(tr["voz"], tr.get("peso")) for tr in p["trechos"]])
+            for p in card["pecas"] if p["tipo"] == "texto" and p["papel"] != "assinatura"]
+
+
+def _lugares(card):
+    return [(p["x"], p["y"]) for p in card["pecas"] if p["tipo"] == "texto" and p["papel"] != "assinatura"]
+
+
+def test_card_partido_tem_receita_e_dois_exemplos():
+    secoes = _receitas()
+    assert "card-partido" in secoes, "falta a seção ## card-partido"
+    assert list(secoes).index("card-partido") < list(secoes).index("capa"), "o card partido vem antes das receitas"
+    corpo = secoes["card-partido"]
+    partidos = [c for c in _blocos_json(corpo) if _partido(c)]
+    assert len(partidos) >= 2, "pelo menos dois exemplos com foto numa parte e painel liso na outra"
+    assert len(set(_arranjo(c) for c in partidos)) >= 2, "os exemplos mostram arranjos diferentes"
+    for card in partidos:
+        painel = _paineis(card)[0]
+        assert card["fundo"]["cor"] == painel["cor"], "o fundo do card leva a cor do painel"
+        for p in card["pecas"]:
+            if p["tipo"] != "texto":
+                continue
+            dentro = (painel["x"] <= p["x"] and p["x"] + p["l"] <= painel["x"] + painel["l"]
+                      and painel["y"] <= p["y"] < painel["y"] + painel["a"])
+            assert dentro, "%s: o texto %r fica no painel, não na foto" % (_arranjo(card), p["trechos"][0]["t"][:20])
+    for termo in ("painel à esquerda", "painel à direita", "foto em cima", "foto embaixo", "`enq`", "emenda",
+                  "paleta", "atravessa", "A10", "não é um `tipo`"):
+        assert termo in corpo, "a receita do card partido não fala de %s" % termo
+    # os quatro arranjos têm exemplo em algum lugar do documento
+    assert set(_arranjo(c) for _, c in _exemplos() if _partido(c)) == {
+        "painel à esquerda", "painel à direita", "faixa em cima", "faixa embaixo"}
+
+
+def test_escada_poe_o_card_partido_antes_do_tratamento():
+    """Sobre foto: área calma; senão card partido; foto cheia com o modo da marca só quando a foto fica inteira."""
+    antes = _receitas()["Antes de posicionar: o que a foto diz"]
+    degraus = [antes.find(t) for t in ("**(a)", "**(b)", "**(c)")]
+    assert -1 not in degraus and degraus == sorted(degraus), "faltam os três degraus da escada, em ordem"
+    a, b, c = [antes[i:].split("\n")[0] for i in degraus]   # cada degrau é um item da lista, numa linha só
+    assert "área calma" in a and "card partido" in b and "legibilidade" in c
+    assert "legibilidade" not in a + b, "o modo de legibilidade só entra no último degrau"
+    for termo in ("capa", "fecho", "contraste", "assunto"):
+        assert termo in c, "o último degrau não fala de %s" % termo
+    for nome in DOCS:
+        m = re.search(r"aplique o modo de legibilidade|Sem área calma: modo de legibilidade", _ler(nome))
+        assert not m, "%s ainda manda tratar a foto antes de partir o card: %r" % (nome, m.group(0))
+
+
+def test_legibilidade_e_o_padrao_e_nao_o_unico_modo():
+    regra = _linha_da_regra(18)
+    for termo in ("padrão", "card partido", "`suporte`", "inteira"):
+        assert termo in regra, "a regra 18 não fala de %s" % termo
+    regra10 = _linha_da_regra(10)
+    assert "card partido" in regra10 and "`conferir A10`" in regra10
+
+
+def test_ritmo_alterna_foto_cheia_e_card_partido():
+    regra = _linha_da_regra(15)
+    for termo in ("card partido", "claro", "escuro", "três cards seguidos", "pé do card", "`conferir A8`", "`conferir A7`"):
+        assert termo in regra, "a regra 15 não fala de %s" % termo
+    sequencia = _ler("conteudo-para-forma.md").split("## Antes de posicionar")[0]
+    for termo in ("foto cheia", "card partido", "A8"):
+        assert termo in sequencia, "o bloco de ritmo de conteudo-para-forma.md não fala de %s" % termo
+
+
+def test_serie_ensina_conjunto_fixo_e_composicao_que_gira():
+    corpo = _receitas()["lista-em-serie"]
+    cards = [c for c in _blocos_json(corpo) if c.get("tipo") == "lista"]
+    cheias = [c for c in cards if c["fundo"]["tipo"] == "foto"]
+    partidos = [c for c in cards if _partido(c)]
+    assert cheias and partidos, "a série mostra um item em foto cheia e um em card partido"
+    assert len(_conjunto(cheias[0])) >= 3
+    assert _conjunto(cheias[0]) == _conjunto(partidos[0]), "o conjunto de texto é o mesmo nos dois itens"
+    assert _lugares(cheias[0]) != _lugares(partidos[0]), "e a composição muda de um pro outro"
+    for termo in ("conjunto", "gira", "mesmo enquadramento", "composição"):
+        assert termo in corpo, "a receita da série não fala de %s" % termo
+    velha = re.compile(r"repete\w* o layout|repetido igual|mesmo layout com a foto mudando|um layout só", re.I)
+    for nome in DOCS + ("referencia.md",):
+        m = velha.search(_ler(nome))
+        assert not m, "%s ainda diz que a série repete o layout: %r" % (nome, m.group(0))
+
+
+def test_capa_fica_com_o_unico_rosto():
+    regra = _linha_da_regra(13)
+    for termo in ("só uma", "capa", "atmosfera", "duas ou mais"):
+        assert termo in regra, "a regra 13 não fala de %s" % termo
+    fecho = _parte(_receitas()["fecho"], "Peças")
+    assert "atmosfera" in fecho and "só uma" in fecho
+    assert "de preferência o rosto da capa" not in _ler("conteudo-para-forma.md")
+    sequencia = _ler("conteudo-para-forma.md").split("## Antes de posicionar")[0]
+    assert re.search(r"só uma[^.\n]*rosto[^.\n]*capa", sequencia), "o casamento de fotos e cards não dá o rosto único à capa"
+
+
+def _celulas(linha):
+    return [c.strip() for c in linha.strip().strip("|").split("|")]
+
+
+def test_seco_permite_cor_de_acento_na_palavra_que_carrega():
+    regra = _linha_da_regra(21)
+    tabela = [_celulas(l) for l in regra.splitlines() if l.strip().startswith("|")]
+    coluna = tabela[0].index("`seco`")
+    destaque, = [l for l in tabela if l[0] == "destaque"]
+    assert "acento" in destaque[coluna] and "único" in destaque[coluna], "o seco não permite a cor de acento: %r" % destaque[coluna]
+    velha = re.compile(r"`seco`: [^.\n]*(o destaque é só|nada mais|na cor do texto, e o destaque)")
+    for nome in DOCS:
+        m = velha.search(_ler(nome))
+        assert not m, "%s ainda proíbe cor no seco: %r" % (nome, m.group(0))
+    for slug in ("capa", "numero", "frase-de-efeito"):
+        marca = [l for l in _receitas()[slug].splitlines() if l.startswith("- *Marca:*")][0]
+        seco = re.search(r"`seco`: ([^.]*)\.", marca).group(1)
+        assert "acento" in seco, "%s: a linha do seco não diz onde a cor de acento pode entrar" % slug
+
+
+def test_traco_fixo_da_marca_tem_onde_morar():
+    """Moldura, faixa ou canto que a marca usa sempre: escrito nas observações ou no estilo, desenhado com forma."""
+    regras = _secoes(_ler("regras.md"))["Depende da marca"]
+    tracos = [l for l in regras.splitlines() if "moldura" in l and "`observacoes`" in l]
+    assert len(tracos) == 1, "falta a linha do traço fixo da marca (moldura, faixa, canto)"
+    for termo in ("`estilo.md`", "`forma`", "`contorno`"):
+        assert termo in tracos[0], "a linha do traço fixo da marca não fala de %s" % termo
+    assert "moldura" in _ler("referencia.md")
+
+
+def _texto_constante(no):
+    """A string de um nó `ast` que é um literal de texto (ou o índice que embrulha um, no Python 3.8); senão None."""
+    no = getattr(no, "value", no) if type(no).__name__ == "Index" else no
+    return no.value if isinstance(no, ast.Constant) and isinstance(no.value, str) else None
+
+
+def _campos_que_a_validacao_le():
+    """Todo nome de campo que `projeto.validar` confere, tirado do código da validação (e não de uma lista daqui)."""
+    campos = set(projeto.AJUSTES_COR)
+    for func in ast.walk(ast.parse(inspect.getsource(projeto))):
+        if not (isinstance(func, ast.FunctionDef) and (func.name.startswith("_val_") or func.name == "validar")):
+            continue
+        for no in ast.walk(func):
+            achados = []
+            if isinstance(no, ast.Call) and getattr(no.func, "id", "") == "_checar":
+                achados.append(no.args[3])                         # _checar(erros, caminho, obj, "campo", …)
+            elif isinstance(no, ast.Call) and getattr(no.func, "attr", "") == "get" and no.args:
+                achados.append(no.args[0])                         # obj.get("campo")
+            elif isinstance(no, ast.For) and isinstance(no.iter, ast.Tuple):
+                achados += no.iter.elts                            # for k in ("x", "y", "zoom")
+            elif isinstance(no, ast.Compare) and any(isinstance(o, (ast.In, ast.NotIn)) for o in no.ops):
+                achados.append(no.left)                            # "campo" in obj
+            elif isinstance(no, ast.Subscript):
+                achados.append(no.slice)                           # obj["campo"]
+            campos |= set(t for t in map(_texto_constante, achados) if t)
+    return campos
+
+
+def test_pecas_md_cobre_todos_os_campos():
+    texto = _ler("pecas.md")
+    campos = _campos_que_a_validacao_le()
+    assert {"papel", "fundo", "enq", "zoom", "trat", "escurecer", "saturacao", "trechos", "marca_texto", "espaco_letras",
+            "apoio", "sangra", "contorno", "esp", "ancora", "pad", "svg", "rot", "formato", "conceito"} <= campos
+    assert len(campos) >= 50 and all(re.match(r"^[a-z_]+$", c) for c in campos), sorted(campos)
+    for campo in sorted(campos):
+        assert "`%s`" % campo in texto, "pecas.md não explica o campo `%s`" % campo
+    valores = (projeto.PAPEIS_CARD + projeto.TIPOS_PECA + projeto.PAPEIS_TEXTO + projeto.VOZES + projeto.ALINHAMENTOS
+               + projeto.CAIXAS + projeto.FORMAS + projeto.NOMES_PALETA + ("sombra",))
+    for valor in valores:
+        assert "`%s`" % valor in texto, "pecas.md não dá o valor `%s`" % valor
+    for titulo in ("Card", "Fundo", "Texto", "Foto", "Recorte", "Forma", "Tarja", "Desenho"):
+        assert any(t.startswith(titulo) for t in _secoes(texto)), "pecas.md não tem a seção %s" % titulo
+
+
+def _foto_movimentada(semente):
+    """Manchas de claro e escuro de 16 px no quadro inteiro: uma foto cheia de detalhe, sem área calma."""
+    import numpy as np
+    from PIL import Image
+    base = np.random.RandomState(semente).randint(28, 229, size=(85, 68)).astype("uint8")
+    return Image.fromarray(base).resize((1088, 1360), Image.NEAREST).crop((0, 0, CARD_L, CARD_A)).convert("RGB")
+
+
+def _medir_e_conferir(pasta, cards, fotos):
+    from motor import render
+    projeto.gravar(pasta, {"versao": 1, "nome": "partidos", "marca": {}, "cards": cards})
+    with render.Sessao(pasta) as s:
+        medidas = s.medir()
+        fundos = {c["id"]: s.fundo_sem_texto(c["id"]) for c in cards}
+        return conferir.regras(s.projeto, medidas, {}, fundos, fotos)
+
+
+@pytest.mark.navegador
+def test_exemplos_de_card_partido_sem_a10_nem_a11(tmp_path, dados):
+    """Medido de verdade, com a foto cheia de detalhe: o texto de todo card partido está no painel liso."""
+    exemplos = [card for _, card in _exemplos() if _partido(card)]
+    assert len(exemplos) >= 4
+    cards = [dict(card, id="c%d" % i, pecas=[dict(p, id="p%d" % j) for j, p in enumerate(card["pecas"], 1)])
+             for i, card in enumerate(exemplos, 1)]
+    pasta = str(tmp_path / "prj")
+    os.makedirs(os.path.join(pasta, "fotos"))
+    fotos = {}
+    for card in cards:
+        for p in card["pecas"]:
+            if p["tipo"] == "foto" and p["arquivo"] not in fotos:
+                fotos[p["arquivo"]] = _foto_movimentada(len(fotos))
+                fotos[p["arquivo"]].save(os.path.join(pasta, p["arquivo"]), quality=92)
+    achados = _medir_e_conferir(pasta, cards, fotos)
+    ruins = [a for a in achados if a["nivel"] == "erro" or a["regra"] in ("A10", "A11")]
+    assert ruins == [], [a["msg"] for a in ruins]
+    # a contraprova: os mesmos textos com a mesma foto no card todo, sem painel, disparam o A10 em todos os cards
+    cheios = [dict(card, fundo={"tipo": "foto", "arquivo": [p for p in card["pecas"] if p["tipo"] == "foto"][0]["arquivo"]},
+                   pecas=[p for p in card["pecas"] if p["tipo"] == "texto"]) for card in cards]
+    achados = _medir_e_conferir(pasta, cheios, fotos)
+    assert set(a["card"] for a in achados if a["regra"] == "A10") == set(c["id"] for c in cards)
+
+
 # ---------------------------------------------------------------- esquemas
 
 def test_esquemas_existem_e_sao_1080x1350():
-    for slug in RECEITAS:
+    for slug in RECEITAS + FORMAS:
         caminho = os.path.join(ESQUEMAS, slug + ".svg")
         assert os.path.exists(caminho), "falta o esquema %s.svg" % slug
         with open(caminho, encoding="utf-8") as f:
@@ -424,14 +698,14 @@ def test_esquemas_existem_e_sao_1080x1350():
         ET.fromstring(svg)  # é XML bem formado
         for cor in re.findall(r"#[0-9a-fA-F]{6}\b", svg):
             assert cor[1:3] == cor[3:5] == cor[5:7], "%s.svg: %s não é cinza" % (slug, cor)
-    sobrando = set(n for n in os.listdir(ESQUEMAS) if not n.startswith(".")) - set(s + ".svg" for s in RECEITAS)
+    sobrando = set(n for n in os.listdir(ESQUEMAS) if not n.startswith(".")) - set(s + ".svg" for s in RECEITAS + FORMAS)
     assert not sobrando, "esquema sem receita: %s" % ", ".join(sorted(sobrando))
 
 
 def test_esquemas_correspondem_ao_exemplo_da_receita():
     gerador = _gerador()
     secoes = _receitas()
-    for slug in RECEITAS:
+    for slug in RECEITAS + FORMAS:
         card = _blocos_json(_parte(secoes[slug], "Peças"))[0]
         with open(os.path.join(ESQUEMAS, slug + ".svg"), encoding="utf-8") as f:
             svg = f.read()

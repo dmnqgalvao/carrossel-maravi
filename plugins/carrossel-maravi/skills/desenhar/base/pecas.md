@@ -1,0 +1,133 @@
+# Campos de card, fundo e peça
+
+Página de consulta pra hora de escrever o `cards.json`: todo campo que o projeto aceita, os valores, o padrão e pra que serve. O que fazer com cada um é assunto de `regras.md` e de `conteudo-para-forma.md`.
+
+- Medidas em px do card, que tem 1080 × 1350, com a origem no canto de cima à esquerda.
+- Cor é um nome da paleta da marca (`fundo_claro`, `fundo_escuro`, `texto_claro`, `texto_escuro`, `acento`, `acento2`) ou um hex `#rrggbb`. Use o nome (regra 16).
+- Campo opcional que fica de fora vale o padrão. Campo obrigatório que falta, ou valor fora da lista, faz o `cm compor` recusar o arquivo e dizer qual é.
+- Campo com o nome errado não dá erro: é ignorado em silêncio, e a peça sai com o padrão. Se um ajuste "não pegou", confira a grafia aqui.
+
+## Card
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `papel` | `capa`, `meio`, `fecho` | obrigatório | o lugar do card no carrossel; o `conferir` usa (A6 na capa, A7 no meio) |
+| `tipo` | texto livre | vazio | o nome da receita do conteúdo. Dois valores mudam o `conferir`: `lista` marca um card de série (o A7 e o A8 não o contam) e `texto-literario` dispensa o A9 |
+| `fundo` | objeto (seção seguinte) | cor `fundo_claro` | o que fica atrás de todas as peças |
+| `pecas` | lista de peças | lista vazia | a ordem é a camada: a primeira fica mais ao fundo |
+| `id` | 1 a 40 letras sem acento, números, `-` ou `_` | o `cm compor` dá: `c1`, `c2`… | não escreva. É por ele que `cm card` e `cm peca` acham o card (`folha` é reservado) |
+
+O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto do `projeto.json` é o motor que escreve: `versao`, `nome`, `formato` (um objeto com `l` e `a`, 1080 e 1350), `marca` (vem do `cm marca aplicar`), `conceito` (vem do `cm conceito`) e `cards`.
+
+## Fundo
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `tipo` | `cor` ou `foto` | obrigatório | cor chapada, ou uma foto cobrindo o card inteiro |
+| `cor` | cor | obrigatório no fundo de cor | num card partido, é a cor do painel |
+| `arquivo` | caminho dentro do projeto | obrigatório no fundo de foto | `fotos/nome.jpg`, como o `cm fotos` listou |
+| `enq` | objeto | centro, sem zoom | o enquadramento, igual ao da peça foto |
+| `trat` | objeto | sem tratamento | o tratamento, igual ao da peça foto |
+
+Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que ocupa só uma parte do card não é fundo: é peça `foto`.
+
+## Toda peça
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `tipo` | `texto`, `foto`, `recorte`, `forma`, `tarja`, `desenho` | obrigatório | não muda depois: pra trocar, remova a peça e adicione outra |
+| `x`, `y` | número | obrigatórios | o canto de cima à esquerda da caixa (na tarja, o `x` depende da `ancora`) |
+| `l` | número | obrigatório; na tarja, 0 | a largura da caixa. No texto, é a largura da coluna: a linha quebra nela |
+| `a` | número | obrigatório em foto, recorte, forma e desenho | a altura da caixa. Em texto e tarja, deixe de fora: o `cm medir` grava a altura real |
+| `rot` | graus, no sentido horário | 0 | gira a peça em volta do centro dela |
+| `id` | como o do card | o `cm compor` dá: `p1`, `p2`… | não escreva |
+
+## Texto
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `trechos` | lista com pelo menos um trecho | obrigatório | o texto, em pedaços que mudam de voz, peso ou cor |
+| `tam` | número | obrigatório | o tamanho da letra, em px |
+| `papel` | `titulo`, `corpo`, `detalhe`, `assinatura` | obrigatório | `titulo` recebe a caixa da marca (`titulo_caixa`); `corpo` não desce de 30 (E2); `detalhe` é legenda, fonte de dado, rótulo; `assinatura` fica fora das contas de palavras e de tamanhos. O A10 só mede `titulo` e `corpo` |
+| `entrelinha` | número | 1.2 | altura da linha, em vezes o `tam` |
+| `alinhamento` | `esq`, `centro`, `dir` | `esq` | pra que lado as linhas encostam dentro da largura `l` |
+| `caixa` | `normal`, `alta` | `normal` | `alta` põe a peça em maiúsculas, em qualquer papel. No `titulo`, quem manda é a marca |
+| `espaco_letras` | número, em fração do `tam` | 0 | abre as letras: 0.08 numa assinatura em caixa alta |
+| `apoio` | `null` ou `sombra` | `null` | `sombra` põe uma mancha escura e borrada atrás do bloco, pra texto claro sobre foto (regra 18) |
+| `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o E5 e o A3 deixam passar |
+
+Cada trecho:
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `t` | texto | obrigatório | o pedaço da copy. `\n` quebra a linha; o espaço entre dois trechos vai dentro de um deles |
+| `voz` | `grita`, `conversa`, `extra` | obrigatório | qual fonte da marca (regra 16); `extra` só dentro de tarja |
+| `peso` | número de 100 a 900, ou `null` | `null`: o peso da voz na marca | o destaque dentro da frase (regra 6) |
+| `italico` | `true` ou `false` | `false` | |
+| `sublinhado` | `true` ou `false` | `false` | conta como destaque (A2) |
+| `cor` | cor | `texto_escuro` | diga sempre: sem ela o texto some em fundo escuro. Um trecho de cor diferente do resto da peça conta como destaque (A2) |
+| `marca_texto` | cor, ou `null` | `null` | uma faixa de cor atrás do trecho; conta como destaque (A2) |
+
+## Foto
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `arquivo` | caminho dentro do projeto | obrigatório | `fotos/nome.jpg`; textura da marca: `marca/elementos/nome.png` |
+| `enq` | objeto | `{"x": 0.5, "y": 0.5, "zoom": 1}` | que pedaço da foto aparece. A foto sempre cobre a caixa inteira e o que sobra é cortado |
+| `trat` | objeto | sem tratamento | escreva só o que muda |
+| `raio` | número | 0 | arredonda os cantos da caixa |
+
+Dentro do `enq`: `x` e `y` são o ponto da foto que fica no centro da caixa, em fração da foto (0 a 1; 0.5 é o meio). `zoom` aproxima a partir de 1; abaixo de 1 vale 1. Se o ponto pede um pedaço que a foto não tem, a janela encosta na borda da foto.
+
+Dentro do `trat`, aplicados nesta ordem:
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `saturacao`, `contraste`, `brilho` | 0 a 2 | 1 | ajustes de cor (seção "Ajuste de cor da foto" de `regras.md`); `saturacao` 0 é preto e branco |
+| `realces`, `sombras` | -1 a 1 | 0 | mexem só na metade clara ou só na metade escura |
+| `desfoque` | px | 0 | borra a foto |
+| `escurecer` | 0 a 1 | 0 | uma película preta por igual sobre a foto |
+| `degrade` | 0 a 1 | 0 | preto que sobe do pé da caixa da foto até 55% da altura dela |
+
+## Recorte
+
+A pessoa recortada da foto, pra ficar por cima de um texto (variação "palavra atrás da pessoa" da receita `capa`). Só `arquivo` e `enq`, iguais aos da foto de origem, e a mesma caixa (`x`, `y`, `l`, `a`). Não tem `trat`: sai com o tratamento da foto de origem. Só em foto que a análise diz que tem `pessoa`.
+
+## Forma
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `forma` | `ret`, `elipse`, `linha` | obrigatório | retângulo, elipse inscrita na caixa, ou fio |
+| `cor` | cor, ou `null` | `null`: sem preenchimento | o preenchimento. Uma `ret` cheia atrás do texto é o que o `conferir` entende como painel (A10) |
+| `contorno` | `null`, ou um objeto com `cor` e `esp` | `null` | o traço, com `esp` px de espessura, desenhado pra dentro da caixa. Forma só de contorno: `cor` de fora |
+| `raio` | número | 0 | arredonda os cantos da `ret` |
+
+A `linha` é um fio horizontal de `x` a `x + l`, na altura `y`. O `a` é obrigatório mas não desenha nada: use 0. A cor e a espessura vêm do `contorno` (sem ele, 2 px na `cor` da forma, ou em `texto_escuro`). Fio vertical: uma `ret` estreita (`l` 4) ou a `linha` com `rot` 90.
+
+## Tarja
+
+Uma caixa de cor que abraça um texto: os dois andam e giram juntos.
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `cor` | cor | obrigatório | a cor da caixa |
+| `texto` | objeto com os campos da seção Texto (`trechos`, `tam`, `papel`…) | obrigatório | o texto de dentro; não leva `x`, `y` nem `l` |
+| `pad` | objeto com `x` e `y` | `{"x": 24, "y": 12}` | a folga entre o texto e a borda da caixa |
+| `ancora` | `esq`, `centro`, `dir` | `esq` | que ponto da tarja fica em `x`: a borda esquerda, o meio ou a borda direita. O `y` é sempre o topo |
+| `l` | número | 0 | 0: a tarja tem a largura do texto. Maior que 0: largura fixa, e o texto quebra dentro dela |
+| `raio` | número | 0 | arredonda os cantos; maior que metade da altura, vira pílula |
+
+Conta como destaque (A2). O texto de dentro não é medido pelo A10.
+
+## Desenho
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `svg` | o texto de um SVG | um dos dois é obrigatório | um traço simples (seta, check, canto de moldura), com o hex copiado de `marca.cores` |
+| `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>` |
+
+O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`).
+
+## O que o `cm medir` devolve
+
+Uma linha por texto e por tarja: `x`, `y`, `l`, `a` são a caixa que o texto ocupa de verdade no card (o `l` é a largura da linha mais comprida, não a da coluna); `linhas` é quantas linhas saíram; `estoura` avisa de palavra mais larga que a caixa (E6). O `y` da peça de baixo é o `y` mais o `a` da de cima, mais a folga que você quiser.

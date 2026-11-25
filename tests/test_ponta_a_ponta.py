@@ -254,7 +254,7 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
     assert campos["name"] == "desenhar"
     for gatilho in ("maravi", "faz um design maravi", "carrossel maravi", "maravi nessa copy", "1080x1350"):
         assert gatilho in campos["description"], "a description não traz %r" % gatilho
-    for doc in ("regras.md", "conteudo-para-forma.md", "conceitos.md", "referencia.md"):
+    for doc in ("regras.md", "conteudo-para-forma.md", "conceitos.md", "referencia.md", "pecas.md"):
         assert "base/" + doc in texto, "o SKILL.md não manda ler base/%s" % doc
     assert "## Se algo der errado" in texto
     assert "instalar.py" in texto and "${CLAUDE_SKILL_DIR}" in texto
@@ -268,6 +268,18 @@ def test_skill_usa_os_comandos_novos_e_nao_os_contornos():
         assert trecho in texto, "o SKILL.md não fala de %s" % trecho
     for contorno in ("playwright install", "edite só essa linha", "com o mesmo `id`"):
         assert contorno not in texto, "o SKILL.md ainda ensina o contorno de uma lacuna que o motor fechou: %r" % contorno
+
+
+def test_skill_ensina_o_que_a_primeira_prova_mostrou():
+    texto = _ler(SKILL_MD)
+    for trecho in ("A10", "A11", "card partido", "base/pecas.md"):
+        assert trecho in texto, "o SKILL.md não fala de %s" % trecho
+    fotos = texto.split("## 6. Fotos")[1].split("## 7.")[0]
+    for trecho in ("sem gente", '"pessoa": null, "rosto": null', "inventa"):
+        assert trecho in fotos, "o passo das fotos não avisa da análise em imagem sem gente (%s)" % trecho
+    compor = texto.split("## 7. Compor")[1].split("## 8.")[0]
+    assert "base/pecas.md" in compor, "o passo de compor aponta pra página de campos"
+    assert "aplique o modo de legibilidade" not in texto
 
 
 def test_skill_cita_todos_os_comandos():
@@ -395,8 +407,11 @@ def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
             json.dumps({"x": cx - r - 100, "y": cy - r + 10, "alinhamento": "esq"})))
     r1 = _cm("conferir", prj, "--json")
     assert r1.returncode == 1
-    assert [(a["regra"], a["card"]) for a in json.loads(r1.stdout)] == [("E1", cards[n_fecho]["id"])]
-    # ...e sem a correção daquela foto o rosto fica sem proteção: o mesmo card passa
+    # (o A10 vem junto e está certo: a cabeça é a parte mais movimentada daquela foto, e o título foi posto nela)
+    fecho = cards[n_fecho]["id"]
+    assert [(a["regra"], a["card"], a["peca"]) for a in json.loads(r1.stdout)] == [
+        ("E1", fecho, titulo["id"]), ("A10", fecho, titulo["id"])]
+    # ...e sem a correção daquela foto o rosto fica sem proteção: o erro some, e só o aviso do fundo movimentado fica
     assert "janela.jpg · pessoa" in _ok(_cm("fotos", prj, "--descartar-correcao", "janela.jpg"))
     r2 = _cm("conferir", prj, "--json")
-    assert r2.returncode == 0 and not [a for a in json.loads(r2.stdout) if a["regra"] == "E1"]
+    assert r2.returncode == 0 and [a["regra"] for a in json.loads(r2.stdout)] == ["A10"]
