@@ -174,8 +174,27 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 
 def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel."""
-    for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200)):
+    for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
+                       ("referencia.md", 150)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
+
+
+def test_referencia_tem_as_secoes():
+    """Os oito pontos de `referencia.md`, em ordem, e os comandos e seções do `estilo.md` que o modelo vai citar."""
+    texto = _ler("referencia.md")
+    titulos = list(_secoes(texto))
+    esperado = ["De onde vêm", "Guardar", "O que separar", "Medir", "O que perguntar", "Escrever o estilo",
+                "Como usar depois", "Limite ético"]
+    assert len(titulos) == 8, titulos
+    for n, (titulo, trecho) in enumerate(zip(titulos, esperado), 1):
+        assert titulo.startswith("%d. " % n) and trecho in titulo, "ponto %d: %r" % (n, titulo)
+    for comando in ("cm referencia guardar", "cm referencia estilo", "cm referencia listar", "--gravar",
+                    "--paginas", "cm marca criar", "estilo.md"):
+        assert comando in texto, "referencia.md não cita `%s`" % comando
+    for secao in ("Identidade", "Capa", "Miolo", "Fecho", "Ritmo", "Fotos", "Recursos", "Nunca", "Medidas"):
+        assert "`## %s`" % secao in texto, "referencia.md não descreve a seção %s do estilo.md" % secao
+    for termo in ("medidas.json", "folhas", "50 páginas", "600 páginas", "estimativa", "E1", "E2", "E3", "regras.md"):
+        assert termo in texto, "referencia.md não fala de %s" % termo
 
 
 # ---------------------------------------------------------------- o que o motor sabe fazer com a foto e a marca

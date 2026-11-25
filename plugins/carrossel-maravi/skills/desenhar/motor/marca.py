@@ -171,6 +171,11 @@ def _pasta(nome):
     return os.path.join(_pasta_marcas(), s)
 
 
+def pasta_da_marca(nome):
+    """Pasta da marca em <dados>/marcas/<slug>/ (não cria nada)."""
+    return _pasta(nome)
+
+
 def _dentro(caminho, pasta):
     caminho, pasta = os.path.realpath(caminho), os.path.realpath(pasta)
     try:
@@ -326,6 +331,11 @@ def _cores_dominantes(im, n=6):
     pal = q.getpalette()
     usados = sorted(q.getcolors(), reverse=True)  # [(quantidade, índice)]
     return [_hex(pal[i * 3:i * 3 + 3]) for _, i in usados][:n]
+
+
+def cores_dominantes(im, n=6):
+    """Até `n` cores (#rrggbb) de uma imagem PIL, da mais presente pra menos."""
+    return _cores_dominantes(im, n)
 
 
 def _sugerir_pdf(caminho):

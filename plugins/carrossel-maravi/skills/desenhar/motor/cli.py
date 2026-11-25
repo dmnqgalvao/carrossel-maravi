@@ -7,16 +7,18 @@ Novos subcomandos: escreva uma função `registrar_xxx(sub)` e coloque em REGIST
 import argparse
 import json
 import os
+import re
 import sys
 
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import buscar, conferir, fontes, foto, marca, previa, projeto, render  # noqa: E402
+from motor import buscar, conferir, fontes, foto, marca, previa, projeto, referencia, render  # noqa: E402
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
 from motor.projeto import ErroProjeto  # noqa: E402
+from motor.referencia import ErroReferencia  # noqa: E402
 from motor.render import ErroFonteFaltando, ErroRender  # noqa: E402
 
 
@@ -199,8 +201,65 @@ def registrar_previa(sub):
     p.set_defaults(func=lambda a: print(os.path.join(os.path.abspath(a.prj), previa.gerar(a.prj)["folha"])))
 
 
+def _intervalo(texto):
+    m = re.match(r"^\s*(\d+)\s*(?:-\s*(\d+))?\s*$", texto or "")
+    if not m:
+        raise ErroReferencia("--paginas precisa de um intervalo como 1-200 (ou um número só)")
+    return int(m.group(1)), int(m.group(2) or m.group(1))
+
+
+def _referencia_guardar(a):
+    paginas = _intervalo(a.paginas) if a.paginas else None
+    r = referencia.guardar(a.marca, a.origem, a.rotulo, paginas)
+    if a.json:
+        _mostrar(r)
+        return
+    print("\n".join(r["folhas"]))
+    print(referencia.descrever(r["resumo"]))
+
+
+def _referencia_listar(a):
+    for r in referencia.listar(a.marca):
+        print("%s: %d páginas, %s" % (r["rotulo"], r["paginas"],
+                                      "com medidas de texto" if r["medidas_de_texto"] else "só imagem"))
+
+
+def _referencia_estilo(a):
+    if a.gravar:
+        try:
+            with open(a.gravar, encoding="utf-8") as f:
+                texto = f.read()
+        except OSError as e:
+            raise ErroReferencia("não consegui abrir %s: %s" % (a.gravar, e))
+        print(referencia.gravar_estilo(a.marca, texto))
+        return
+    texto = referencia.estilo(a.marca)
+    if texto is None:
+        raise ErroReferencia("a marca %s ainda não tem estilo.md. Escreva um e grave com --gravar <arquivo.md>." % a.marca)
+    print(texto)
+
+
+def registrar_referencia(sub):
+    rf = sub.add_parser("referencia", help="aprende o estilo de uma marca a partir de designs existentes"
+                        ).add_subparsers(dest="acao", required=True, metavar="ação")
+    p = rf.add_parser("guardar", help="guarda e mede PDFs, imagens ou pastas de imagens (imprime as folhas de contato)")
+    p.add_argument("marca")
+    p.add_argument("origem", nargs="+", help="PDF, imagem ou pasta de imagens")
+    p.add_argument("--rotulo", help="nome da referência (padrão: ref-1, ref-2…; repetir substitui)")
+    p.add_argument("--paginas", metavar="A-B", help="só estas páginas, de um PDF único (o limite é 600 por chamada)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_referencia_guardar)
+    p = rf.add_parser("listar", help="as referências guardadas da marca")
+    p.add_argument("marca")
+    p.set_defaults(func=_referencia_listar)
+    p = rf.add_parser("estilo", help="mostra o estilo.md da marca, ou grava um novo com --gravar")
+    p.add_argument("marca")
+    p.add_argument("--gravar", metavar="arquivo.md")
+    p.set_defaults(func=_referencia_estilo)
+
+
 REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_conferir,
-                 registrar_previa]
+                 registrar_previa, registrar_referencia]
 
 
 def main(argv=None):
@@ -214,7 +273,7 @@ def main(argv=None):
     except ErroFonteFaltando as e:
         print(str(e), file=sys.stderr)
         return 3
-    except (ErroProjeto, ErroMarca, ErroFonte, ErroRender, ErroFoto) as e:
+    except (ErroProjeto, ErroMarca, ErroFonte, ErroRender, ErroFoto, ErroReferencia) as e:
         print(str(e), file=sys.stderr)
         return 2
     return getattr(args, "saida", 0)

@@ -33,25 +33,39 @@ def _fonte():
     return f
 
 
-def _folha(cards, imagens):
-    """cards: [{id, papel}]; imagens: caminhos dos JPG na mesma ordem."""
-    primeira = Image.open(imagens[0])
-    mini_a = round(MINIATURA_L * primeira.size[1] / primeira.size[0])
-    celula_a = ROTULO_A + mini_a
-    linhas = (len(cards) + COLUNAS - 1) // COLUNAS
+def montar_folha(rotulos, imagens):
+    """Folha de contato: uma miniatura de 320 px de largura por imagem, com o rótulo em amarelo em cima.
+
+    `rotulos` e `imagens` (caminhos) andam juntos. Miniatura mais alta que o dobro da largura é
+    encolhida pra caber; a célula tem a altura da maior miniatura."""
+    minis = []
+    for caminho in imagens:
+        with Image.open(caminho) as im:
+            im = im.convert("RGB")
+            a = round(MINIATURA_L * im.size[1] / im.size[0])
+            if a > 2 * MINIATURA_L:
+                l, a = max(1, round(MINIATURA_L * 2 * MINIATURA_L / a)), 2 * MINIATURA_L
+            else:
+                l = MINIATURA_L
+            minis.append(im.resize((l, a), Image.LANCZOS))
+    celula_a = ROTULO_A + max(m.size[1] for m in minis)
+    linhas = (len(minis) + COLUNAS - 1) // COLUNAS
     largura = COLUNAS * (MINIATURA_L + MARGEM) + MARGEM
     altura = linhas * (celula_a + MARGEM) + MARGEM
     folha = Image.new("RGB", (largura, altura), FUNDO)
     desenho = ImageDraw.Draw(folha)
     fonte = _fonte()
-    for i, (card, caminho) in enumerate(zip(cards, imagens)):
+    for i, (rotulo, mini) in enumerate(zip(rotulos, minis)):
         x = MARGEM + (i % COLUNAS) * (MINIATURA_L + MARGEM)
         y = MARGEM + (i // COLUNAS) * (celula_a + MARGEM)
-        desenho.text((x, y + ROTULO_A // 2), "%s · %s" % (card["id"], card["papel"]),
-                     font=fonte, fill=AMARELO, anchor="lm")
-        with Image.open(caminho) as im:
-            folha.paste(im.convert("RGB").resize((MINIATURA_L, mini_a), Image.LANCZOS), (x, y + ROTULO_A))
+        desenho.text((x, y + ROTULO_A // 2), rotulo, font=fonte, fill=AMARELO, anchor="lm")
+        folha.paste(mini, (x, y + ROTULO_A))
     return folha
+
+
+def _folha(cards, imagens):
+    """cards: [{id, papel}]; imagens: caminhos dos JPG na mesma ordem."""
+    return montar_folha(["%s · %s" % (c["id"], c["papel"]) for c in cards], imagens)
 
 
 def gerar(pasta_prj):

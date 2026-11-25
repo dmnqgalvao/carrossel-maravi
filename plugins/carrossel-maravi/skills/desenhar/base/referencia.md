@@ -1,0 +1,84 @@
+# Aprender uma marca a partir de referências
+
+Use este documento quando a marca já tem um estilo e a pessoa te passa designs que ela fez (ou que fizeram pra ela) pra você seguir esse estilo nos carrosséis novos. Você vai olhar muitas páginas, separar o que é identidade do que é hábito de layout e escrever o resultado num `estilo.md` curto, que serve pra um carrossel que ainda não existe. Aprender o estilo não é copiar um post: o que sai daqui são regras, nunca a descrição de um card nem uma frase da copy dela.
+
+O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A7 do `cm conferir`). Leia `regras.md` antes.
+
+## 1. De onde vêm as referências
+
+O motor só recebe arquivos locais. Buscar, exportar e baixar é com você e com as suas ferramentas, e nada disso entra no repositório nem num projeto: a pasta de referências fica na pasta de dados da pessoa, porque pode ter trabalho de terceiros.
+
+- **Link do Canva.** Se esta sessão tem o conector do Canva, exporte o design em PDF por ele, em lotes de 50 páginas (um PDF pesado falha no meio e você perde o lote todo), e baixe os arquivos. Se não tem, peça pra pessoa baixar em PDF no Canva (Compartilhar, Baixar, PDF) e mandar o arquivo. Prefira PDF a imagem: só o PDF deixa você medir.
+- **Instagram.** Peça prints ou imagens salvas dos posts, de preferência carrosséis inteiros, na ordem. Sem login não dá pra ler o Instagram de forma confiável, e você não tenta burlar isso: nem entrar por conta de terceiros, nem raspar a página. Se a pessoa só tem o link, explique e peça os prints.
+- **Pasta de imagens.** Vale a pasta inteira (só o primeiro nível). Os nomes ordenam as páginas, então peça `01.png`, `02.png`… quando a ordem importa.
+
+Quanto mais carrosséis inteiros, melhor: um post só mostra uma decisão, dez mostram o hábito. Pergunte quais são os mais recentes e quais ela mais gosta, porque marca muda de estilo com o tempo.
+
+## 2. Guardar e olhar tudo
+
+```
+cm referencia guardar <marca> <origem>… [--rotulo R] [--paginas A-B]
+```
+
+A marca não precisa existir ainda. Cada chamada cria `referencias/<rótulo>/` com as páginas (`paginas/pNNN.jpg`), as folhas de contato (`folhas/`), `medidas.json` e `resumo.json`; sem `--rotulo` sai `ref-1`, `ref-2`…, e repetir um rótulo substitui aquela pasta. A numeração segue a ordem das origens que você deu e, dentro do PDF, a ordem das páginas. O limite é 600 páginas por chamada: num PDF maior, rode em partes (`--paginas 1-200`, depois `201-400`); `--paginas` só vale com um PDF único e os números das páginas continuam os do PDF.
+
+O comando imprime os caminhos das folhas, uma por linha (20 páginas cada), e o resumo. **Abra todas as folhas como imagem.** O resumo não substitui o olho: ele diz que a fonte do título tem 72 px, e só a folha mostra que a capa é uma foto com uma palavra gigante. Pule uma folha e você descreve a marca pela metade. `cm referencia listar <marca>` mostra o que já foi guardado.
+
+## 3. O que separar
+
+Primeiro, **o que é o quê**, folha por folha: carrossel de feed (1080×1350 ou parecido), story (9:16), capa de reels, post solto, material que não é de redes (apresentação, cardápio). Só carrossel de feed alimenta o estilo; o resto você anota à parte, pra pessoa, e não mistura. `resumo.formatos` ajuda: um formato que aparece pouco quase sempre é outra coisa.
+
+Depois, dentro dos carrosséis, duas gavetas que você nunca mistura:
+
+- **Identidade** é o que se repete em todo post, de qualquer assunto: as duas fontes e o papel de cada uma, as cores e o papel de cada uma, a assinatura (arroba, logo, onde fica), a caixa do título, a margem, o raio dos cantos. Vira campos da marca (`fontes`, `cores`, `titulo_caixa`, `assinatura`, `margem`, `cantos`) e entra com `cm marca criar`.
+- **Hábito de layout** é o que a designer faz ao compor: como é a capa, como é o miolo, como é o fecho; quanto texto cabe num card; como o texto convive com a foto (área calma, tarja, escurecido); o nível de enfeite (`seco`, `medio` ou `enfeitado`); os recursos que voltam (um selo, uma seta desenhada, uma fita). Isso vira texto no `estilo.md`.
+
+Teste pra saber em que gaveta uma coisa cai: se muda de um carrossel pra outro sem que a marca deixe de ser ela, é hábito; se mudar faz a marca virar outra, é identidade. Uma coisa que aparece uma vez só é acidente, não regra: só conta o que se repete em pelo menos três posts.
+
+## 4. Medir em vez de estimar
+
+Com PDF, `medidas.json` tem, por página, cada trecho de texto com fonte, tamanho (`tam`), cor e posição, tudo normalizado pra um card de 1080 de largura. Use os números:
+
+- tamanho do título e do corpo (os dois `tam` mais comuns por voz) e a razão entre eles, que você compara com a tabela "Medidas de partida" de `regras.md`;
+- margem (`margem_esquerda` do resumo) e a largura da coluna de texto (`l` ÷ 1080);
+- palavras por card (`palavras_por_pagina`): a mediana vira `texto.alvo` e o maior valor que se repete vira `texto.teto`;
+- nome das fontes (`resumo.fontes`) e cores do texto; as cores de fundo vêm de uma quantização das páginas, então confira na folha qual é fundo, qual é acento e qual é foto.
+
+Capa e fecho têm menos texto que o miolo e puxam a mediana pra baixo: calcule o miolo separado, olhando `medidas.json` das páginas do meio. Sem `medidas.json` de texto (prints e imagens), você estima a olho as proporções e escreve que é estimativa: "título em uns 80 px, a julgar pela folha". Estimativa nunca vira número com casa decimal.
+
+## 5. O que perguntar à pessoa
+
+Pergunte o mínimo, e junto, numa mensagem só:
+
+- **O nome das fontes**, quando a referência é imagem: você não consegue ler o nome numa foto. Mostre um card e pergunte "qual é a fonte do título e qual a do corpo?". Se ela não sabe, proponha a mais parecida entre as fontes que acompanham o plugin e diga que é aproximação.
+- **O arquivo da fonte**, quando é paga ou não acompanha o plugin: sem o arquivo o `cm conferir` e o render acusam a fonte que falta, e a marca sai com a fonte errada. Peça o `.ttf` ou `.otf` e use `cm fonte adicionar`.
+- **O que ela NÃO quer repetir.** Toda referência tem coisa que a própria pessoa já enjoou (um selo antigo, uma cor de uma fase passada). Isso vai direto pra seção Nunca.
+- Se algum carrossel das referências é um modelo a seguir à risca ou só um exemplo do que existe.
+
+## 6. Escrever o estilo.md
+
+Escreva o texto e grave: `cm referencia estilo <marca> --gravar estilo.md`. A identidade vai pelos campos: `cm marca criar <marca> --json '{…}'` (as observações da marca recebem o que for recado curto, como "sem verde-limão"). Se a marca já existe, junte a identidade nova à que ela tem. O arquivo tem sempre estas seções, nesta ordem, cada uma com regras que valem pra um carrossel novo:
+
+- `## Identidade`: fontes, cores, assinatura, caixa do título, margem, cantos (o que foi pro `cm marca criar`, em uma linha cada, mais o que não cabe nos campos).
+- `## Capa`: o que ocupa o card, o que carrega a capa, quanto texto, onde o título cai.
+- `## Miolo`: composição típica, como o bloco de texto se posiciona, o que muda de um card pro outro.
+- `## Fecho`: como termina, o tom, o tamanho da chamada.
+- `## Ritmo`: alternância de fundos, quantos cards, como o assunto avança.
+- `## Fotos`: tipo de foto, quanto ocupa, tratamento (escurecer, ajuste de cor), como convive com o texto.
+- `## Recursos`: selos, setas, tarjas, elementos da marca, e quando cada um aparece.
+- `## Nunca`: o que a pessoa não quer e o que as referências nunca fazem.
+- `## Medidas`: título, corpo, razão, margem, palavras por card, cada um com a faixa medida e se é medida ou estimativa.
+
+Cada regra diz o porquê em meia frase e vale pra qualquer assunto: "capa com uma palavra grande em cima de foto cheia, 3 a 4 vezes o corpo" serve; "a capa do post da planta rara tem a frase X" não serve. Nenhum texto de copy dela entra no `estilo.md`, e nenhum nome de cliente, de pessoa ou de arroba que não seja da marca. Mande o arquivo pra pessoa ler antes de gravar e corrija o que ela apontar.
+
+## 7. Como usar depois
+
+Ao compor pra essa marca, leia o `estilo.md` junto com `regras.md`, e olhe as folhas das referências quando uma dúvida de layout aparecer (`cm referencia listar`). Onde o estilo da marca e as regras gerais discordarem, vale o estilo da marca: se ela sempre põe o título embaixo, em caixa alta, com tarja, isso ganha da receita. Três coisas não cedem em caso nenhum, porque o `cm conferir` barra: texto no rosto (E1), corpo abaixo de 30 px (E2) e contraste insuficiente (E3). Se o estilo pede uma delas, componha do jeito que passa, e conte à pessoa em uma linha por que não deu pra seguir ali.
+
+O estilo da marca é o que ela já faz: não invente enfeite que as referências não têm, nem tire o que elas têm porque a regra geral prefere outro. Marca `enfeitado` com selo em toda capa continua com o selo.
+
+## 8. Limite ético e de direito
+
+Aprender o estilo de uma marca pra trabalhar pra ela é o uso previsto. Não é pra clonar a identidade de uma marca alheia. Se a pessoa pedir pra copiar o visual de um concorrente (as mesmas fontes, a mesma paleta, a mesma assinatura), use a referência só como inspiração de estrutura (como a capa se organiza, quanto texto cabe, o ritmo) e mantenha a identidade da marca dela. Diga isso em uma frase, sem sermão, e siga.
+
+As imagens guardadas podem ser trabalho de terceiros: não as copie pra dentro de um projeto, não as use como foto de card e não as mande pra fora. Elas só servem pra você aprender.
