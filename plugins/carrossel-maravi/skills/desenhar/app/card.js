@@ -12,6 +12,8 @@
  *     x, y, l, a      caixa medida no card (alinhada aos eixos, mesmo com rotação)
  *     largura, altura tamanho da peça sem rotação (o que se grava de volta no projeto)
  *
+ * Tarja: `ancora` diz qual ponto dela fica em `x` (esq, centro ou dir); `y` é sempre o topo.
+ *
  * Unidades: px do card (1080 x 1350); `rot` em graus, horário, em volta do centro da peça;
  * `espaco_letras` em em (0.1 num texto de 100 px = 10 px por letra); `trat.desfoque` em px.
  *
@@ -215,6 +217,10 @@
     div.style.padding = pad.y + "px " + pad.x + "px";
     div.style.backgroundColor = cor(ctx.marca, p.cor);
     div.style.borderRadius = (p.raio || 0) + "px";
+    // ancora: qual ponto da tarja fica em x (esq, padrão: a borda esquerda; centro; dir: a borda direita).
+    // `translate` à parte do `transform`: a rotação continua em volta do centro da tarja já no lugar.
+    var desloca = { centro: "-50%", dir: "-100%" }[p.ancora];
+    if (desloca) div.style.translate = desloca + " 0";
     div.appendChild(blocoDeTexto(p.texto, ctx));
     girar(div, p.rot);
     return div;

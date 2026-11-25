@@ -19,6 +19,10 @@ MAX_TAMANHOS = 3
 GRADE_LAYOUT = 54
 MIN_LAYOUT_REPETIDO = 4
 TOL = 0.5
+LADO_ESQ = 440           # centro do bloco de texto abaixo disso: texto à esquerda
+LADO_DIR = 640           # acima disso: texto à direita
+MIN_MESMO_LADO = 3
+MIN_ALTURA_OCUPADA = 0.38   # fração da altura do card que o conteúdo de um card só de tipografia ocupa
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -72,6 +76,17 @@ def _nome_peca(peca):
     if _papel(peca) == "titulo":
         return "o título %s" % _trecho_curto(peca)
     return "o texto %s" % _trecho_curto(peca)
+
+
+def _de_peca(peca):
+    """'da tarja …', 'do título …', 'do texto …' (o 'de' já contraído com o artigo)."""
+    nome = _nome_peca(peca)
+    return ("da" if nome.startswith("a ") else "do") + nome[1:]
+
+
+def _lista(itens):
+    itens = [str(i) for i in itens]
+    return itens[0] if len(itens) == 1 else "%s e %s" % (", ".join(itens[:-1]), itens[-1])
 
 
 def _maiuscula(s):
@@ -136,7 +151,7 @@ def _e1(ctx):
                 rosto = (x - ex, y - ey, l + 2 * ex, a + 2 * ey)
                 if geometria.intersecao((m["x"], m["y"], m["l"], m["a"]), rosto) > 0.02 * m["l"] * m["a"]:
                     lugar = _lugar_calmo(analise)
-                    dica = ("mova pra a área calma da foto (%s)" % lugar) if lugar else \
+                    dica = ("mova pra área calma da foto (%s)" % lugar) if lugar else \
                         "mova pra fora do rosto (esta foto não tem área calma: pense em outra foto ou outro enquadramento)"
                     yield _achado("erro", "E1", card, p, "%s do %s está em cima do rosto: %s."
                                   % (_maiuscula(_nome_peca(p)), _nome_card(i, card), dica))
@@ -215,8 +230,8 @@ def _e6(ctx):
     for i, card in enumerate(ctx.cards):
         for p, m in ctx.textos(card):
             if m and m.get("estoura"):
-                yield _achado("erro", "E6", card, p, "Uma palavra de %s do %s é mais larga que a caixa: alargue a caixa ou diminua o tamanho."
-                              % (_nome_peca(p), _nome_card(i, card)))
+                yield _achado("erro", "E6", card, p, "Uma palavra %s do %s é mais larga que a caixa: alargue a caixa ou diminua o tamanho."
+                              % (_de_peca(p), _nome_card(i, card)))
 
 
 # ---------------------------------------------------------------- avisos
@@ -303,7 +318,7 @@ def _a6(ctx):
     for i, card in enumerate(ctx.cards):
         if card.get("papel") == "capa" and _fundo(card).get("tipo") != "foto" \
                 and not any(p["tipo"] == "foto" for p in card.get("pecas", [])):
-            yield _achado("aviso", "A6", card, None, "A capa (%s) não tem foto: capa com foto prende mais o olhar." % _nome_card(i, card))
+            yield _achado("aviso", "A6", card, None, "O %s não tem foto: capa com foto prende mais o olhar." % _nome_card(i, card))
 
 
 def _assinatura_layout(card):
@@ -324,7 +339,76 @@ def _a7(ctx):
                           "Os cards %s têm o mesmo layout: mude a posição das peças em alguns pra criar ritmo." % pos)
 
 
-REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7]
+def _uniao(caixas):
+    """(x0, y0, x1, y1) da união de caixas (x, y, l, a); None se não há nenhuma."""
+    if not caixas:
+        return None
+    return (min(c[0] for c in caixas), min(c[1] for c in caixas),
+            max(c[0] + c[2] for c in caixas), max(c[1] + c[3] for c in caixas))
+
+
+def _lado(ctx, card):
+    """'esq', 'dir' ou None (centro, sem texto, ou card de lista) do bloco de título e corpo."""
+    if card.get("tipo") == "lista":
+        return None
+    u = _uniao([(m["x"], m["y"], m["l"], m["a"]) for p, m in ctx.textos(card)
+                if m and _papel(p) in ("titulo", "corpo")])
+    if u is None:
+        return None
+    centro = (u[0] + u[2]) / 2.0
+    return "esq" if centro < LADO_ESQ else "dir" if centro > LADO_DIR else None
+
+
+def _a8(ctx):
+    seq = []   # [(i, card)] seguidos com o texto do mesmo lado
+
+    def fechar():
+        if len(seq) >= MIN_MESMO_LADO:
+            lado = "à esquerda" if _lado(ctx, seq[0][1]) == "esq" else "à direita"
+            yield _achado("aviso", "A8", seq[0][1], None,
+                          "Os cards %s têm o texto do mesmo lado (%s): espelhe um deles pra criar ritmo."
+                          % (_lista(i + 1 for i, _ in seq), lado))
+    for i, card in enumerate(ctx.cards):
+        lado = _lado(ctx, card)
+        if lado is None or (seq and _lado(ctx, seq[-1][1]) != lado):
+            for a in fechar():
+                yield a
+            seq = []
+        if lado is not None:
+            seq.append((i, card))
+    for a in fechar():
+        yield a
+
+
+def _caixa_no_card(x, y, l, a):
+    x0, y0 = max(0.0, x), max(0.0, y)
+    x1, y1 = min(float(CARD_L), x + l), min(float(CARD_A), y + a)
+    return (x0, y0, x1 - x0, y1 - y0) if x1 > x0 and y1 > y0 else None
+
+
+def _a9(ctx):
+    for i, card in enumerate(ctx.cards):
+        if card.get("tipo") == "texto-literario" or _fundo(card).get("tipo") != "cor" \
+                or any(p["tipo"] == "foto" for p in card.get("pecas", [])):
+            continue
+        caixas = [(m["x"], m["y"], m["l"], m["a"]) for p, m in ctx.textos(card) if m and _papel(p) != "assinatura"]
+        if not caixas:
+            continue  # card sem texto não conta
+        for p in card.get("pecas", []):
+            if p["tipo"] in ("forma", "desenho") and all(k in p for k in ("x", "y", "l", "a")):
+                caixas.append(geometria.caixa_girada(p["x"], p["y"], p["l"], p["a"], p["x"] + p["l"] / 2.0,
+                                                     p["y"] + p["a"] / 2.0, p.get("rot", 0) or 0))
+        caixas = [c for c in (_caixa_no_card(*c) for c in caixas) if c]
+        u = _uniao(caixas)
+        altura = (u[3] - u[1]) if u else 0
+        if altura < MIN_ALTURA_OCUPADA * CARD_A:
+            yield _achado("aviso", "A9", card, None,
+                          "O conteúdo do %s ocupa só %d%% da altura do card e o resto fica vazio: aumente o texto "
+                          "dentro dos tamanhos da marca ou deixe o bloco ocupar o card. Se o vazio for de propósito, "
+                          "pode deixar assim." % (_nome_card(i, card), int(100.0 * altura / CARD_A)))   # truncado: 37,9% sai 37%, nunca o limite
+
+
+REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9]
 
 
 def regras(projeto, medidas, analises, fundos):
@@ -370,8 +454,20 @@ def rodar(pasta_prj):
     return achados
 
 
-def formatar(achados):
-    """Texto pra mostrar: achados agrupados por card, erros primeiro."""
+def cards_de(pasta_prj):
+    """Os cards do projeto (pra formatar dar a posição de cada um); [] se não deu pra ler."""
+    from motor import projeto
+    try:
+        return projeto.ler(pasta_prj)["cards"]
+    except projeto.ErroProjeto:
+        return []
+
+
+def formatar(achados, cards=None):
+    """Texto pra mostrar: achados agrupados por card, erros primeiro.
+
+    Com `cards` (os do projeto) o cabeçalho de cada grupo diz a posição e o papel: `card 2 (meio)`."""
+    nomes = {c["id"]: _nome_card(i, c) for i, c in enumerate(cards or [])}
     if not achados:
         return "tudo certo: nenhuma regra de design foi quebrada."
     ordem, por_card = [], {}
@@ -382,7 +478,7 @@ def formatar(achados):
         por_card[a["card"]].append(a)
     linhas = []
     for card in ordem:
-        linhas.append("geral" if card is None else "card %s" % card)
+        linhas.append("geral" if card is None else nomes.get(card, "card %s" % card))
         for a in sorted(por_card[card], key=lambda a: a["nivel"] != "erro"):
             linhas.append("  %s %s: %s" % ("ERRO " if a["nivel"] == "erro" else "aviso", a["regra"], a["msg"]))
     n_erros = sum(1 for a in achados if a["nivel"] == "erro")

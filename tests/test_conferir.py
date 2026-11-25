@@ -1,4 +1,5 @@
 import os
+import re
 
 import pytest
 from PIL import Image
@@ -254,7 +255,7 @@ def test_a7_quatro_listas_iguais_nao_dispara():
 def test_ordem_por_card_com_erros_primeiro():
     c1 = card([txt(tam=28, x=40)], id="c1")
     c2 = card([txt(tam=28)], id="c2", fundo={"tipo": "cor", "cor": "#ffffff"})
-    r = regras_de([c1, c2], [med("p1", x=40), med("p1", card="c2")])
+    r = regras_de([c1, c2], [med("p1", x=40, a=600), med("p1", card="c2", a=600)])
     assert [a["card"] for a in r] == ["c1", "c1", "c2"]
     assert [a["nivel"] for a in r][:2] == ["erro", "aviso"]
 
@@ -263,6 +264,125 @@ def test_formatar():
     assert "tudo certo" in conferir.formatar([])
     t = conferir.formatar(regras_de([card([txt(tam=28)])], [med("p1")]))
     assert "card c1" in t and "E2" in t
+
+
+def test_cabecalho_usa_posicao():
+    cards = [card([txt()], id="c1", papel="capa", fundo=FOTO), card([txt(tam=28)], id="c7")]
+    t = conferir.formatar(regras_de(cards, [med("p1"), med("p1", card="c7")]), cards)
+    assert "\ncard 2 (meio)\n" in "\n" + t + "\n" and "card c7" not in t
+    # card que não está na lista continua aparecendo pelo id
+    assert "card c7" in conferir.formatar(regras_de(cards, [med("p1"), med("p1", card="c7")]), cards[:1])
+
+
+def test_mensagens_sem_de_o_nem_pra_a():
+    titulo = txt(papel="titulo", x=420, y=200)
+    tarja = {"id": "t", "tipo": "tarja", "x": 420, "y": 200, "l": 0, "a": 0, "cor": "acento",
+             "texto": {"tam": 40, "papel": "detalhe", "trechos": [{"t": "oi", "voz": "conversa"}]}}
+    r = regras_de([card([titulo, tarja], fundo=FOTO, papel="capa"), card([], id="c2", papel="capa")],
+                  [med("p1", x=420, y=200, estoura=True), med("t", x=420, y=200, estoura=True)],
+                  {"fotos/x.jpg": ANALISE})
+    msgs = [a["msg"] for a in r]
+    assert any(a["regra"] == "E6" and "do título" in a["msg"] for a in r)
+    assert any(a["regra"] == "E6" and "da tarja" in a["msg"] for a in r)
+    assert any(a["regra"] == "E1" and "pra área calma" in a["msg"] for a in r)
+    for m in msgs:
+        assert " de o " not in m and " de a " not in m and "pra a " not in m, m
+    (a6,) = [a["msg"] for a in r if a["regra"] == "A6"]
+    assert "card 2 (capa)" in a6 and "((" not in a6 and not re.search(r"\([^)]*\(", a6)
+
+
+# ---------------------------------------------------------------- A8
+
+def _lado(id, x, l=400, tipo="dica", papel="titulo"):
+    """Card com um texto medido em x..x+l (o centro decide o lado)."""
+    return card([txt(papel=papel)], id=id, tipo=tipo, fundo={"tipo": "cor", "cor": "#%06x" % (int(id[1:]) * 999)}), \
+        med("p1", x=x, l=l, card=id)
+
+
+def _ritmo(*lados):
+    cards, medidas = [], []
+    for i, (x, tipo) in enumerate(lados, 1):
+        c, m = _lado("c%d" % i, x, tipo=tipo)
+        cards.append(c)
+        medidas.append(m)
+    return regras_de(cards, medidas)
+
+
+def test_a8_tres_cards_do_mesmo_lado():
+    r = _ritmo((108, "dica"), (108, "dica"), (150, "dica"), (572, "dica"))
+    (a,) = [a for a in r if a["regra"] == "A8"]
+    assert a["nivel"] == "aviso" and a["card"] == "c1"
+    assert "1, 2 e 3" in a["msg"] and "esquerda" in a["msg"] and "espelh" in a["msg"]
+    r = _ritmo((572, "dica"), (600, "dica"), (572, "dica"))
+    (a,) = [a for a in r if a["regra"] == "A8"]
+    assert "direita" in a["msg"]
+
+
+def test_a8_dois_nao_dispara():
+    assert "A8" not in ids(_ritmo((108, "dica"), (108, "dica"), (572, "dica"), (108, "dica"), (108, "dica")))
+
+
+def test_a8_lista_nao_conta():
+    assert "A8" not in ids(_ritmo((108, "dica"), (108, "lista"), (108, "dica")))
+
+
+def test_a8_centro_quebra_a_sequencia():
+    # centro em 540: nem esquerda nem direita
+    assert "A8" not in ids(_ritmo((108, "dica"), (108, "dica"), (340, "dica"), (108, "dica")))
+
+
+def test_a8_usa_a_uniao_de_titulo_e_corpo():
+    # título à esquerda e corpo à direita: a união fica no centro
+    cards, medidas = [], []
+    for i in range(1, 4):
+        cid = "c%d" % i
+        cards.append(card([txt(id="t", papel="titulo"), txt(id="b", papel="corpo"), txt(id="s", papel="assinatura")],
+                          id=cid, tipo="dica", fundo={"tipo": "cor", "cor": "#%06x" % (i * 999)}))
+        medidas += [med("t", x=108, l=300, card=cid), med("b", x=672, l=300, card=cid), med("s", x=0, l=50, card=cid)]
+    assert "A8" not in ids(regras_de(cards, medidas))
+
+
+# ---------------------------------------------------------------- A9
+
+def _a9(cards, medidas):
+    return [a for a in regras_de(cards, medidas) if a["regra"] == "A9"]
+
+
+def test_a9_bloco_pequeno_em_fundo_de_cor():
+    (a,) = _a9([card([txt()], tipo="dica")], [med("p1", y=500, a=300)])
+    assert a["nivel"] == "aviso" and a["card"] == "c1"
+    assert "22%" in a["msg"] and "card 1 (meio)" in a["msg"]
+    # a assinatura não entra na altura
+    assinatura = txt(id="s", papel="assinatura")
+    assert _a9([card([txt(), assinatura], tipo="dica")], [med("p1", y=500, a=300), med("s", y=1250, a=40)])
+
+
+def test_a9_bloco_grande_nao_dispara():
+    assert not _a9([card([txt()], tipo="dica")], [med("p1", y=300, a=700)])
+    # dois blocos longe um do outro também ocupam o card
+    pecas = [txt(), txt(id="p2")]
+    assert not _a9([card(pecas, tipo="dica")], [med("p1", y=108, a=200), med("p2", y=900, a=200)])
+
+
+def test_a9_card_com_foto_nao_conta():
+    assert not _a9([card([txt()], tipo="dica", fundo=FOTO)], [med("p1", y=500, a=300)])
+    foto = {"id": "f", "tipo": "foto", "arquivo": "fotos/x.jpg", "x": 0, "y": 0, "l": 300, "a": 300}
+    assert not _a9([card([foto, txt()], tipo="dica")], [med("p1", y=500, a=300)])
+
+
+def test_a9_texto_literario_isento():
+    assert not _a9([card([txt()], tipo="texto-literario")], [med("p1", y=500, a=300)])
+    # card sem texto também não conta
+    forma = {"id": "f", "tipo": "forma", "forma": "ret", "x": 0, "y": 0, "l": 100, "a": 100}
+    assert not _a9([card([forma], tipo="dica")], [])
+
+
+def test_a9_forma_conta_na_altura():
+    forma = {"id": "f", "tipo": "forma", "forma": "ret", "x": 108, "y": 200, "l": 20, "a": 900}
+    assert not _a9([card([forma, txt()], tipo="dica")], [med("p1", y=500, a=300)])
+    # forma que sai do card é cortada nele
+    fora = dict(forma, y=1300, a=900)
+    assert _a9([card([fora, txt()], tipo="dica")], [med("p1", y=1000, a=200)])
 
 
 # ---------------------------------------------------------------- CLI

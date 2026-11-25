@@ -302,3 +302,136 @@ def test_fundo_de_foto_aceita_ajustes():
     ruim = {"tipo": "foto", "arquivo": "a.jpg", "trat": {"sombras": 1.5}}
     erros = projeto.validar({"versao": 1, "nome": "a", "cards": [card(fundo=ruim)]})
     assert any(e.startswith("cards[0].fundo.trat.sombras:") for e in erros)
+
+
+# ---------------------------------------------------------------- conceito e mudar sem recompor
+
+def _foto(**extra):
+    p = {"tipo": "foto", "x": 0, "y": 0, "l": 100, "a": 100, "arquivo": "fotos/a.jpg"}
+    p.update(extra)
+    return p
+
+
+def _tarja(**extra):
+    p = {"tipo": "tarja", "x": 972, "y": 100, "cor": "acento",
+         "texto": {"trechos": [{"t": "oi", "voz": "conversa"}], "tam": 40, "papel": "detalhe"}}
+    p.update(extra)
+    return p
+
+
+def test_conceito_grava_e_le(prj):
+    assert projeto.ler(prj)["conceito"] == ""
+    assert projeto.resumo(prj) == ""
+    projeto.compor(prj, [card()])
+    projeto.definir_conceito(prj, "jornal de bairro, manchete em caixa alta")
+    assert projeto.ler(prj)["conceito"] == "jornal de bairro, manchete em caixa alta"
+    linhas = projeto.resumo(prj).splitlines()
+    assert linhas[0] == "conceito: jornal de bairro, manchete em caixa alta"
+    assert linhas[1].startswith("1. c1")
+    with pytest.raises(ErroProjeto):
+        projeto.definir_conceito(prj, 3)
+
+
+def test_mudar_card_troca_fundo_e_mantem_pecas(prj):
+    projeto.compor(prj, [card(pecas=[texto(), _foto()])])
+    antes = projeto.ler(prj)["cards"][0]["pecas"]
+    projeto.mudar_card(prj, "c1", {"fundo": {"tipo": "foto", "arquivo": "fotos/b.jpg"}, "papel": "meio", "tipo": "dica"})
+    c = projeto.ler(prj)["cards"][0]
+    assert c["pecas"] == antes
+    assert c["papel"] == "meio" and c["tipo"] == "dica"
+    assert c["fundo"]["tipo"] == "foto" and c["fundo"]["arquivo"] == "fotos/b.jpg"
+    assert c["fundo"]["trat"]["escurecer"] == 0 and "cor" not in c["fundo"]
+    # mescla dentro do fundo (e um nível abaixo, no trat do fundo)
+    projeto.mudar_card(prj, "c1", {"fundo": {"trat": {"escurecer": 0.4}}})
+    projeto.mudar_card(prj, "c1", {"fundo": {"trat": {"saturacao": 0}}})
+    f = projeto.ler(prj)["cards"][0]["fundo"]
+    assert f["arquivo"] == "fotos/b.jpg" and f["trat"]["escurecer"] == 0.4 and f["trat"]["saturacao"] == 0
+    # trocar o tipo do fundo substitui o fundo inteiro
+    projeto.mudar_card(prj, "c1", {"fundo": {"tipo": "cor", "cor": "acento"}})
+    assert projeto.ler(prj)["cards"][0]["fundo"] == {"tipo": "cor", "cor": "acento"}
+    with pytest.raises(ErroProjeto):
+        projeto.mudar_card(prj, "c1", {"papel": "abertura"})
+    assert projeto.ler(prj)["cards"][0]["papel"] == "meio"
+
+
+def test_mudar_card_recusa_id_e_pecas(prj):
+    projeto.compor(prj, [card()])
+    for mudanca in ({"id": "c9"}, {"pecas": []}):
+        with pytest.raises(ErroProjeto) as e:
+            projeto.mudar_card(prj, "c1", mudanca)
+        assert list(mudanca)[0] in str(e.value)
+    assert ids(prj) == ["c1"] and len(projeto.ler(prj)["cards"][0]["pecas"]) == 1
+    with pytest.raises(ErroProjeto):
+        projeto.mudar_card(prj, "c9", {"papel": "meio"})
+
+
+def test_mudar_peca_mescla_trat(prj):
+    projeto.compor(prj, [card(pecas=[_foto(trat={"escurecer": 0.4}, enq={"x": 0.2, "y": 0.5, "zoom": 1.5})])])
+    projeto.mudar_peca(prj, "c1", "p1", {"trat": {"saturacao": 0}, "enq": {"y": 0.3}})
+    p = projeto.ler(prj)["cards"][0]["pecas"][0]
+    assert p["trat"]["saturacao"] == 0 and p["trat"]["escurecer"] == 0.4
+    assert p["enq"] == {"x": 0.2, "y": 0.3, "zoom": 1.5}
+
+
+def test_mudar_peca_null_volta_ao_padrao(prj):
+    projeto.compor(prj, [card(pecas=[_foto(trat={"escurecer": 0.4, "saturacao": 0}, enq={"x": 0.2, "y": 0.5, "zoom": 2}),
+                                     _tarja(pad={"x": 40, "y": 20})])])
+    projeto.mudar_peca(prj, "c1", "p1", {"trat": {"saturacao": None}, "enq": {"zoom": None}})
+    projeto.mudar_peca(prj, "c1", "p2", {"pad": {"x": None}, "texto": {"entrelinha": None, "tam": 44}})
+    p1, p2 = projeto.ler(prj)["cards"][0]["pecas"]
+    assert p1["trat"]["saturacao"] == 1 and p1["trat"]["escurecer"] == 0.4
+    assert p1["enq"] == {"x": 0.2, "y": 0.5, "zoom": 1}
+    assert p2["pad"] == {"x": 24, "y": 20}
+    assert p2["texto"]["entrelinha"] == 1.2 and p2["texto"]["tam"] == 44
+    assert p2["texto"]["trechos"][0]["t"] == "oi"
+    # null no campo inteiro volta tudo ao padrão
+    projeto.mudar_peca(prj, "c1", "p1", {"trat": None})
+    assert projeto.ler(prj)["cards"][0]["pecas"][0]["trat"]["escurecer"] == 0
+
+
+def test_mudar_peca_recusa_id_e_tipo(prj):
+    projeto.compor(prj, [card()])
+    for mudanca in ({"id": "p9"}, {"tipo": "tarja"}):
+        with pytest.raises(ErroProjeto) as e:
+            projeto.mudar_peca(prj, "c1", "p1", mudanca)
+        assert "remova" in str(e.value) and "adicione" in str(e.value)
+    p = projeto.ler(prj)["cards"][0]["pecas"][0]
+    assert p["id"] == "p1" and p["tipo"] == "texto"
+
+
+def test_trechos_sao_substituidos_inteiros(prj):
+    trechos = [{"t": "um", "voz": "grita"}, {"t": " dois", "voz": "conversa", "cor": "acento"}]
+    projeto.compor(prj, [card(pecas=[texto(trechos=trechos), _tarja()])])
+    projeto.mudar_peca(prj, "c1", "p1", {"trechos": [{"t": "só um", "voz": "conversa"}]})
+    projeto.mudar_peca(prj, "c1", "p2", {"texto": {"trechos": [{"t": "novo", "voz": "grita"}]}})
+    p1, p2 = projeto.ler(prj)["cards"][0]["pecas"]
+    assert [t["t"] for t in p1["trechos"]] == ["só um"] and p1["trechos"][0]["cor"] == "texto_escuro"
+    assert [t["t"] for t in p2["texto"]["trechos"]] == ["novo"] and p2["texto"]["tam"] == 40
+
+
+def test_tarja_ancora_padrao_e_invalida(prj):
+    projeto.compor(prj, [card(pecas=[_tarja(), _tarja(ancora="dir")])])
+    p1, p2 = projeto.ler(prj)["cards"][0]["pecas"]
+    assert p1["ancora"] == "esq" and p2["ancora"] == "dir"
+    erros = projeto.validar({"versao": 1, "nome": "a", "cards": [card(pecas=[_tarja(ancora="meio")])]})
+    assert any(e.startswith("cards[0].pecas[0].ancora:") for e in erros)
+    assert projeto.validar({"versao": 1, "nome": "a", "cards": [card(pecas=[_tarja(ancora="centro")])]}) == []
+
+
+def test_cli_conceito(tmp_path):
+    pasta = projeto.novo(str(tmp_path), "x")
+    r = rodar("conceito", pasta)
+    assert r.returncode == 0 and r.stdout.strip() == ""
+    assert rodar("conceito", pasta, "caderno de receitas").returncode == 0
+    assert rodar("conceito", pasta).stdout.strip() == "caderno de receitas"
+    assert rodar("resumo", pasta).stdout.splitlines()[0] == "conceito: caderno de receitas"
+
+
+def test_cli_card_mudar(tmp_path):
+    pasta = projeto.novo(str(tmp_path), "x")
+    projeto.compor(pasta, [card()])
+    r = rodar("card", "mudar", pasta, "c1", "--json", '{"fundo": {"tipo": "cor", "cor": "fundo_escuro"}}')
+    assert r.returncode == 0, r.stderr
+    assert projeto.ler(pasta)["cards"][0]["fundo"]["cor"] == "fundo_escuro"
+    r = rodar("card", "mudar", pasta, "c1", "--json", '{"pecas": []}')
+    assert r.returncode == 2 and "pecas" in r.stderr

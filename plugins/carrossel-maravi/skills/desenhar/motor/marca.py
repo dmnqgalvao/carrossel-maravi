@@ -198,7 +198,10 @@ def salvar(m):
 
     Logo fora da pasta da marca é copiado pra lá como logo.<ext>; `assinatura.arquivo` guarda o
     caminho relativo à pasta da marca. Um caminho relativo vale a partir da pasta da marca, se
-    o arquivo estiver lá, ou da pasta atual."""
+    o arquivo estiver lá, ou da pasta atual. A chave `elementos` (que o `marca mostrar` acrescenta)
+    é ignorada: os elementos são arquivos da pasta da marca, não parte da identidade."""
+    if isinstance(m, dict):
+        m = {k: v for k, v in m.items() if k != "elementos"}
     m = completar(m)
     erros = validar(m)
     if erros:

@@ -4,6 +4,11 @@ Tudo que é devolvido ou guardado é relativo à pasta do projeto (`fotos/x.jpg`
 A análise fica em `fotos/.analise/<arquivo>.json` e o recorte da pessoa em
 `fotos/.analise/<arquivo>.recorte.png`, com o mesmo tamanho em pixels da foto.
 
+A análise automática pode errar (achar "pessoa" numa planta, tomar o topo da silhueta pelo
+rosto). `conferencia` desenha numa folha o que foi achado, pra quem compõe olhar; `corrigir`
+grava a pessoa e o rosto certos no mesmo JSON (chave `correcao`, que sobrevive ao refazer) e
+`descartar_correcao` volta à análise automática.
+
 A pessoa é achada com o MODNet (Apache 2.0), que roda no computador via onnxruntime;
 o modelo (25 MB) é baixado na primeira vez para `<dados>/modelos/modnet.onnx`.
 """
@@ -30,6 +35,11 @@ GRADE_COLUNAS, GRADE_LINHAS = 12, 15
 MIN_LARGURA, MIN_ALTURA = 1 / 3.0, 0.15      # 4 de 12 colunas; 15% da altura
 COBERTURA_PESSOA = 0.2          # célula da grade conta como pessoa acima de 20% dos pixels na máscara
 DETALHE_MAXIMO = 0.3            # detalhe a partir do qual uma região não tem nada de calma
+CONFERENCIA = "fotos/.analise/conferencia.jpg"
+CONFERENCIA_LARGURA = 400       # px de cada foto na folha de conferência
+CONFERENCIA_POR_LINHA = 4
+CONFERENCIA_FAIXA = 40          # faixa do nome embaixo de cada foto
+CHAVES_INTERNAS = ("correcao", "automatica")   # guardadas no JSON, fora do que `analisar` devolve
 _sessao = None
 
 
@@ -320,15 +330,28 @@ def _gravar_json(caminho, dados):
     os.replace(tmp, caminho)
 
 
-def analisar(pasta_prj, arquivo, refazer=False):
-    """Onde estão a pessoa, o rosto e as áreas calmas; quão clara é a foto. Guarda em cache."""
-    nome, caminho, pasta_analise = _caminhos(pasta_prj, arquivo)
-    cache = os.path.join(pasta_analise, nome + ".json")
-    if not refazer and os.path.exists(cache) and os.path.exists(caminho) \
-            and os.path.getmtime(cache) >= os.path.getmtime(caminho):
-        with open(cache, encoding="utf-8") as f:
-            return json.load(f)
-    img = _abrir_da_pasta(caminho, nome)
+def _ler_json(caminho):
+    """O JSON guardado, ou None se não existe ou está quebrado (aí a análise é refeita)."""
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            dados = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return dados if isinstance(dados, dict) else None
+
+
+def _publica(analise):
+    return {k: v for k, v in analise.items() if k not in CHAVES_INTERNAS}
+
+
+def _automatica(guardada):
+    """A análise automática de dentro do JSON guardado (com ou sem correção por cima)."""
+    auto = {k: v for k, v in guardada.items() if k not in CHAVES_INTERNAS + ("manual",)}
+    auto.update(guardada.get("automatica") or {})
+    return auto
+
+
+def _analise_automatica(img):
     suave = _mascara(img)
     binaria = suave > 0.5
     pessoa = rosto = None
@@ -336,14 +359,107 @@ def analisar(pasta_prj, arquivo, refazer=False):
         pessoa = _caixa_da_pessoa(binaria)
         if pessoa:
             rosto = rosto_da_mascara(binaria)
-    resultado = {
+    return {
         "l": img.width, "a": img.height,
         "lum_media": _frac(lum_media(img)),
         "pessoa": pessoa, "rosto": rosto,
         "calma": areas_calmas(img, binaria if pessoa else None),
     }
+
+
+def _mascara_do_retangulo(ret):
+    """Máscara (0 ou 1) com a zona da pessoa sendo o retângulo (frações da imagem)."""
+    import numpy as np
+    alt, larg = GRADE_LINHAS * 20, GRADE_COLUNAS * 20
+    m = np.zeros((alt, larg), np.float32)
+    y0, y1 = int(round(ret["y"] * alt)), int(round((ret["y"] + ret["a"]) * alt))
+    x0, x1 = int(round(ret["x"] * larg)), int(round((ret["x"] + ret["l"]) * larg))
+    m[y0:max(y1, y0 + 1), x0:max(x1, x0 + 1)] = 1.0
+    return m
+
+
+def _com_correcao(img, auto, correcao):
+    """A análise automática com a pessoa e o rosto da correção e as áreas calmas refeitas."""
+    pessoa, rosto = correcao["pessoa"], correcao["rosto"]
+    r = dict(auto)
+    r["pessoa"], r["rosto"] = pessoa, rosto
+    r["calma"] = areas_calmas(img, _mascara_do_retangulo(pessoa) if pessoa else None)
+    r["manual"] = True
+    r["correcao"] = {"pessoa": pessoa, "rosto": rosto}
+    r["automatica"] = {k: auto[k] for k in ("pessoa", "rosto", "calma")}
+    return r
+
+
+def analisar(pasta_prj, arquivo, refazer=False):
+    """Onde estão a pessoa, o rosto e as áreas calmas; quão clara é a foto. Guarda em cache.
+
+    Com correção manual guardada, devolve a versão corrigida (com `manual: true`), mesmo com refazer."""
+    nome, caminho, pasta_analise = _caminhos(pasta_prj, arquivo)
+    cache = os.path.join(pasta_analise, nome + ".json")
+    guardada = _ler_json(cache)
+    if not refazer and guardada is not None and os.path.exists(caminho) \
+            and os.path.getmtime(cache) >= os.path.getmtime(caminho):
+        return _publica(guardada)
+    img = _abrir_da_pasta(caminho, nome)
+    resultado = _analise_automatica(img)
+    correcao = (guardada or {}).get("correcao")
+    if isinstance(correcao, dict) and "pessoa" in correcao and "rosto" in correcao:
+        resultado = _com_correcao(img, resultado, correcao)
     _gravar_json(cache, resultado)
-    return resultado
+    return _publica(resultado)
+
+
+def _foto_do_projeto(pasta_prj, arquivo):
+    """(nome, caminho da foto, caminho do JSON) de uma foto que está em fotos/; senão ErroFoto."""
+    nome, caminho, pasta_analise = _caminhos(pasta_prj, arquivo)
+    if not eh_foto(nome) or not os.path.isfile(caminho):
+        raise ErroFoto("não achei a foto %s em fotos/ do projeto (use o nome de um arquivo de fotos/)" % arquivo)
+    return nome, caminho, os.path.join(pasta_analise, nome + ".json")
+
+
+def _retangulo(ret, campo):
+    """Confere um retângulo {x, y, l, a} em frações (0 a 1) da imagem; None passa (não tem)."""
+    if ret is None:
+        return None
+    msg = ErroFoto('%s: precisa ser null ou {"x", "y", "l", "a"} em frações da imagem (0 a 1), com tamanho' % campo)
+    if not isinstance(ret, dict) or any(k not in ret for k in ("x", "y", "l", "a")):
+        raise msg
+    if not all(isinstance(ret[k], (int, float)) and not isinstance(ret[k], bool) for k in ("x", "y", "l", "a")):
+        raise msg
+    x, y, l, a = (float(ret[k]) for k in ("x", "y", "l", "a"))
+    if l <= 0 or a <= 0 or x < 0 or y < 0 or x + l > 1 + 1e-9 or y + a > 1 + 1e-9:
+        raise msg
+    return {"x": _frac(x), "y": _frac(y), "l": _frac(l), "a": _frac(a)}
+
+
+def _apagar_recorte(pasta_prj, nome):
+    destino = os.path.join(pasta_prj, "fotos", ".analise", nome + ".recorte.png")
+    if os.path.exists(destino):
+        os.remove(destino)
+
+
+def corrigir(pasta_prj, arquivo, pessoa, rosto):
+    """Grava a pessoa e o rosto certos (retângulo em frações, ou None = não tem) e devolve a análise corrigida.
+
+    Não roda o modelo de novo se a foto já foi analisada."""
+    nome, caminho, cache = _foto_do_projeto(pasta_prj, arquivo)
+    pessoa, rosto = _retangulo(pessoa, "pessoa"), _retangulo(rosto, "rosto")
+    analisar(pasta_prj, nome)                     # garante a análise automática guardada
+    auto = _automatica(_ler_json(cache))
+    r = _com_correcao(_abrir_da_pasta(caminho, nome), auto, {"pessoa": pessoa, "rosto": rosto})
+    _gravar_json(cache, r)
+    if pessoa is None:
+        _apagar_recorte(pasta_prj, nome)          # sem pessoa não há recorte
+    return _publica(r)
+
+
+def descartar_correcao(pasta_prj, arquivo):
+    """Tira a correção manual e devolve a análise automática."""
+    nome, _, cache = _foto_do_projeto(pasta_prj, arquivo)
+    guardada = _ler_json(cache)
+    if guardada is not None and "correcao" in guardada:
+        _gravar_json(cache, _automatica(guardada))
+    return analisar(pasta_prj, nome)
 
 
 def recorte(pasta_prj, arquivo):
@@ -367,6 +483,88 @@ def recorte(pasta_prj, arquivo):
     saida.save(tmp, format="PNG")
     os.replace(tmp, destino)
     return rel
+
+
+# ---------- folha de conferência ----------
+
+FONTE_DA_FOLHA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fontes",
+                              "WorkSans[wght].ttf")
+
+
+def _fonte_da_folha(tam):
+    """A Work Sans que vem com a skill (tem acento); se faltar, a fonte padrão do Pillow."""
+    from PIL import ImageFont
+    try:
+        return ImageFont.truetype(FONTE_DA_FOLHA, tam)
+    except OSError:
+        pass
+    try:
+        return ImageFont.load_default(size=tam)
+    except TypeError:                     # Pillow antigo: só a fonte bitmap
+        return ImageFont.load_default()
+
+
+def _caixa_px(ret, larg, alt):
+    x0, y0 = ret["x"] * larg, ret["y"] * alt
+    return [x0, y0, max(x0, x0 + ret["l"] * larg - 1), max(y0, y0 + ret["a"] * alt - 1)]
+
+
+def _desenhar_analise(img, analise):
+    """A foto (já reduzida) com a pessoa em ciano, o rosto em vermelho e as áreas calmas em verde."""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(img)
+    fonte = _fonte_da_folha(18)
+    contorno = {"stroke_width": 2, "stroke_fill": (255, 255, 255)}
+    for n, area in enumerate(analise.get("calma") or [], 1):
+        caixa = _caixa_px(area, img.width, img.height)
+        d.rectangle(caixa, outline=(0, 220, 0), width=3)
+        d.text((caixa[0] + 6, caixa[1] + 4), str(n), fill=(0, 220, 0), font=fonte, **contorno)
+    if analise.get("pessoa"):
+        d.rectangle(_caixa_px(analise["pessoa"], img.width, img.height), outline=(0, 255, 255), width=3)
+    if analise.get("rosto"):
+        caixa = _caixa_px(analise["rosto"], img.width, img.height)
+        d.rectangle(caixa, outline=(255, 0, 0), width=3)
+        d.text((caixa[0] + 6, caixa[1] + 4), "rosto", fill=(255, 0, 0), font=fonte, **contorno)
+
+
+def conferencia(pasta_prj):
+    """Folha com as fotos do projeto e o que a análise achou em cada uma. Devolve `fotos/.analise/conferencia.jpg`.
+
+    Usa a análise guardada (o modelo só roda pra foto que ainda não foi analisada)."""
+    from PIL import ImageDraw
+    pasta = os.path.join(pasta_prj, "fotos")
+    nomes = sorted(n for n in os.listdir(pasta) if eh_foto(n)) if os.path.isdir(pasta) else []
+    if not nomes:
+        raise ErroFoto("não há fotos em fotos/ pra conferir: traga as fotos antes")
+    itens = []
+    for n in nomes:
+        analise = analisar(pasta_prj, n)
+        img = _abrir(os.path.join(pasta, n)).convert("RGB")
+        alt = max(1, int(round(img.height * CONFERENCIA_LARGURA / float(img.width))))
+        mini = img.resize((CONFERENCIA_LARGURA, alt), Image.LANCZOS)
+        _desenhar_analise(mini, analise)
+        rotulo = [n] + (["sem pessoa"] if analise.get("pessoa") is None else []) + \
+            (["(corrigida à mão)"] if analise.get("manual") else [])
+        itens.append((" · ".join(rotulo), mini))
+    colunas = min(CONFERENCIA_POR_LINHA, len(itens))
+    linhas = [itens[i:i + CONFERENCIA_POR_LINHA] for i in range(0, len(itens), CONFERENCIA_POR_LINHA)]
+    alturas = [max(m.height for _, m in linha) + CONFERENCIA_FAIXA for linha in linhas]
+    folha = Image.new("RGB", (colunas * CONFERENCIA_LARGURA, sum(alturas)), (255, 255, 255))
+    d = ImageDraw.Draw(folha)
+    fonte = _fonte_da_folha(16)
+    topo = 0
+    for linha, altura in zip(linhas, alturas):
+        for k, (rotulo, mini) in enumerate(linha):
+            x = k * CONFERENCIA_LARGURA
+            folha.paste(mini, (x, topo))
+            d.text((x + 8, topo + altura - CONFERENCIA_FAIXA + 10), rotulo, fill=(0, 0, 0), font=fonte)
+        topo += altura
+    destino = os.path.join(pasta_prj, CONFERENCIA)
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    tmp = destino + ".tmp"
+    folha.save(tmp, "JPEG", quality=90)
+    os.replace(tmp, destino)
+    return CONFERENCIA
 
 
 # ---------- texto legível ----------
@@ -403,4 +601,5 @@ def descrever(nome, analise):
         partes.append("melhor área calma: %s, %s" % (lugar, _luz(a["lum"])))
     else:
         partes.append("sem área calma")
-    return " · ".join(partes)
+    linha = " · ".join(partes)
+    return linha + " (corrigida à mão)" if analise.get("manual") else linha

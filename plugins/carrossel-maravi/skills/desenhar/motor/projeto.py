@@ -214,6 +214,8 @@ def _val_peca(erros, c, p, exigir_ids=False):
     elif tipo == "tarja":
         _checar(erros, c, p, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", obrigatorio=True)
         _checar(erros, c, p, "raio", _num, "precisa ser número")
+        t, m = _enum(*ALINHAMENTOS)
+        _checar(erros, c, p, "ancora", t, m)
         if "pad" in p:
             if not isinstance(p["pad"], dict):
                 erros.append("%s.pad: precisa ser objeto {x, y}" % c)
@@ -309,8 +311,9 @@ def validar(dados, exigir_ids=False):
 
 # ---------------------------------------------------------------- padrões
 
-def _enq():
-    return {"x": 0.5, "y": 0.5, "zoom": 1}
+def _enq(enq=None):
+    """O `enq` com os campos que faltam no padrão."""
+    return dict({"x": 0.5, "y": 0.5, "zoom": 1}, **(enq or {}))
 
 
 def _trat(trat=None):
@@ -352,7 +355,7 @@ def _preencher(dados):
         card.setdefault("pecas", [])
         f = card["fundo"]
         if f["tipo"] == "foto":
-            f.setdefault("enq", _enq())
+            f["enq"] = _enq(f.get("enq"))
             f["trat"] = _trat(f.get("trat"))
         for p in card["pecas"]:
             p.setdefault("rot", 0)
@@ -361,11 +364,11 @@ def _preencher(dados):
                 p.setdefault("a", 0)
                 _padroes_texto(p)
             elif t == "foto":
-                p.setdefault("enq", _enq())
+                p["enq"] = _enq(p.get("enq"))
                 p["trat"] = _trat(p.get("trat"))
                 p.setdefault("raio", 0)
             elif t == "recorte":
-                p.setdefault("enq", _enq())
+                p["enq"] = _enq(p.get("enq"))
             elif t == "forma":
                 p.setdefault("cor", None)
                 p.setdefault("contorno", None)
@@ -374,7 +377,8 @@ def _preencher(dados):
                 p.setdefault("l", 0)
                 p.setdefault("a", 0)
                 p.setdefault("raio", 0)
-                p.setdefault("pad", {"x": 24, "y": 12})
+                p["pad"] = dict({"x": 24, "y": 12}, **(p.get("pad") or {}))
+                p.setdefault("ancora", "esq")
                 _padroes_texto(p["texto"])
     return d
 
@@ -496,13 +500,73 @@ def remover_peca(pasta, card_id, peca_id):
     gravar(pasta, dados)
 
 
+# campos que são objeto: mudar mescla neles em vez de trocar o objeto inteiro
+CAMPOS_OBJETO = ("trat", "enq", "pad", "contorno", "fundo", "texto")
+
+
+def _mesclar(atual, novo):
+    """`novo` por cima de `atual`: objetos se mesclam, null apaga o campo (volta ao padrão), o resto troca."""
+    r = copy.deepcopy(atual)
+    for k, v in novo.items():
+        if v is None:
+            r.pop(k, None)
+        elif isinstance(v, dict) and isinstance(r.get(k), dict):
+            r[k] = _mesclar(r[k], v)
+        else:
+            r[k] = copy.deepcopy(v)
+    return r
+
+
+def _aplicar(obj, mudancas):
+    for k, v in mudancas.items():
+        if k in CAMPOS_OBJETO and v is None:
+            obj.pop(k, None)
+        elif k in CAMPOS_OBJETO and isinstance(v, dict) and isinstance(obj.get(k), dict):
+            if k == "fundo" and "tipo" in v and v["tipo"] != obj[k].get("tipo"):
+                obj[k] = _mesclar({}, v)     # cor <-> foto: o fundo novo substitui o antigo inteiro
+            else:
+                obj[k] = _mesclar(obj[k], v)
+        else:
+            obj[k] = copy.deepcopy(v)
+
+
+def _recusar(obj, mudancas, campos, msg):
+    for k in campos:
+        if k in mudancas and mudancas[k] != obj.get(k):
+            raise ErroProjeto(msg % k)
+
+
 def mudar_peca(pasta, card_id, peca_id, mudancas):
+    """Muda campos da peça; nos campos que são objeto (trat, enq, pad, contorno, texto) só o que veio muda."""
     dados = ler(pasta)
     _, c = _achar_card(dados, card_id)
     _, p = _achar_peca(c, peca_id)
     if not isinstance(mudancas, dict):
         raise ErroProjeto("mudanças: precisa ser objeto")
-    p.update(mudancas)
+    _recusar(p, mudancas, ("id", "tipo"),
+             "não dá pra mudar o %s de uma peça: remova a peça e adicione outra no lugar")
+    _aplicar(p, mudancas)
+    gravar(pasta, dados)
+
+
+def mudar_card(pasta, card_id, mudancas):
+    """Muda campos do card (papel, tipo, fundo) sem tocar nas peças; o fundo mescla como em mudar_peca."""
+    dados = ler(pasta)
+    _, c = _achar_card(dados, card_id)
+    if not isinstance(mudancas, dict):
+        raise ErroProjeto("mudanças: precisa ser objeto")
+    _recusar(c, mudancas, ("id", "pecas"),
+             "não dá pra mudar %s por aqui: use os comandos de peça, ou remova o card e adicione outro")
+    _aplicar(c, mudancas)
+    gravar(pasta, dados)
+
+
+def definir_conceito(pasta, texto):
+    """Grava a frase que diz o conceito visual do carrossel."""
+    if not isinstance(texto, str):
+        raise ErroProjeto("conceito: precisa ser texto")
+    dados = ler(pasta)
+    dados["conceito"] = texto.strip()
     gravar(pasta, dados)
 
 
@@ -513,7 +577,7 @@ def _palavras(p):
 
 def resumo(pasta):
     dados = ler(pasta)
-    linhas = []
+    linhas = ["conceito: " + dados["conceito"]] if dados["conceito"].strip() else []
     for i, c in enumerate(dados["cards"], 1):
         n = sum(_palavras(p) for p in c["pecas"] if p["tipo"] in ("texto", "tarja"))
         pecas = ", ".join("%s %s" % (p["id"], p["tipo"]) for p in c["pecas"]) or "sem peças"

@@ -249,3 +249,23 @@ def test_cli_mostrar_lista_elementos(dados, tmp_path):
     r = rodar(dados, "marca", "mostrar", "Logo Teste")
     assert r.returncode == 0, r.stderr
     assert json.loads(r.stdout)["elementos"] == ["estrela fina.png", "onda.png"]
+
+
+def test_listar_sem_marcas_diz_isso(dados):
+    r = rodar(dados, "marca", "listar")
+    assert r.returncode == 0 and r.stdout.strip() == "nenhuma marca salva"
+    marca.salvar(marca.completar({"nome": "Uma"}))
+    assert rodar(dados, "marca", "listar").stdout.strip() == "Uma"
+
+
+def test_salvar_ignora_elementos(dados):
+    # o JSON do `marca mostrar` traz `elementos`; salvar de volta não grava essa chave
+    m = dict(marca.completar({"nome": "Com Elementos"}), elementos=["a.svg"])
+    pasta = marca.salvar(m)
+    with open(os.path.join(pasta, "marca.json"), encoding="utf-8") as f:
+        assert "elementos" not in json.load(f)
+    assert "elementos" not in marca.ler("Com Elementos")
+    assert m["elementos"] == ["a.svg"]        # não altera o que recebeu
+    r = rodar(dados, "marca", "criar", "Outra", "--json", '{"elementos": ["x.png"], "margem": 90}')
+    assert r.returncode == 0, r.stderr
+    assert "elementos" not in marca.ler("Outra") and marca.ler("Outra")["margem"] == 90

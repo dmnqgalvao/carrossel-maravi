@@ -39,6 +39,13 @@ def _arquivo_json(caminho):
         raise ErroProjeto("%s não é JSON válido: %s" % (caminho, e))
 
 
+def _conceito(a):
+    if a.frase is None:
+        print(projeto.ler(a.prj)["conceito"])
+    else:
+        projeto.definir_conceito(a.prj, a.frase)
+
+
 def registrar_projeto(sub):
     p = sub.add_parser("novo", help="cria um projeto na pasta atual")
     p.add_argument("nome")
@@ -53,6 +60,11 @@ def registrar_projeto(sub):
     p.add_argument("prj")
     p.set_defaults(func=lambda a: print(json.dumps(projeto.ler(a.prj), ensure_ascii=False, indent=2)))
 
+    p = sub.add_parser("conceito", help="grava o conceito visual do carrossel (sem frase: mostra o atual)")
+    p.add_argument("prj")
+    p.add_argument("frase", nargs="?")
+    p.set_defaults(func=_conceito)
+
     p = sub.add_parser("resumo", help="uma linha por card")
     p.add_argument("prj")
     p.set_defaults(func=lambda a: print(projeto.resumo(a.prj)))
@@ -63,6 +75,11 @@ def registrar_projeto(sub):
     p.add_argument("--json", required=True, dest="dados")
     p.add_argument("--posicao", type=int)
     p.set_defaults(func=lambda a: print(projeto.adicionar_card(a.prj, _json(a.dados), a.posicao)))
+    p = card.add_parser("mudar", help="muda papel, tipo ou fundo do card sem mexer nas peças")
+    p.add_argument("prj")
+    p.add_argument("card")
+    p.add_argument("--json", required=True, dest="dados")
+    p.set_defaults(func=lambda a: projeto.mudar_card(a.prj, a.card, _json(a.dados)))
     p = card.add_parser("remover")
     p.add_argument("prj")
     p.add_argument("card")
@@ -123,7 +140,7 @@ def registrar_marca(sub):
     p.add_argument("--json", dest="dados", help="marca parcial em JSON")
     p.set_defaults(func=_marca_criar)
     p = mc.add_parser("listar")
-    p.set_defaults(func=lambda a: print("\n".join(marca.listar())))
+    p.set_defaults(func=lambda a: print("\n".join(marca.listar()) or "nenhuma marca salva"))
     p = mc.add_parser("mostrar")
     p.add_argument("nome")
     p.set_defaults(func=lambda a: _mostrar(dict(marca.ler(a.nome), elementos=marca.elementos(a.nome))))
@@ -155,10 +172,35 @@ def registrar_render(sub):
     p.set_defaults(func=lambda a: print("\n".join(render.png(a.prj))))
 
 
+def _correcao(a):
+    """(pessoa, rosto) do --json que acompanha o --corrigir."""
+    exemplo = '--json \'{"pessoa": {"x": 0.5, "y": 0, "l": 0.5, "a": 1}, "rosto": null}\''
+    if not isinstance(a.json, str):
+        raise ErroFoto("--corrigir precisa da correção em %s (null = não tem)" % exemplo)
+    try:
+        dados = json.loads(a.json)
+    except ValueError as e:
+        raise ErroFoto("--json inválido: %s" % e)
+    if not isinstance(dados, dict) or "pessoa" not in dados or "rosto" not in dados:
+        raise ErroFoto("a correção precisa das duas chaves, pessoa e rosto (null = não tem): %s" % exemplo)
+    return dados["pessoa"], dados["rosto"]
+
+
 def _fotos(a):
     if a.trazer:
         for origem in a.trazer:
             buscar.trazer(origem, a.prj)
+    if a.corrigir:
+        pessoa, rosto = _correcao(a)
+        print(foto.descrever(os.path.basename(a.corrigir), foto.corrigir(a.prj, a.corrigir, pessoa, rosto)))
+        return
+    if a.descartar_correcao:
+        r = foto.descartar_correcao(a.prj, a.descartar_correcao)
+        print(foto.descrever(os.path.basename(a.descartar_correcao), r))
+        return
+    if a.ver:
+        print(os.path.join(os.path.abspath(a.prj), foto.conferencia(a.prj)))
+        return
     pasta = os.path.join(a.prj, "fotos")
     nomes = sorted(n for n in os.listdir(pasta) if foto.eh_foto(n)) if os.path.isdir(pasta) else []
     resultados = [(n, foto.analisar(a.prj, n, refazer=a.refazer)) for n in nomes]
@@ -173,8 +215,14 @@ def registrar_fotos(sub):
     p = sub.add_parser("fotos", help="traz e analisa as fotos do projeto (pessoa, rosto, área calma, luz)")
     p.add_argument("prj")
     p.add_argument("--trazer", nargs="+", metavar="origem", help="arquivo, pasta ou link do Google Drive")
-    p.add_argument("--refazer", action="store_true", help="ignora a análise guardada")
-    p.add_argument("--json", action="store_true")
+    p.add_argument("--refazer", action="store_true", help="ignora a análise guardada (a correção manual fica)")
+    p.add_argument("--json", nargs="?", const=True, default=False, metavar="correção",
+                   help="saída em JSON; com --corrigir, a correção {\"pessoa\": …, \"rosto\": …}")
+    acao = p.add_mutually_exclusive_group()
+    acao.add_argument("--ver", action="store_true",
+                      help="grava a folha de conferência (fotos/.analise/conferencia.jpg) e imprime o caminho")
+    acao.add_argument("--corrigir", metavar="arquivo", help="grava a pessoa e o rosto certos de uma foto de fotos/")
+    acao.add_argument("--descartar-correcao", metavar="arquivo", help="volta a foto à análise automática")
     p.set_defaults(func=_fotos)
 
 
@@ -183,7 +231,7 @@ def _conferir(a):
     if a.json:
         _mostrar(achados)
     else:
-        print(conferir.formatar(achados))
+        print(conferir.formatar(achados, conferir.cards_de(a.prj)))
     if any(x["nivel"] == "erro" for x in achados):
         a.saida = 1
 

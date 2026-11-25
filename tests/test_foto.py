@@ -414,3 +414,159 @@ def test_cli_fotos(tmp_path, prj, monkeypatch, capsys):
 def test_cli_fotos_erro_sai_com_2(tmp_path, prj, capsys):
     assert cli.main(["fotos", prj, "--trazer", str(tmp_path / "nada.jpg")]) == 2
     assert "nada.jpg" in capsys.readouterr().err
+
+
+# ---------- conferir e corrigir a análise ----------
+
+def _foto_lisa(tmp_path, prj, nome="a.jpg", tam=(400, 500)):
+    return foto.importar(_jpg(tmp_path / nome, tam, (90, 90, 90)), prj)
+
+
+def test_corrigir_tira_pessoa_e_rosto(tmp_path, prj, monkeypatch):
+    falso = _usar_modelo(monkeypatch, (0.0, 0.1, 0.5, 0.9))      # "pessoa" na metade esquerda
+    _foto_lisa(tmp_path, prj)
+    antes = foto.analisar(prj, "a.jpg")
+    assert antes["pessoa"] is not None and "manual" not in antes
+    assert all(a["x"] >= 0.45 for a in antes["calma"])
+    r = foto.corrigir(prj, "a.jpg", None, None)
+    assert r["pessoa"] is None and r["rosto"] is None and r["manual"] is True
+    depois = foto.analisar(prj, "a.jpg")
+    assert depois == r
+    assert any(a["x"] < 0.3 for a in depois["calma"])      # a zona que era da "pessoa" ficou livre
+    assert (depois["l"], depois["a"]) == (400, 500)
+    assert falso.chamadas == 1                                # corrigir não roda o modelo de novo
+    assert "(corrigida à mão)" in foto.descrever("a.jpg", depois)
+    assert "(corrigida à mão)" not in foto.descrever("a.jpg", antes)
+
+
+def test_corrigir_com_retangulos(tmp_path, prj, monkeypatch):
+    _usar_modelo(monkeypatch, None)                           # o modelo não achou ninguém
+    _foto_lisa(tmp_path, prj)
+    pessoa = {"x": 0.5, "y": 0.0, "l": 0.5, "a": 1.0}
+    rosto = {"x": 0.6, "y": 0.05, "l": 0.2, "a": 0.15}
+    r = foto.corrigir(prj, "fotos/a.jpg", pessoa, rosto)
+    assert r["pessoa"] == pessoa and r["rosto"] == rosto and r["manual"] is True
+    assert r["calma"] and all(a["x"] + a["l"] <= 0.5 + 1e-6 for a in r["calma"])
+    assert foto.analisar(prj, "a.jpg") == r
+
+
+def test_correcao_sobrevive_ao_refazer(tmp_path, prj, monkeypatch):
+    falso = _usar_modelo(monkeypatch, (0.0, 0.1, 0.5, 0.9))
+    _foto_lisa(tmp_path, prj)
+    foto.corrigir(prj, "a.jpg", None, None)
+    r = foto.analisar(prj, "a.jpg", refazer=True)
+    assert falso.chamadas == 2
+    assert r["pessoa"] is None and r["rosto"] is None and r["manual"] is True
+    assert foto.analisar(prj, "a.jpg") == r
+
+
+def test_descartar_correcao(tmp_path, prj, monkeypatch):
+    falso = _usar_modelo(monkeypatch, (0.0, 0.1, 0.5, 0.9))
+    _foto_lisa(tmp_path, prj)
+    automatica = foto.analisar(prj, "a.jpg")
+    foto.corrigir(prj, "a.jpg", None, None)
+    r = foto.descartar_correcao(prj, "a.jpg")
+    assert r == automatica and "manual" not in r
+    assert foto.analisar(prj, "a.jpg") == automatica
+    assert falso.chamadas == 1
+    assert foto.descartar_correcao(prj, "a.jpg") == automatica   # sem correção: nada muda
+
+
+def test_corrigir_retangulo_invalido(tmp_path, prj, monkeypatch):
+    _usar_modelo(monkeypatch, None)
+    _foto_lisa(tmp_path, prj)
+    ruins = [{"x": 1.2, "y": 0, "l": 0.1, "a": 0.1}, {"x": 0.5, "y": 0, "l": 0.6, "a": 0.1},
+             {"x": 0, "y": 0, "l": 0, "a": 0.1}, {"x": 0, "y": 0, "l": 0.5}, {"x": "a", "y": 0, "l": 0.1, "a": 0.1},
+             [0, 0, 1, 1], {"x": -0.1, "y": 0, "l": 0.5, "a": 0.5}, {"x": True, "y": 0, "l": 0.5, "a": 0.5}]
+    for ruim in ruins:
+        with pytest.raises(ErroFoto):
+            foto.corrigir(prj, "a.jpg", ruim, None)
+        with pytest.raises(ErroFoto):
+            foto.corrigir(prj, "a.jpg", None, ruim)
+    assert "manual" not in foto.analisar(prj, "a.jpg")
+    # só foto da pasta fotos/ do projeto
+    _jpg(tmp_path / "fora.jpg")
+    for nome in ("nada.jpg", "../fora.jpg", str(tmp_path / "fora.jpg"), "..", ".analise"):
+        with pytest.raises(ErroFoto):
+            foto.corrigir(prj, nome, None, None)
+        with pytest.raises(ErroFoto):
+            foto.descartar_correcao(prj, nome)
+    assert not os.path.exists(os.path.join(prj, "fotos", ".analise", "fora.jpg.json"))
+
+
+def test_recorte_none_quando_corrigida_sem_pessoa(tmp_path, prj, monkeypatch):
+    _usar_modelo(monkeypatch, (0.3, 0.2, 0.7, 0.9))
+    _foto_lisa(tmp_path, prj)
+    rel = foto.recorte(prj, "a.jpg")
+    assert rel is not None
+    foto.corrigir(prj, "a.jpg", None, None)
+    assert foto.recorte(prj, "a.jpg") is None
+    assert not os.path.exists(os.path.join(prj, rel))
+    foto.descartar_correcao(prj, "a.jpg")
+    assert foto.recorte(prj, "a.jpg") == rel
+
+
+def _analise_escrita(prj, nome, analise):
+    caminho = os.path.join(prj, "fotos", ".analise", nome + ".json")
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    with open(caminho, "w", encoding="utf-8") as f:
+        json.dump(analise, f)
+
+
+def _vermelho(px):
+    return px[0] > 180 and px[1] < 90 and px[2] < 90
+
+
+def test_conferencia_gera_folha(tmp_path, prj, monkeypatch):
+    def sem_modelo():
+        raise AssertionError("a folha não pode rodar o modelo de novo")
+    monkeypatch.setattr(foto, "_modelo", sem_modelo)
+    _foto_lisa(tmp_path, prj, "a.jpg", (400, 500))
+    _foto_lisa(tmp_path, prj, "b.jpg", (600, 300))
+    _analise_escrita(prj, "a.jpg", {"l": 400, "a": 500, "lum_media": 0.35,
+                                    "pessoa": {"x": 0.2, "y": 0.05, "l": 0.6, "a": 0.95},
+                                    "rosto": {"x": 0.25, "y": 0.1, "l": 0.5, "a": 0.4},
+                                    "calma": [{"x": 0.0, "y": 0.0, "l": 0.2, "a": 0.3, "nota": 0.9, "lum": 0.35}]})
+    _analise_escrita(prj, "b.jpg", {"l": 600, "a": 300, "lum_media": 0.35, "pessoa": None, "rosto": None,
+                                    "calma": [{"x": 0.0, "y": 0.0, "l": 1.0, "a": 1.0, "nota": 1, "lum": 0.35}]})
+    rel = foto.conferencia(prj)
+    assert rel == "fotos/.analise/conferencia.jpg"
+    img = Image.open(os.path.join(prj, rel)).convert("RGB")
+    assert img.width == 800 and img.height >= 500
+    # borda esquerda da caixa do rosto: x = 0.25 * 400 = 100, y de 50 a 250 (foto em escala 1)
+    assert any(_vermelho(img.getpixel((x, y))) for x in range(98, 104) for y in range(120, 180))
+    assert not any(_vermelho(img.getpixel((x, 150))) for x in range(10, 60))
+    # mais de 4 fotos: 4 por linha
+    for nome in ("c.jpg", "d.jpg", "e.jpg"):
+        _foto_lisa(tmp_path, prj, nome, (400, 400))
+        _analise_escrita(prj, nome, {"l": 400, "a": 400, "lum_media": 0.35, "pessoa": None, "rosto": None, "calma": []})
+    img = Image.open(os.path.join(prj, foto.conferencia(prj)))
+    assert img.width == 1600 and img.height >= 500 + 400
+
+
+def test_conferencia_sem_fotos(prj):
+    with pytest.raises(ErroFoto):
+        foto.conferencia(prj)
+
+
+def test_cli_fotos_ver_e_corrigir(tmp_path, prj, monkeypatch, capsys):
+    _usar_modelo(monkeypatch, (0.0, 0.1, 0.5, 0.9))
+    _foto_lisa(tmp_path, prj)
+    assert cli.main(["fotos", prj, "--ver"]) == 0
+    caminho = capsys.readouterr().out.strip().splitlines()[-1]
+    assert caminho.endswith(os.path.join("fotos", ".analise", "conferencia.jpg")) and os.path.isfile(caminho)
+    assert cli.main(["fotos", prj, "--corrigir", "a.jpg", "--json", '{"pessoa": null, "rosto": null}']) == 0
+    linha = capsys.readouterr().out.strip()
+    assert "sem pessoa" in linha and linha.endswith("(corrigida à mão)")
+    assert cli.main(["fotos", prj]) == 0
+    assert capsys.readouterr().out.strip().endswith("(corrigida à mão)")
+    assert cli.main(["fotos", prj, "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)[0]["manual"] is True
+    assert cli.main(["fotos", prj, "--descartar-correcao", "a.jpg"]) == 0
+    assert "corrigida" not in capsys.readouterr().out
+    # erros: sem o --json da correção, JSON sem as duas chaves, foto de fora
+    assert cli.main(["fotos", prj, "--corrigir", "a.jpg"]) == 2
+    assert cli.main(["fotos", prj, "--corrigir", "a.jpg", "--json", '{"pessoa": null}']) == 2
+    _jpg(tmp_path / "fora.jpg")
+    assert cli.main(["fotos", prj, "--corrigir", "../fora.jpg", "--json", '{"pessoa": null, "rosto": null}']) == 2
+    assert "fotos/" in capsys.readouterr().err

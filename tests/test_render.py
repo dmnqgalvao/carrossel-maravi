@@ -1109,3 +1109,63 @@ def test_csp_e_websocket_bloqueados(tmp_path, escuta):
         outra.wait_for_timeout(300)
         assert s.rede["websockets"] == 2
     assert escuta["recebido"] == []
+
+
+# ---------------------------------------------------------------- tarja com âncora
+
+def _tarja_anc(id, x, y, **kw):
+    texto = {"trechos": [{"t": "abc def", "voz": "conversa"}], "tam": 40, "papel": "detalhe"}
+    p = {"id": id, "tipo": "tarja", "x": x, "y": y, "cor": "#ff0000", "pad": {"x": 30, "y": 10}, "texto": texto}
+    p.update(kw)
+    return p
+
+
+@pytest.mark.navegador
+def test_tarja_ancora_dir_encosta_em_x(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([_tarja_anc("p1", 972, 100, ancora="dir"), _tarja_anc("p2", 108, 400),
+                                   _tarja_anc("p3", 972, 700, ancora="dir", l=300)],
+                                  fundo={"tipo": "cor", "cor": "#ffffff"})])
+    med = render.medir(pasta)
+    m1, m2, m3 = (_medida(med, p) for p in ("p1", "p2", "p3"))
+    assert m1["x"] + m1["l"] == pytest.approx(972, abs=1)
+    assert m1["y"] == pytest.approx(100, abs=0.5)
+    assert m1["l"] == pytest.approx(m2["l"], abs=0.5)
+    assert m3["x"] == pytest.approx(672, abs=1) and m3["l"] == pytest.approx(300, abs=0.5)
+    # o que se desenha bate com a medida
+    (arq,) = render.png(pasta)
+    im = Image.open(arq).convert("RGB")
+    assert _perto(im.getpixel((969, 110)), (255, 0, 0))
+    assert _perto(im.getpixel((976, 110)), (255, 255, 255))
+    assert _perto(im.getpixel((int(m1["x"]) + 3, 110)), (255, 0, 0))
+    assert _perto(im.getpixel((int(m1["x"]) - 4, 110)), (255, 255, 255))
+
+
+@pytest.mark.navegador
+def test_tarja_ancora_centro(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([_tarja_anc("p1", 540, 100, ancora="centro"),
+                                   _tarja_anc("p2", 540, 400, ancora="centro", rot=90)])])
+    med = render.medir(pasta)
+    m1, m2 = _medida(med, "p1"), _medida(med, "p2")
+    assert m1["x"] + m1["l"] / 2 == pytest.approx(540, abs=1)
+    # girada em volta do próprio centro: o centro continua em x
+    assert m2["x"] + m2["l"] / 2 == pytest.approx(540, abs=1)
+    assert m2["l"] == pytest.approx(m1["a"], abs=1)
+
+
+@pytest.mark.navegador
+def test_tarja_sem_ancora_igual_a_antes(tmp_path):
+    from motor import render
+    cards = [_card([_tarja_anc("p1", 300, 100), _tarja_anc("p2", 300, 400, rot=8, l=280)],
+                   fundo={"tipo": "cor", "cor": "#ffffff"})]
+    sem = _prj(tmp_path, cards, nome="sem")
+    com = _prj(tmp_path, [_card([_tarja_anc("p1", 300, 100, ancora="esq"),
+                                 _tarja_anc("p2", 300, 400, rot=8, l=280, ancora="esq")],
+                                fundo={"tipo": "cor", "cor": "#ffffff"})], nome="com")
+    assert render.medir(sem) == render.medir(com)
+    (a,) = render.png(sem)
+    (b,) = render.png(com)
+    assert Image.open(a).tobytes() == Image.open(b).tobytes()
+    m = _medida(render.medir(sem), "p1")
+    assert (m["x"], m["y"]) == (pytest.approx(300), pytest.approx(100))
