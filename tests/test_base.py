@@ -229,6 +229,74 @@ def test_assinatura_tem_as_seis_posicoes():
         assert "`%s`" % posicao in secao, "a regra da assinatura não dá a posição `%s`" % posicao
 
 
+# ---------------------------------------------------------------- precisão do que os documentos afirmam
+
+DOCS = ("regras.md", "conteudo-para-forma.md", "conceitos.md")
+
+
+def test_recorte_sai_igual_a_foto_sem_limite_de_escurecer():
+    """O recorte leva o tratamento inteiro da foto de origem: não há mais limite de escurecimento."""
+    for nome in DOCS:
+        texto = _ler(nome)
+        assert "0,25" not in texto, "%s ainda traz o limite de 0,25" % nome
+        m = re.search(r"(mas não|não herda|nem)[^.\n]{0,30}`escurecer`", texto)
+        assert not m, "%s ainda diz que o recorte não leva o escurecer: %r" % (nome, m.group(0))
+    capa = _receitas()["capa"]
+    for termo in ("`recorte`", "`desfoque`", "`escurecer`", "`degrade`", "`fundo`"):
+        assert termo in _parte(capa, "Variações"), "a variação do recorte não fala de %s" % termo
+
+
+def test_o_caminho_do_recorte_tem_exemplo_concreto():
+    texto = _ler("conteudo-para-forma.md")
+    assert "`fotos/.analise/capa.jpg.recorte.png`" in texto and "`fotos/capa.jpg`" in texto
+
+
+def test_desenho_diz_que_o_svg_e_limpo_e_sem_internet():
+    texto = _ler("conceitos.md")
+    for termo in ("internet", "script"):
+        assert termo in texto, "conceitos.md não fala de %s no svg de um desenho" % termo
+
+
+def test_realces_nao_promete_salvar_area_estourada():
+    texto = _ler("regras.md")
+    assert "segura o que está estourado" not in texto
+    assert "continua branco" in texto
+
+
+def test_regra_20_da_as_contas_do_logo():
+    secao = _secoes(_ler("regras.md"))["Depende da marca"]
+    for conta in ("540 − l ÷ 2", "972 − l", "1280 − a"):
+        assert conta in secao, "a regra da assinatura não dá a conta `%s`" % conta
+    assert "proporção do arquivo" in secao
+
+
+def _faixas(padrao, texto):
+    m = re.search(padrao, texto)
+    assert m, "não achei as faixas no texto: %s" % padrao
+    return [int(n) for n in m.groups()]
+
+
+def test_historia_nao_admite_razao_abaixo_da_tabela():
+    """Qualquer par tirado das faixas da receita respeita a razão título ÷ corpo das medidas de partida."""
+    historia = _receitas()["historia"]
+    c0, c1, f0, f1 = _faixas(r"contexto de (\d+) a (\d+), frase forte de (\d+) a (\d+)", historia)
+    assert f0 / float(c1) >= 1.5 and f1 / float(c0) <= 2, "historia: as faixas admitem razão fora de 1,5 a 2"
+    assert 55 <= f0 and f1 <= 68, "historia: frase forte fora da faixa de título do miolo"
+    # em caixa alta vale a exceção escrita em regras.md: título até 46 e razão a partir de 1,25
+    f0, f1, c0, c1 = _faixas(r"frase forte desce pra (\d+) a (\d+) e o contexto pra (\d+) a (\d+)", historia)
+    excecao = _secoes(_ler("regras.md"))["Medidas de partida"]
+    assert "caixa alta" in excecao and "até 46" in excecao and "1,25" in excecao
+    assert f0 >= 46 and f0 / float(c1) >= 1.25 and c0 >= 36
+
+
+def test_tarja_de_titulo_segue_o_tamanho_de_titulo():
+    """A linha da tarja na tabela de medidas não pode contradizer as receitas que põem título em tarja."""
+    medidas = _secoes(_ler("regras.md"))["Medidas de partida"]
+    linha = [l for l in medidas.splitlines() if l.startswith("| texto dentro de tarja")]
+    assert len(linha) == 1 and "30 a 46" in linha[0]
+    assert "50 a 62" not in linha[0] and "título" in linha[0]
+
+
 # ---------------------------------------------------------------- esquemas
 
 def test_esquemas_existem_e_sao_1080x1350():

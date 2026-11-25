@@ -72,7 +72,7 @@ A identidade vem em `projeto.marca`. O motor aplica sozinho só três coisas: as
     | `inf_centro` | x 340, y 1245, `"centro"` | x 460, y 1220 |
     | `inf_dir` | x 572, y 1245, `"dir"` | x 812, y 1220 |
 
-    São pontos de partida pra margem de 108; com outra margem ou outro tamanho de logo, o x das pontas acompanha. A cor da arroba é a que der contraste no fundo daquele card; o logo tem a cor que tem, e se ele some em algum fundo, avise a pessoa que falta uma versão clara (ou escura) dele. A assinatura só sai do lugar no card em que cairia em cima do rosto ou do texto: aí vai pra borda oposta. Nunca cresce. *Quem confere:* só o olho.
+    São pontos de partida pra margem de 108 e pra um logo de 160 × 60. A caixa do logo tem a proporção do arquivo, porque ele é desenhado inteiro dentro dela, sem cortar; com outro tamanho de caixa (`l` × `a`), as contas são: no centro, x = 540 − l ÷ 2; à direita, x = 972 − l; embaixo, y = 1280 − a. Com outra margem, o x das pontas acompanha. A cor da arroba é a que der contraste no fundo daquele card; o logo tem a cor que tem, e se ele some em algum fundo, avise a pessoa que falta uma versão clara (ou escura) dele. A assinatura só sai do lugar no card em que cairia em cima do rosto ou do texto: aí vai pra borda oposta. Nunca cresce. *Quem confere:* só o olho.
 
 21. **Quanto enfeite: `enfeite` e `cantos`.** A designer trabalha dos dois jeitos, e cada marca escolhe o seu:
 
@@ -101,18 +101,18 @@ No padrão, a foto entra como a pessoa mandou. O `trat` de uma foto (peça `foto
 | `saturacao` | 0 a 2 | 1 | quanta cor a foto tem: 0 é preto e branco; acima de 1 a cor fica mais viva |
 | `contraste` | 0 a 2 | 1 | acima de 1 afasta os tons do cinza médio (foto mais dura); abaixo, aproxima (mais lavada) |
 | `brilho` | 0 a 2 | 1 | clareia (acima de 1) ou escurece (abaixo de 1) a foto inteira |
-| `realces` | -1 a 1 | 0 | mexe só na metade clara: negativo segura o que está estourado, positivo clareia mais |
+| `realces` | -1 a 1 | 0 | mexe só na metade clara: negativo acalma as áreas claras que ainda têm tom, positivo clareia mais. Branco estourado continua branco |
 | `sombras` | -1 a 1 | 0 | mexe só na metade escura: positivo levanta o que está fechado, negativo fecha mais |
 
 Os três motivos que valem:
 
 - **Unificar uma série.** Fotos de origens diferentes (celular, estúdio, quadro de vídeo) lado a lado denunciam a colagem. Escolha a mais bonita como referência e aproxime as outras dela, em passos pequenos: `saturacao` e `contraste` entre 0,85 e 1,15, `brilho` entre 0,9 e 1,1.
-- **Dar leitura.** Foto escura, em que a pessoa some: `sombras` de 0,3 a 0,6 levanta o que está fechado sem lavar o resto. Céu ou parede estourada bem onde o texto vai: `realces` de -0,3 a -0,6. É melhor consertar a foto do que pôr texto claro em cima de um borrão.
+- **Dar leitura.** Foto escura, em que a pessoa some: `sombras` de 0,3 a 0,6 levanta o que está fechado sem lavar o resto. Céu ou parede clara demais bem onde o texto vai: `realces` de -0,3 a -0,6 baixa um pouco o que ainda tem tom (no máximo, uns 15% no meio da metade clara). Área estourada de verdade continua branca, e ajuste nenhum salva texto em cima dela: aí entram os modos de legibilidade (regra 18). Quando dá, é melhor consertar a foto do que pôr texto claro em cima de um borrão.
 - **Contraste de sentido.** O lado "errado" de uma comparação em preto e branco (`saturacao: 0`) e o "certo" em cor; a foto de antes em preto e branco e a de agora em cor. É o único caso em que o ajuste aparece, e por isso ele tem que querer dizer alguma coisa.
 
 Estilizar não é motivo. Filtro em toda foto, cor saturada pra "dar vida" e carrossel inteiro em preto e branco por elegância tiram da foto o que ela tem de real (regra 11). Pele alaranjada e céu elétrico são o sinal de que passou do ponto.
 
-A ordem é fixa: primeiro os ajustes de cor, depois o `desfoque`, e por cima de tudo `escurecer` e `degrade`, que continuam sendo o controle de legibilidade (regra 18). Clarear ou dar contraste não protege texto nenhum: a regra 10 vale igual. Uma peça `recorte` herda os ajustes de cor da foto do mesmo arquivo no card (da peça `foto`, ou do `fundo`), pra pessoa recortada não sair com outra cor. *Quem confere:* o `conferir E3` já mede o contraste do texto contra a foto ajustada; se o ajuste ficou bom, só o olho.
+A ordem é fixa: primeiro os ajustes de cor, depois o `desfoque`, e por cima de tudo `escurecer` e `degrade`, que continuam sendo o controle de legibilidade (regra 18). Clarear ou dar contraste não protege texto nenhum: a regra 10 vale igual. Uma peça `recorte` sai igual à foto de origem dela (a primeira peça `foto` do card com o mesmo `arquivo`; se não há, o `fundo` de foto): mesmos ajustes de cor, mesmo `desfoque`, mesmo `escurecer` e mesmo `degrade`, cortados no contorno da pessoa. A pessoa recortada sempre casa com o fundo. *Quem confere:* o `conferir E3` já mede o contraste do texto contra a foto ajustada; se o ajuste ficou bom, só o olho.
 
 ## Medidas de partida
 
@@ -137,14 +137,16 @@ O que a tabela não diz e você vai precisar:
 | entrelinha do título | 0,95 a 1,1 (0,9 a 1,0 em caixa alta) |
 | entrelinha do corpo | 1,25 a 1,35 |
 | letras por linha no corpo | 18 a 42; o bom fica perto de 30 |
-| texto dentro de tarja | 30 a 46 px na frase de apoio; 50 a 62 px quando é o título do item, sobre foto |
+| texto dentro de tarja | 30 a 46 px na frase de apoio; quando o que vai na tarja é o título do card (o item de uma série, a frase forte), vale o tamanho de título da receita |
 | detalhe (fonte de um dado, legenda, crédito) | 24 a 30 px |
 | assinatura | 18 a 24 px, a uns 85 px do topo ou do pé |
 | frase que é o card inteiro | 80 a 130 px |
 | número que é o card inteiro | 220 a 330 px |
 | área útil na vertical | de y 108 a y 1242 |
 
-Quando sair da faixa: o título do miolo passa de 68 (vai até uns 100) quando o card é quase só título, ou quando a fonte que grita é condensada; aí o corpo sobe junto (de 46 a 52) pra manter a razão. Marca contemplativa usa um tamanho só, perto de 40, e destaca por peso. O que não muda em caso nenhum: corpo nunca abaixo de 30 e no máximo três tamanhos por card.
+As receitas dão uma faixa pra cada texto. Escolha o par pela razão, não pela ponta da faixa: corpo no alto da faixa dele pede título no alto também.
+
+Quando sair da faixa: o título do miolo passa de 68 (vai até uns 100) quando o card é quase só título, ou quando a fonte que grita é condensada; aí o corpo sobe junto (de 46 a 52) pra manter a razão. Em caixa alta é o contrário: o título desce um degrau (regra 17) e pode ficar abaixo de 55, até 46, com a razão caindo até 1,25. A maiúscula ocupa a altura inteira da letra e uns 12% a mais de largura, então pesa como uma minúscula bem maior e precisa caber nas mesmas linhas. Marca contemplativa usa um tamanho só, perto de 40, e destaca por peso. O que não muda em caso nenhum: corpo nunca abaixo de 30 e no máximo três tamanhos por card.
 
 ## Nunca
 

@@ -62,7 +62,7 @@ Na hora de montar um motivo:
 
 - **Peça inclinada com texto dentro é `tarja`:** forma e texto giram juntos, e com `l` maior que zero ela tem largura fixa e o texto quebra dentro dela. Uma `forma` e um `texto` separados giram cada um em volta do próprio centro, e o texto escorrega pra fora.
 - **Vários objetos iguais no mesmo card** (balões, caixinhas, dias da grade) são `forma` com `texto` por cima, e não várias tarjas: o `conferir` conta cada tarja como um destaque (A2).
-- **O SVG de um `desenho`** é um traço simples, de uma cor só, com o hex copiado de `marca.cores` e sem texto dentro. Texto é sempre peça `texto`, pra continuar medido, conferido e editável.
+- **O SVG de um `desenho`** é um traço simples, de uma cor só, com o hex copiado de `marca.cores` e sem texto dentro. Texto é sempre peça `texto`, pra continuar medido, conferido e editável. O motor limpa o SVG antes de desenhar (script, atributo de evento, `foreignObject` e parecidos são tirados) e desenha sem acesso à internet: o que funciona ali é o que está escrito no próprio SVG (forma, caminho, texto, degradê; os dois últimos desenham, mas pelas regras daqui texto é peça `texto` e degradê colorido fica de fora). Nada é carregado de um endereço, então imagem só entra por arquivo do projeto (peça `foto`, ou `desenho` com `arquivo`).
 - **O motivo usa as cores da paleta** e fica atrás do texto na ordem das peças, a não ser que ele seja o suporte do texto.
 
 ## Abre na capa, volta no fecho
