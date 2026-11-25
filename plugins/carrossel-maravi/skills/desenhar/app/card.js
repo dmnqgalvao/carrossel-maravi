@@ -34,7 +34,7 @@
   var CURVA_FORCA = 0.15; // realces ou sombras em ±1 sobem/descem o meio da sua metade em 15% (até 1/2π a curva só sobe)
   var SVG_NS = "http://www.w3.org/2000/svg";
 
-  var estado = { alvo: null, projeto: null, filtros: 0 };
+  var estado = { alvo: null, projeto: null, filtros: 0, mascaras: 0 };
 
   function erro(msg) {
     return new Error("CM: " + msg);
@@ -334,17 +334,42 @@
     return div;
   }
 
-  function mascarar(div, recorte, j, k) {
-    var props = {
-      "mask-image": 'url("' + recorte.url + '")',
-      "mask-repeat": "no-repeat",
-      "mask-position": -j.sx * k + "px " + -j.sy * k + "px",
-      "mask-size": recorte.l * k + "px " + recorte.a * k + "px",
-    };
-    Object.keys(props).forEach(function (nome) {
-      div.style.setProperty(nome, props[nome]);
-      div.style.setProperty("-webkit-" + nome, props[nome]);
-    });
+  // Máscara SVG com o alfa do recorte, enquadrado como a imagem dele na caixa da peça.
+  // (SVG inline: uma `mask-image` de arquivo local não carrega numa página file://.)
+  function mascarar(div, p, recorte, ctx) {
+    var j = janela(recorte.l, recorte.a, p.l, p.a, p.enq);
+    var k = p.l / j.sl;
+    estado.mascaras += 1;
+    var id = "cm-recorte-" + estado.mascaras;
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "cm-filtros");
+    svg.setAttribute("aria-hidden", "true");
+    var mascara = document.createElementNS(SVG_NS, "mask");
+    mascara.setAttribute("id", id);
+    mascara.setAttribute("maskUnits", "userSpaceOnUse");
+    // a região precisa ser a caixa da peça: o padrão (-10%, 120%) seria do <svg> de tamanho zero
+    mascara.setAttribute("x", "0");
+    mascara.setAttribute("y", "0");
+    mascara.setAttribute("width", String(p.l));
+    mascara.setAttribute("height", String(p.a));
+    mascara.style.maskType = "alpha";
+    var img = document.createElementNS(SVG_NS, "image");
+    img.setAttribute("x", String(-j.sx * k));
+    img.setAttribute("y", String(-j.sy * k));
+    img.setAttribute("width", String(recorte.l * k));
+    img.setAttribute("height", String(recorte.a * k));
+    img.setAttribute("preserveAspectRatio", "none");
+    ctx.esperas.push(
+      new Promise(function (ok) {
+        img.addEventListener("load", ok);
+        img.addEventListener("error", ok);
+      })
+    );
+    img.setAttribute("href", recorte.url);
+    mascara.appendChild(img);
+    svg.appendChild(mascara);
+    ctx.defs.appendChild(svg);
+    div.style.mask = "url(#" + id + ")";
   }
 
   function pecaRecorte(p, ctx) {
@@ -355,8 +380,7 @@
     var trat = (origem && origem.trat) || {};
     if (origem && (trat.escurecer || trat.degrade || trat.desfoque)) {
       // a foto de origem com o tratamento dela, na silhueta da pessoa (o recorte tem o tamanho da foto)
-      var j = janela(recorte.l, recorte.a, p.l, p.a, p.enq);
-      mascarar(div, recorte, j, p.l / j.sl);
+      mascarar(div, p, recorte, ctx);
       pintarFoto(div, p, ctx.imagens[url(origem.arquivo, ctx.base)], trat,
                  { x: origem.x - p.x, y: origem.y - p.y, l: origem.l, a: origem.a });
     } else {
@@ -385,13 +409,58 @@
     return div;
   }
 
+  // ---------------------------------------------------------------- svg do desenho, sem nada que rode
+
+  var SVG_PROIBIDOS = { script: 1, foreignobject: 1, iframe: 1, object: 1, embed: 1 };
+  var LINK_PERIGOSO = /^(javascript:|data:text\/html)/i;
+
+  function lerSvg(texto) {
+    var doc = new DOMParser().parseFromString(texto, "image/svg+xml");
+    var raiz = doc.documentElement;
+    if (doc.getElementsByTagName("parsererror").length || !raiz || raiz.localName !== "svg") return null;
+    return raiz;
+  }
+
+  // O svg do desenho como elemento desta página, sem script, sem eventos e sem links que rodam
+  // código; null (com aviso no console) se não for svg.
+  function svgLimpo(texto) {
+    var raiz = lerSvg(texto);
+    if (raiz && raiz.namespaceURI !== SVG_NS) {
+      // como no HTML, um <svg> sem xmlns vale como svg
+      var comNs = String(texto).replace(/<svg\b/, '<svg xmlns="' + SVG_NS + '"');
+      if (/xlink:/.test(comNs) && !/xmlns:xlink/.test(comNs)) {
+        comNs = comNs.replace(/<svg\b/, '<svg xmlns:xlink="http://www.w3.org/1999/xlink"');
+      }
+      raiz = lerSvg(comNs);
+    }
+    if (!raiz || raiz.namespaceURI !== SVG_NS) {
+      console.warn("CM: o svg de um desenho não é svg válido e ficou de fora");
+      return null;
+    }
+    var todos = [raiz].concat(Array.prototype.slice.call(raiz.getElementsByTagName("*")));
+    todos.forEach(function (el) {
+      if (SVG_PROIBIDOS[el.localName.toLowerCase()]) {
+        if (el.parentNode) el.parentNode.removeChild(el);
+        return;
+      }
+      Array.prototype.slice.call(el.attributes).forEach(function (at) {
+        var nome = at.localName.toLowerCase();
+        var perigoso =
+          at.name.toLowerCase().indexOf("on") === 0 ||
+          ((nome === "href" || nome === "src") && LINK_PERIGOSO.test(at.value.trim()));
+        if (perigoso) el.removeAttributeNode(at);
+      });
+    });
+    return document.importNode(raiz, true);
+  }
+
   function pecaDesenho(p, ctx) {
     var div = novaPeca(p);
     caixa(div, p);
     if (p.svg) {
-      div.innerHTML = p.svg;
-      var svg = div.querySelector("svg");
+      var svg = svgLimpo(p.svg);
       if (svg) {
+        div.appendChild(svg);
         if (!svg.getAttribute("viewBox") && svg.getAttribute("width") && svg.getAttribute("height")) {
           svg.setAttribute(
             "viewBox",
@@ -443,6 +512,9 @@
   function desenharCard(card, ctx) {
     ctx.origensDoCard = origensPorArquivo(card);
     var sec = document.createElement("section");
+    ctx.defs = document.createElement("div");
+    ctx.defs.className = "cm-filtros";
+    sec.appendChild(ctx.defs);
     sec.className = "card";
     sec.dataset.id = card.id;
     sec.style.width = CARD_L + "px";
@@ -500,7 +572,7 @@
         return carregarImagem(u, lista[u]);
       })
     ).then(function (carregadas) {
-      var ctx = { marca: projeto.marca, base: base, imagens: {}, fontes: [] };
+      var ctx = { marca: projeto.marca, base: base, imagens: {}, fontes: [], esperas: [] };
       carregadas.forEach(function (img) {
         ctx.imagens[img.url] = img;
       });
@@ -518,7 +590,8 @@
         return ctx.fontes.indexOf(f) === i;
       });
       return Promise.all(
-        unicas.map(function (f) {
+        ctx.esperas.concat(unicas).map(function (f) {
+          if (typeof f !== "string") return f;
           return document.fonts.load(f).catch(function () {
             return [];
           });

@@ -17,6 +17,7 @@ INSTALADOR = os.path.join(SKILL, "instalar.py")
 CARD_L = 1080
 CARD_A = 1350
 _PNG_NUMERADO = re.compile(r"^\d{2,}\.png$")
+_LOCAL = ("file:", "data:", "blob:")
 
 
 class ErroRender(Exception):
@@ -76,6 +77,7 @@ class Sessao:
         self._navegador = None
         self._paginas = {}  # escala -> página
         self._modo = {}  # escala -> semTexto do que está desenhado
+        self.rede = {"bloqueados": 0, "liberados": 0}  # pedidos que não são arquivo local
 
     def __enter__(self):
         dados = projeto.ler(self.pasta)
@@ -91,9 +93,7 @@ class Sessao:
         try:
             from playwright.sync_api import sync_playwright
             self._pw = sync_playwright().start()
-            # a página e as fotos são arquivos locais: sem isto o Chromium trata cada arquivo como
-            # origem própria e não carrega a máscara (mask-image) que recorta a pessoa
-            self._navegador = self._pw.chromium.launch(args=["--allow-file-access-from-files"])
+            self._navegador = self._pw.chromium.launch()
         except Exception as e:
             self.__exit__(None, None, None)
             raise ErroRender(
@@ -119,6 +119,7 @@ class Sessao:
         if escala not in self._paginas:
             contexto = self._navegador.new_context(
                 viewport={"width": CARD_L, "height": CARD_A}, device_scale_factor=escala)
+            contexto.route("**/*", self._rota)
             pagina = contexto.new_page()
             pagina.goto(Path(PAGINA).as_uri())
             self._paginas[escala] = pagina
@@ -131,6 +132,14 @@ class Sessao:
                 raise ErroRender("não consegui desenhar os cards: %s" % _mensagem_do_js(e))
             self._modo[escala] = sem_texto
         return pagina
+
+    def _rota(self, rota):
+        """Tudo que o card usa é local; qualquer pedido pra rede é cortado."""
+        if rota.request.url.startswith(_LOCAL):
+            rota.continue_()
+        else:
+            self.rede["bloqueados"] += 1
+            rota.abort()
 
     def _card(self, pagina, card_id):
         return pagina.locator('section.card[data-id="%s"]' % card_id.replace('"', '\\"'))

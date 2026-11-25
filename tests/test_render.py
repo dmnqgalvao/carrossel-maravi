@@ -799,3 +799,110 @@ def test_recorte_sem_tratamento_nao_muda(tmp_path):
     (a,), (b,) = render.png(com), render.png(ref)
     with Image.open(a) as ia, Image.open(b) as ib:
         assert ia.tobytes() == ib.tobytes()
+
+
+@pytest.mark.navegador
+def test_degrade_do_recorte_fica_na_caixa_da_foto(tmp_path):
+    from motor import render
+    # a foto é uma peça (100..900 x 200..1200); o recorte é menor e fica noutra caixa (300..700 x 600..1100)
+    cor = (200, 120, 60)
+    foto = {"id": "p1", "tipo": "foto", "x": 100, "y": 200, "l": 800, "a": 1000, "arquivo": "fotos/x.jpg",
+            "trat": {"degrade": 0.8}}
+    preto = {"id": "p2", "tipo": "forma", "forma": "ret", "x": 400, "y": 600, "l": 200, "a": 500, "cor": "#000000"}
+    recorte = {"id": "p3", "tipo": "recorte", "x": 300, "y": 600, "l": 400, "a": 500, "arquivo": "fotos/x.jpg"}
+    pasta = _prj(tmp_path, [_card([foto, preto, recorte], fundo={"tipo": "cor", "cor": "#ffffff"})])
+    _imagem(os.path.join(pasta, "fotos", "x.jpg"), (800, 1000), cor)
+    pessoa = Image.new("RGBA", (800, 1000), (0, 0, 0, 0))
+    pessoa.paste(cor + (255,), (200, 0, 600, 1000))  # no card: 400..600 x 600..1100
+    os.makedirs(os.path.join(pasta, "fotos", ".analise"))
+    pessoa.save(os.path.join(pasta, "fotos", ".analise", "x.jpg.recorte.png"))
+    ((d1, f1, d2, f2),) = _pixels(render.png(pasta), (500, 1090), (200, 1090), (500, 900), (200, 900))
+    assert _iguais(d1, f1, 4), (d1, f1)
+    assert _iguais(d2, f2, 4), (d2, f2)
+    assert f1[0] < f2[0] - 30  # o degradê da foto escurece mais embaixo
+
+
+# ---------------------------------------------------------------- segurança do desenho
+
+def _sessao_com_svg(tmp_path, svg):
+    peca = {"id": "p1", "tipo": "desenho", "x": 100, "y": 100, "l": 400, "a": 400, "svg": svg}
+    return _prj(tmp_path, [_card([peca], fundo={"tipo": "cor", "cor": "#ffffff"})])
+
+
+@pytest.mark.navegador
+def test_svg_com_onerror_nao_executa(tmp_path):
+    from motor import render
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg"><image href="nao-existe.png" '
+           'onerror="document.title=\'executou\'"/></svg>')
+    with render.Sessao(_sessao_com_svg(tmp_path, svg)) as s:
+        pagina = s._pagina()
+        pagina.wait_for_timeout(200)
+        assert pagina.title() == "carrossel maravi"
+        assert pagina.evaluate("() => document.querySelectorAll('.peca [onerror]').length") == 0
+
+
+@pytest.mark.navegador
+def test_svg_script_e_foreignobject_sao_removidos(tmp_path):
+    from motor import render
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ONLOAD="x()">'
+           '<script>document.title="executou"</script>'
+           '<foreignObject width="10" height="10"><div xmlns="http://www.w3.org/1999/xhtml">oi</div></foreignObject>'
+           '<a xlink:href="javascript:alert(1)"><rect width="10" height="10"/></a>'
+           '<a href=" DATA:text/html,oi"><rect width="10" height="10"/></a>'
+           '<iframe/><object/><embed/></svg>')
+    with render.Sessao(_sessao_com_svg(tmp_path, svg)) as s:
+        r = s._pagina().evaluate("""() => {
+            const p = document.querySelector('.peca[data-id="p1"]');
+            const nomes = [...p.querySelectorAll('*')].map(e => e.localName.toLowerCase());
+            const attrs = [...p.querySelectorAll('*')].flatMap(e => [...e.attributes].map(a => a.name + '=' + a.value));
+            return {nomes, attrs, titulo: document.title};
+        }""")
+    for proibido in ("script", "foreignobject", "iframe", "object", "embed"):
+        assert proibido not in r["nomes"], r["nomes"]
+    assert not any(a.lower().startswith("on") for a in r["attrs"]), r["attrs"]
+    assert not any("javascript:" in a or "text/html" in a.lower() for a in r["attrs"]), r["attrs"]
+    assert "rect" in r["nomes"] and r["titulo"] == "carrossel maravi"
+
+
+@pytest.mark.navegador
+def test_svg_normal_desenha_igual(tmp_path):
+    from motor import render
+    svg = ('<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><defs>'
+           '<linearGradient id="g" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#ff0000"/>'
+           '<stop offset="1" stop-color="#0000ff"/></linearGradient></defs>'
+           '<rect width="100" height="100" fill="url(#g)"/></svg>')
+    sem_ns = '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#00ff00"/></svg>'
+    p1 = {"id": "p1", "tipo": "desenho", "x": 100, "y": 100, "l": 400, "a": 400, "svg": svg}
+    p2 = {"id": "p2", "tipo": "desenho", "x": 600, "y": 600, "l": 200, "a": 200, "svg": sem_ns}
+    pasta = _prj(tmp_path, [_card([p1, p2], fundo={"tipo": "cor", "cor": "#ffffff"})])
+    ((esq, dir_, verde),) = _pixels(render.png(pasta), (105, 300), (495, 300), (700, 700))
+    assert esq[0] > 230 and esq[2] < 25, esq
+    assert dir_[2] > 230 and dir_[0] < 25, dir_
+    assert _perto(verde, (0, 255, 0))
+
+
+@pytest.mark.navegador
+def test_rede_bloqueada(tmp_path):
+    from motor import render
+    svg = '<svg xmlns="http://www.w3.org/2000/svg"><image href="http://127.0.0.1:9/x.png" width="10" height="10"/></svg>'
+    with render.Sessao(_sessao_com_svg(tmp_path, svg)) as s:
+        s.png(str(tmp_path / "saida"))
+        s._pagina().wait_for_timeout(200)
+        assert s.rede["bloqueados"] >= 1
+        assert s.rede["liberados"] == 0
+
+
+def test_render_nao_usa_a_flag(tmp_path, monkeypatch):
+    from playwright.sync_api._generated import BrowserType
+    from motor import render
+    vistos = []
+    original = BrowserType.launch
+
+    def espiao(self, *a, **kw):
+        vistos.append(kw.get("args") or [])
+        return original(self, *a, **kw)
+
+    monkeypatch.setattr(BrowserType, "launch", espiao)
+    with render.Sessao(_sessao_com_svg(tmp_path, "<svg/>")):
+        pass
+    assert vistos and not any("allow-file-access" in arg for args in vistos for arg in args)
