@@ -16,7 +16,7 @@ Quase nunca. É falta de luz: sem sol, a planta não bebe o que você rega, e a 
 
 3 dias
 
-é quanto a terra leva pra secar perto da janela. No canto escuro da sala, ela passa de duas semanas molhada.
+é quanto a terra leva pra secar perto da janela. No canto escuro da sala, ela fica molhada por mais de duas semanas.
 
 **Card 4**
 

@@ -42,7 +42,7 @@ CAMPOS_PECA = {
     "foto": {"arquivo", "enq", "trat", "raio"},
     "recorte": {"arquivo", "enq"},
     "forma": {"forma", "cor", "contorno", "raio"},
-    "tarja": {"cor", "raio", "pad", "texto"},
+    "tarja": {"cor", "raio", "pad", "texto", "ancora"},
     "desenho": {"svg", "arquivo"},
 }
 CAMPOS_ENQ = {"x", "y", "zoom"}
@@ -148,7 +148,7 @@ def test_regras_tem_as_quatro_secoes():
 def test_regras_dizem_o_que_o_conferir_pega():
     texto = _ler("regras.md")
     codigos = [f.__name__.lstrip("_").upper() for f in conferir.REGRAS]
-    assert codigos == ["E%d" % n for n in range(1, 7)] + ["A%d" % n for n in range(1, 8)]
+    assert codigos == ["E%d" % n for n in range(1, 7)] + ["A%d" % n for n in range(1, 10)]
     for codigo in codigos:
         assert re.search(r"\b%s\b" % codigo, texto), "regras.md não cita o código %s do conferir" % codigo
     assert "só o olho" in texto
@@ -300,7 +300,9 @@ def test_historia_nao_admite_razao_abaixo_da_tabela():
     historia = _receitas()["historia"]
     c0, c1, f0, f1 = _faixas(r"contexto de (\d+) a (\d+), frase forte de (\d+) a (\d+)", historia)
     assert f0 / float(c1) >= 1.5 and f1 / float(c0) <= 2, "historia: as faixas admitem razão fora de 1,5 a 2"
-    assert 55 <= f0 and f1 <= 68, "historia: frase forte fora da faixa de título do miolo"
+    (_, _, t0, t1, b0, b1), = [f for f in _escala() if f[0] == 16]
+    assert t0 <= f0 and f1 <= t1, "historia: frase forte fora da faixa de título de 16 a 30 palavras"
+    assert b0 <= c0 and c1 <= b1, "historia: contexto fora da faixa de corpo de 16 a 30 palavras"
     # em caixa alta vale a exceção escrita em regras.md: título até 46 e razão a partir de 1,25
     f0, f1, c0, c1 = _faixas(r"frase forte desce pra (\d+) a (\d+) e o contexto pra (\d+) a (\d+)", historia)
     excecao = _secoes(_ler("regras.md"))["Medidas de partida"]
@@ -309,11 +311,105 @@ def test_historia_nao_admite_razao_abaixo_da_tabela():
 
 
 def test_tarja_de_titulo_segue_o_tamanho_de_titulo():
-    """A linha da tarja na tabela de medidas não pode contradizer as receitas que põem título em tarja."""
+    """A linha da tarja na tabela de medidas não pode contradizer as receitas que põem título em tarja,
+    e dá a proporção de partida pra frase de apoio não ficar miúda ao lado de um título grande."""
     medidas = _secoes(_ler("regras.md"))["Medidas de partida"]
     linha = [l for l in medidas.splitlines() if l.startswith("| texto dentro de tarja")]
-    assert len(linha) == 1 and "30 a 46" in linha[0]
-    assert "50 a 62" not in linha[0] and "título" in linha[0]
+    assert len(linha) == 1 and "título" in linha[0]
+    assert "30 a 46" not in linha[0], "a faixa antiga deixava a tarja miúda"
+    assert re.search(r"\d+% a \d+% do título", linha[0]), "falta a proporção da tarja em relação ao título do card"
+
+
+# ---------------------------------------------------------------- a letra do tamanho certo
+
+TIPOGRAFICO_QUIETO = "texto-literario"
+# receitas em que o título não sai da escala: a capa (palavra-chave de 2 a 4 vezes o resto), o número
+# (o algarismo é o card) e a comparação (dois blocos iguais dividem a altura)
+TITULO_FORA_DA_ESCALA = ("capa", "numero", "comparacao")
+
+
+def _escala():
+    """[(de, até, título mín, título máx, corpo mín, corpo máx)] da tabela por quantidade de texto de `regras.md`."""
+    medidas = _secoes(_ler("regras.md"))["Medidas de partida"]
+    faixas = []
+    for de, ate, t0, t1, b0, b1 in re.findall(
+            r"^\| (?:até|(\d+) a) (\d+) \| (\d+) a (\d+) \| (\d+) a (\d+) \|$", medidas, re.M):
+        faixas.append((int(de or 0), int(ate), int(t0), int(t1), int(b0), int(b1)))
+    return faixas
+
+
+def _textos(card):
+    """[(papel, tam, palavras)] de cada texto e tarja do card."""
+    saida = []
+    for p in card.get("pecas", []):
+        campos = p if p["tipo"] == "texto" else p.get("texto") if p["tipo"] == "tarja" else None
+        if campos:
+            saida.append((campos["papel"], campos["tam"], sum(len(tr["t"].split()) for tr in campos["trechos"])))
+    return saida
+
+
+def _tipograficos():
+    """[(slug, card)] dos exemplos só de tipografia: fundo de cor, sem foto, fora o card quieto."""
+    saida = []
+    for slug, corpo in _receitas().items():
+        for card in _blocos_json(corpo) if slug in RECEITAS else []:
+            so_cor = (card.get("fundo") or {}).get("tipo", "cor") == "cor"
+            if so_cor and not any(p["tipo"] == "foto" for p in card["pecas"]) and card.get("tipo") != TIPOGRAFICO_QUIETO:
+                saida.append((slug, card))
+    return saida
+
+
+def test_medidas_tem_a_escala_por_quantidade_de_texto():
+    assert _escala() == [(0, 15, 90, 140, 44, 56), (16, 30, 68, 96, 40, 48), (31, 50, 55, 68, 36, 42)]
+    texto = _ler("regras.md")
+    assert "O texto ocupa o card" in texto, "regras.md não traz o princípio do texto que ocupa o card"
+    for termo in ("metade a dois terços", "área calma", "texto-literario", "38%", "`cm medir`"):
+        assert termo in texto, "o princípio do texto que ocupa o card não fala de %s" % termo
+
+
+def test_exemplos_seguem_a_escala():
+    """Título e corpo de cada exemplo ficam na faixa da quantidade de texto do card (assinatura e detalhe fora)."""
+    escala = _escala()
+    assert escala, "não achei a tabela da escala em regras.md"
+    vistos = 0
+    for slug, corpo in _receitas().items():
+        for card in _blocos_json(corpo) if slug in RECEITAS else []:
+            if card.get("tipo") == TIPOGRAFICO_QUIETO:
+                continue
+            textos = _textos(card)
+            palavras = sum(n for papel, _, n in textos if papel != "assinatura")
+            faixa = [f for f in escala if f[0] <= palavras <= f[1]]
+            assert len(faixa) == 1, "%s: %d palavras não cabem em faixa nenhuma" % (slug, palavras)
+            _, _, t0, t1, b0, b1 = faixa[0]
+            for papel, tam, _ in textos:
+                if papel == "titulo" and slug not in TITULO_FORA_DA_ESCALA:
+                    assert t0 <= tam <= t1, "%s (%d palavras): título %s fora de %d a %d" % (slug, palavras, tam, t0, t1)
+                if papel == "corpo" and slug != "capa":
+                    assert b0 <= tam <= b1, "%s (%d palavras): corpo %s fora de %d a %d" % (slug, palavras, tam, b0, b1)
+            vistos += 1
+    assert vistos >= len(RECEITAS) - 1
+
+
+@pytest.mark.navegador
+def test_receitas_tipograficas_ocupam_o_card(tmp_path, dados):
+    """Medido de verdade: nenhum exemplo só de tipografia dispara o A9, e o texto ocupa pelo menos metade da altura."""
+    from motor import render
+    exemplos = _tipograficos()
+    assert set(s for s, _ in exemplos) >= {"lista-no-card", "processo", "numero", "frase-de-efeito", "pergunta-e-resposta"}
+    cards = [dict(card, id="c%d" % i, pecas=[dict(p, id="p%d" % j) for j, p in enumerate(card["pecas"], 1)])
+             for i, (_, card) in enumerate(exemplos, 1)]
+    pasta = str(tmp_path / "prj")
+    projeto.gravar(pasta, {"versao": 1, "nome": "receitas", "marca": {}, "cards": cards})
+    achados = [a for a in conferir.rodar(pasta) if a["regra"] in ("A9", "E5", "E6")]
+    assert achados == [], [a["msg"] for a in achados]
+    medidas = render.medir(pasta)
+    for (slug, _), card in zip(exemplos, cards):
+        # só título e corpo: a fonte do dado no pé e a assinatura não enchem o card
+        conta = set(p["id"] for p in card["pecas"]
+                    if (p.get("texto") or p).get("papel") in ("titulo", "corpo"))
+        caixas = [m for m in medidas if m["card"] == card["id"] and m["peca"] in conta]
+        altura = max(m["y"] + m["a"] for m in caixas) - min(m["y"] for m in caixas)
+        assert altura >= 0.5 * 1350, "%s: o texto ocupa só %d%% da altura do card" % (slug, 100 * altura / 1350)
 
 
 # ---------------------------------------------------------------- esquemas

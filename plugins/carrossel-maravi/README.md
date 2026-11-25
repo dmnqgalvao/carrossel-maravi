@@ -35,11 +35,12 @@ Depois de ver a prévia, peça os ajustes na conversa ("título maior na capa", 
 
 - Divide a copy em cards sem mudar uma palavra e avisa quando um card ficou com texto demais.
 - Escolhe o layout pelo tipo de conteúdo de cada card (lista, comparação, passo a passo, número, depoimento, história e outros) e dá a cada carrossel um conceito visual próprio, tirado da copy.
-- Acha a pessoa, o rosto e a área calma de cada foto, e põe o texto onde ele cabe.
+- Acha a pessoa, o rosto e a área calma de cada foto, confere se achou certo e põe o texto onde ele cabe.
+- Escolhe o tamanho da letra pela quantidade de texto: pouco texto, letra grande, pra o texto ocupar o card em vez de boiar nele.
 - Guarda a identidade de cada marca: cores, fontes, caixa do título, assinatura, logo e elementos (fita, selo, textura).
 - Aprende o estilo de uma marca a partir de designs que ela já tem.
 - Ajusta a cor das fotos (preto e branco, contraste, brilho, realces e sombras) e recorta a pessoa pra palavra da capa passar por trás dela.
-- Confere o carrossel contra as regras de design antes de mostrar: texto em cima de rosto, letra pequena demais, pouco contraste, texto fora do card.
+- Confere o carrossel contra as regras de design antes de mostrar: texto em cima de rosto, letra pequena demais, pouco contraste, texto fora do card, texto sempre do mesmo lado, card com espaço sobrando.
 - Exporta em PNG, 1080 x 1350, na ordem de postar.
 
 ## O que ainda não faz

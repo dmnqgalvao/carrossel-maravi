@@ -20,7 +20,7 @@ Não é conceito:
 
 1. **Leia o gancho:** a frase da capa e a promessa do carrossel. Marque os substantivos concretos, o verbo e o formato (é ranking? é recado? é conta? é uma pergunta que todo mundo faz?).
 2. **Procure de onde a imagem pode vir.** São quatro fontes, nesta ordem de preferência:
-   - o objeto que o gancho nomeia (a agenda, o recibo, o bilhete, o mapa);
+   - o objeto que o gancho nomeia (a agenda, o recibo, o bilhete, o mapa). Se as fotos já mostram esse objeto, ele não se desenha: veja "Quando não forçar um conceito";
    - o lugar onde o assunto acontece (a busca, a conversa por mensagem, a planilha, a câmera, o caderno);
    - o formato da copy (ranking pede pódio, checklist pede caixinhas, antes e depois pede card partido);
    - a metáfora ou o verbo que a copy já usa ("cultivar", "afundar", "atalho"). Só o que está na copy: não invente uma metáfora por cima dela.
@@ -28,7 +28,7 @@ Não é conceito:
 4. **Passe os candidatos pelo filtro** da próxima seção. Se nenhum passar, o conceito será de estrutura (seção "Quando não forçar").
 5. **Reduza a duas ou três peças.** Um motivo é reconhecido por um traço, não pelo desenho completo. A janela são três bolinhas e um contorno. O calendário é uma grade e um dia pintado. O bilhete é um retângulo torto e um pedaço de fita.
 6. **Distribua:** inteiro na capa, um eco em um ou dois cards do meio, a volta no fecho. Não em todos os cards.
-7. **Grave a frase** em `projeto.conceito` e conte pra pessoa, em uma linha, qual é o conceito e de que parte da copy ele saiu.
+7. **Grave a frase** com `cm conceito <prj> "<frase>"` (ela fica em `projeto.conceito`, e o `cm resumo` passa a abrir com ela) e conte pra pessoa, em uma linha, qual é o conceito e de que parte da copy ele saiu.
 
 ## O filtro
 
@@ -90,7 +90,8 @@ Nenhum objeto foi desenhado, e mesmo assim este carrossel não serviria pra outr
 
 Conceito ruim é pior que nenhum: vira enfeite, briga com o texto e deixa o carrossel com cara de fantasia. Não force quando:
 
-- **As fotos já são o conceito.** Marca contemplativa ou `seco`, com fotos de uma mesma série (mesmo lugar, mesma luz). O que amarra é a tipografia constante e o texto procurando o vazio de cada foto. Grave isso em `projeto.conceito`.
+- **As fotos já são o conceito.** Marca contemplativa ou `seco`, com fotos de uma mesma série (mesmo lugar, mesma luz). O que amarra é a tipografia constante e o texto procurando o vazio de cada foto. Grave isso com o `cm conceito`.
+- **O gancho nomeia um objeto que as fotos já mostram** (a janela, o prato, a vitrine). A foto é o motivo. Redesenhar o objeto com formas ao lado dele mesmo só repete, em cima da foto atrapalha, e pequeno num canto vira ícone de enfeite. O conceito passa a ser de estrutura ou de luz: a ordem em que as fotos aparecem, o enquadramento que fecha no objeto a cada card, a cena que começa escura ou em preto e branco e termina clara e em cor.
 - **O texto é literário** (receita `texto-literario`). O conceito é o silêncio.
 - **O assunto é delicado:** luto, doença, dívida, demissão. Motivo brincalhão banaliza. Fique na estrutura.
 - **O gancho não tem imagem:** é uma opinião abstrata, sem objeto, lugar nem formato, e os três candidatos saíram genéricos.
@@ -100,6 +101,7 @@ Conceito ruim é pior que nenhum: vira enfeite, briga com o texto e deixa o carr
 Nesses casos use um **conceito de estrutura**. Ele não tem objeto nenhum, mas também abre na capa e volta no fecho:
 
 - a foto da capa volta desfocada e escura como fundo do miolo, e nítida no fecho;
+- a luz muda com a história: a cena de antes escura ou em preto e branco (`saturacao: 0`), a de depois clara e em cor, quando a copy fala de uma mudança (é o "contraste de sentido" de `regras.md`, e não filtro);
 - uma dupla de cores alterna card a card e o fecho termina na cor da capa;
 - o bloco de texto desce (ou sobe) um pouco a cada card;
 - a palavra-chave da capa abre cada card do miolo, no mesmo lugar e na mesma cor;

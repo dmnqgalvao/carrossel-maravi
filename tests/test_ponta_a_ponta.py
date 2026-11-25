@@ -1,8 +1,9 @@
 """Ponta a ponta: o roteiro do `SKILL.md` rodado pela linha de comando, do projeto novo aos PNGs.
 
 O exemplo (`tests/exemplo/`) é inventado: uma loja de plantas que não existe, com cinco cards.
-As fotos são desenhadas aqui mesmo, e a análise delas entra pronta (o que o `cm fotos` guardaria),
-pra o teste não baixar nem rodar o modelo de 25 MB que acha a pessoa na foto.
+As fotos são desenhadas aqui mesmo, e a análise automática delas entra pronta (o que o `cm fotos`
+guardaria), pra o teste não baixar nem rodar o modelo de 25 MB que acha a pessoa na foto. Em duas das
+três fotos o modelo errou de verdade, e o teste faz o que o roteiro manda: confere e corrige.
 
 Os outros testes conferem o que o `SKILL.md` e o README prometem: todo comando do `cli.py` é
 citado, e nada do que eles citam deixa de existir."""
@@ -31,13 +32,33 @@ CARDS = os.path.join(EXEMPLO, "cards.json")
 COPY = os.path.join(EXEMPLO, "copy.md")
 
 MARCA = {"enfeite": "medio"}  # o resto é o padrão; a tarja do exemplo pede pelo menos `medio`
+CONCEITO = "Da sombra pra luz: a capa é a planta no canto escuro e o fecho é a mesma cena na janela, clara."
 ACENTO = (251, 118, 178)  # o acento da marca padrão, #fb76b2
 
-# As duas fotos com gente, em px de uma foto de 1080 x 1350: a cabeça desenhada (centro x, y e raio),
-# a parede lisa (x0, y0, x1, y1) e a luz dela (0 a 1).
-CENAS = {
-    "canto.jpg": {"cabeca": (800, 405, 92), "parede": (0, 0, 540, 1170), "lum": 0.24},
-    "janela.jpg": {"cabeca": (324, 810, 92), "parede": (540, 0, 1080, 1350), "lum": 0.82},
+# A cabeça desenhada em cada foto com gente: centro (x, y) e raio, em px de uma foto de 1080 x 1350.
+CABECAS = {"canto.jpg": (800, 405, 92), "janela.jpg": (324, 810, 92)}
+
+# O que o modelo achou de verdade nestes três desenhos (rodado uma vez à mão e copiado pra cá). Acertou a
+# primeira e errou as outras duas: viu uma pessoa onde só há um vaso, e pôs o rosto no vaso da janela.
+ANALISE_AUTOMATICA = {
+    "canto.jpg": {"l": 1080, "a": 1350, "lum_media": 0.283,
+                  "pessoa": {"x": 0.2715, "y": 0.2234, "l": 0.6465, "a": 0.7766},
+                  "rosto": {"x": 0.6533, "y": 0.225, "l": 0.1738, "a": 0.1808},
+                  "calma": [{"x": 0.0, "y": 0.0, "l": 0.5, "a": 0.6, "nota": 0.9943, "lum": 0.2402}]},
+    "folha.jpg": {"l": 1080, "a": 1350, "lum_media": 0.65,
+                  "pessoa": {"x": 0.4746, "y": 0.0609, "l": 0.4883, "a": 0.7391},
+                  "rosto": {"x": 0.5459, "y": 0.4547, "l": 0.043, "a": 0.0447},
+                  "calma": [{"x": 0.0, "y": 0.0, "l": 1.0, "a": 0.4667, "nota": 0.9931, "lum": 0.6798}]},
+    "janela.jpg": {"l": 1080, "a": 1350, "lum_media": 0.7811,
+                   "pessoa": {"x": 0.0371, "y": 0.3047, "l": 0.4395, "a": 0.6953},
+                   "rosto": {"x": 0.04, "y": 0.3047, "l": 0.1953, "a": 0.2031},
+                   "calma": [{"x": 0.5, "y": 0.0, "l": 0.5, "a": 1.0, "nota": 0.9924, "lum": 0.828}]},
+}
+# As correções que quem olha a folha de conferência faz (`cm fotos --corrigir`).
+CORRECOES = {
+    "folha.jpg": {"pessoa": None, "rosto": None},
+    "janela.jpg": {"pessoa": {"x": 0.124, "y": 0.524, "l": 0.352, "a": 0.476},
+                   "rosto": {"x": 0.215, "y": 0.532, "l": 0.17, "a": 0.136}},
 }
 
 
@@ -80,7 +101,7 @@ def fotos_sinteticas(pasta):
 
     im, d = _parede((74, 64, 58), (56, 48, 44))
     d.rectangle([0, 1180, 1080, 1350], fill=(40, 34, 30))
-    _pessoa(d, CENAS["canto.jpg"]["cabeca"], (150, 108, 88))
+    _pessoa(d, CABECAS["canto.jpg"], (150, 108, 88))
     _planta(d, 690, 900, [verde, amarelo, verde2, amarelo])
     im.save(os.path.join(pasta, "canto.jpg"), quality=90)
 
@@ -89,34 +110,13 @@ def fotos_sinteticas(pasta):
     d.line([(240, 80), (240, 640)], fill=(186, 170, 146), width=10)
     d.line([(40, 360), (440, 360)], fill=(186, 170, 146), width=10)
     _planta(d, 150, 640, [verde, verde2, verde, verde2], escala=0.8)
-    _pessoa(d, CENAS["janela.jpg"]["cabeca"], (150, 108, 88))
+    _pessoa(d, CABECAS["janela.jpg"], (150, 108, 88))
     im.save(os.path.join(pasta, "janela.jpg"), quality=90)
 
     im, d = _parede((150, 196, 160), (128, 176, 142))
-    _planta(d, 790, 1060, [verde, amarelo, verde2, verde, amarelo, verde2], escala=1.2)
+    _planta(d, 820, 1060, [verde, amarelo, verde2, verde, amarelo, verde2], escala=1.1)
     im.save(os.path.join(pasta, "folha.jpg"), quality=90)
     return ["canto.jpg", "janela.jpg", "folha.jpg"]
-
-
-def _caixa(x0, y0, x1, y1):
-    return {"x": round(x0 / 1080.0, 4), "y": round(y0 / 1350.0, 4),
-            "l": round((x1 - x0) / 1080.0, 4), "a": round((y1 - y0) / 1350.0, 4)}
-
-
-def analises_sinteticas():
-    """A análise de cada foto, no formato que o `cm fotos` guarda em `fotos/.analise/<arquivo>.json`."""
-    saida = {}
-    for nome, cena in CENAS.items():
-        cx, cy, r = cena["cabeca"]
-        saida[nome] = {
-            "l": 1080, "a": 1350, "lum_media": cena["lum"],
-            "pessoa": _caixa(cx - 190, cy - r - 10, cx + 190, 1350),
-            "rosto": _caixa(cx - r, cy - r, cx + r, cy + r),
-            "calma": [dict(_caixa(*cena["parede"]), nota=0.97, lum=cena["lum"])],
-        }
-    saida["folha.jpg"] = {"l": 1080, "a": 1350, "lum_media": 0.62, "pessoa": None, "rosto": None,
-                          "calma": [dict(_caixa(0, 0, 540, 1350), nota=0.99, lum=0.66)]}
-    return saida
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -258,7 +258,16 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
         assert "base/" + doc in texto, "o SKILL.md não manda ler base/%s" % doc
     assert "## Se algo der errado" in texto
     assert "instalar.py" in texto and "${CLAUDE_SKILL_DIR}" in texto
-    assert len(texto.splitlines()) <= 300, "o SKILL.md passou de 300 linhas: o detalhe de design mora em base/"
+    assert len(texto.splitlines()) <= 310, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
+
+
+def test_skill_usa_os_comandos_novos_e_nao_os_contornos():
+    texto = _ler(SKILL_MD)
+    for trecho in ("--ver", "--corrigir", "--descartar-correcao", "conferencia.jpg", "`ancora`", "A8", "A9",
+                   "cm conceito", "cm card mudar"):
+        assert trecho in texto, "o SKILL.md não fala de %s" % trecho
+    for contorno in ("playwright install", "edite só essa linha", "com o mesmo `id`"):
+        assert contorno not in texto, "o SKILL.md ainda ensina o contorno de uma lacuna que o motor fechou: %r" % contorno
 
 
 def test_skill_cita_todos_os_comandos():
@@ -305,22 +314,34 @@ def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
     _ok(_cm("marca", "aplicar", prj, "exemplo"))
     assert "todas as fontes" in _ok(_cm("fonte", "conferir", prj))
 
-    # as fotos e a análise delas, já prontas na pasta do projeto
+    # as fotos e a análise automática delas, já guardadas na pasta do projeto
     fotos_sinteticas(os.path.join(prj, "fotos"))
     os.makedirs(os.path.join(prj, "fotos", ".analise"))
-    for nome, analise in analises_sinteticas().items():
+    for nome, analise in ANALISE_AUTOMATICA.items():
         with open(os.path.join(prj, "fotos", ".analise", nome + ".json"), "w", encoding="utf-8") as f:
             json.dump(analise, f)
 
-    # compor, medir, conferir
+    # conferir a análise: a folha de conferência, e a correção das duas fotos em que o modelo errou
+    linhas = _ok(_cm("fotos", prj)).splitlines()
+    assert len(linhas) == 3 and linhas[1].startswith("folha.jpg · pessoa")
+    conferencia = _ok(_cm("fotos", prj, "--ver")).strip()
+    assert conferencia == os.path.join(prj, "fotos", ".analise", "conferencia.jpg")
+    with Image.open(conferencia) as im:
+        assert im.size[0] == 3 * 400
+    corrigidas = [_ok(_cm("fotos", prj, "--corrigir", nome, "--json", json.dumps(c))) for nome, c in CORRECOES.items()]
+    assert "sem pessoa" in corrigidas[0] and all("corrigida à mão" in linha for linha in corrigidas)
+
+    # o conceito, e depois compor, medir, conferir
+    _ok(_cm("conceito", prj, CONCEITO))
     _ok(_cm("compor", prj, CARDS))
     resumo = _ok(_cm("resumo", prj)).splitlines()
-    assert len(resumo) == 5 and resumo[0].startswith("1. c1  capa") and resumo[4].startswith("5. c5  fecho")
+    assert resumo[0] == "conceito: " + CONCEITO
+    assert len(resumo) == 6 and resumo[1].startswith("1. c1  capa") and resumo[5].startswith("5. c5  fecho")
     medidas = json.loads(_ok(_cm("medir", prj)))
     assert medidas and not any(m["estoura"] for m in medidas)
     r = _cm("conferir", prj, "--json")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert json.loads(r.stdout) == [], "o exemplo passa sem erro e sem aviso"
+    assert json.loads(r.stdout) == [], "o exemplo passa sem erro e sem aviso (nem o A8 do ritmo, nem o A9 da sobra)"
     assert "tudo certo" in _ok(_cm("conferir", prj))
     assert not os.path.exists(os.path.join(dados, "modelos", "modnet.onnx")), "o teste não pode baixar o modelo"
 
@@ -354,3 +375,28 @@ def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
     m, = [m for m in medidas if m["card"] == cards[n_tarja]["id"] and m["peca"] == tarja["id"]]
     px = imagens[n_tarja].getpixel((int(m["x"] + 5), int(m["y"] + 5)))
     assert all(abs(a - b) <= 12 for a, b in zip(px, ACENTO)), "a tarja sai na cor de acento"
+
+    # ajustes pedidos no chat: mudar um campo sem perder os vizinhos, na peça e no fundo do card
+    _ok(_cm("peca", "mudar", prj, cards[n_pb]["id"], pb["id"], "--json", '{"trat": {"contraste": 1.1}}'))
+    capa = cards[0]["id"]
+    _ok(_cm("card", "mudar", prj, capa, "--json", '{"fundo": {"trat": {"brilho": 1.1}}}'))
+    depois = projeto.ler(prj)["cards"]
+    trat, = [p["trat"] for p in depois[n_pb]["pecas"] if p["id"] == pb["id"]]
+    assert trat["contraste"] == 1.1 and trat["saturacao"] == 0, "mudar o contraste não desfaz o preto e branco"
+    assert depois[0]["fundo"]["trat"]["brilho"] == 1.1 and depois[0]["fundo"]["arquivo"] == cards[0]["fundo"]["arquivo"]
+    assert [p["id"] for p in depois[0]["pecas"]] == [p["id"] for p in cards[0]["pecas"]]
+    assert _cm("conferir", prj).returncode == 0
+
+    # por que a análise é conferida: com o título em cima da cabeça de verdade, o conferir barra...
+    (n_fecho, titulo), = [(i, p) for i, c in enumerate(cards) for p in c["pecas"]
+                          if c["papel"] == "fecho" and p["tipo"] == "texto" and p["papel"] == "titulo"]
+    cx, cy, r = CABECAS["janela.jpg"]
+    _ok(_cm("peca", "mudar", prj, cards[n_fecho]["id"], titulo["id"], "--json",
+            json.dumps({"x": cx - r - 100, "y": cy - r + 10, "alinhamento": "esq"})))
+    r1 = _cm("conferir", prj, "--json")
+    assert r1.returncode == 1
+    assert [(a["regra"], a["card"]) for a in json.loads(r1.stdout)] == [("E1", cards[n_fecho]["id"])]
+    # ...e sem a correção daquela foto o rosto fica sem proteção: o mesmo card passa
+    assert "janela.jpg · pessoa" in _ok(_cm("fotos", prj, "--descartar-correcao", "janela.jpg"))
+    r2 = _cm("conferir", prj, "--json")
+    assert r2.returncode == 0 and not [a for a in json.loads(r2.stdout) if a["regra"] == "E1"]

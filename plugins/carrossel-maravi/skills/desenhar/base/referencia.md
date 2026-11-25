@@ -2,7 +2,7 @@
 
 Use este documento quando a marca já tem um estilo e a pessoa te passa designs que ela fez (ou que fizeram pra ela) pra você seguir esse estilo nos carrosséis novos. Você vai olhar muitas páginas, separar o que é identidade do que é hábito de layout e escrever o resultado num `estilo.md` curto, que serve pra um carrossel que ainda não existe. Aprender o estilo não é copiar um post: o que sai daqui são regras, nunca a descrição de um card nem uma frase da copy dela.
 
-O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A7 do `cm conferir`). Leia `regras.md` antes.
+O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A9 do `cm conferir`). Leia `regras.md` antes.
 
 ## 1. De onde vêm as referências
 
