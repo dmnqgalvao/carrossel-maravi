@@ -13,9 +13,11 @@ A pessoa é achada com o MODNet (Apache 2.0), que roda no computador via onnxrun
 o modelo (25 MB) é baixado na primeira vez para `<dados>/modelos/modnet.onnx`.
 """
 
+import hashlib
 import json
 import os
 import shutil
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -26,7 +28,10 @@ from PIL import Image, ImageOps
 
 from . import dados_dir, dentro, gravar_por_troca
 
-URL_MODELO = "https://huggingface.co/Xenova/modnet/resolve/main/onnx/model.onnx"
+# revisão fixa do repositório do modelo (o commit, não o "main", que pode mudar) e o SHA-256 do arquivo
+URL_MODELO = ("https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12"
+              "/onnx/model.onnx")
+SHA256_MODELO = "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9"
 EXTENSOES = (".jpg", ".jpeg", ".png", ".webp", ".heic")
 LADO_MAXIMO = 2400
 LADO_MODELO = 512
@@ -119,18 +124,47 @@ def importar(origem, pasta_prj):
 
 # ---------- modelo ----------
 
+def _contexto_ssl():
+    """Conexão segura com os certificados do certifi: o Python do python.org no Mac vem sem nenhum."""
+    try:
+        import certifi
+    except ImportError:  # ambiente antigo, de antes do certifi entrar no instalador
+        return ssl.create_default_context()
+    return ssl.create_default_context(cafile=certifi.where())
+
+
+def _eh_certificado(e):
+    motivo = getattr(e, "reason", e)
+    return isinstance(motivo, ssl.SSLCertVerificationError) or "CERTIFICATE_VERIFY_FAILED" in str(e) \
+        or "certificate verify failed" in str(e)
+
+
 def _baixar_modelo(caminho):
     tmp = caminho + ".baixando"
     try:
-        with urllib.request.urlopen(URL_MODELO, timeout=120) as r, open(tmp, "wb") as f:
+        soma = hashlib.sha256()
+        with urllib.request.urlopen(URL_MODELO, timeout=120, context=_contexto_ssl()) as r, open(tmp, "wb") as f:
             esperado = r.headers.get("Content-Length")
-            shutil.copyfileobj(r, f)
+            while True:
+                pedaco = r.read(1 << 20)
+                if not pedaco:
+                    break
+                soma.update(pedaco)
+                f.write(pedaco)
         if esperado is not None and os.path.getsize(tmp) != int(esperado):
             raise OSError("o download parou no meio (%d de %s bytes)" % (os.path.getsize(tmp), esperado))
+        if soma.hexdigest() != SHA256_MODELO:
+            os.remove(tmp)
+            raise ErroFoto("o modelo que acha a pessoa na foto veio diferente do esperado (o conteúdo não é o "
+                           "esperado, SHA-256 %s). Não usei o arquivo: tente de novo mais tarde." % soma.hexdigest())
         os.replace(tmp, caminho)
     except (urllib.error.URLError, OSError) as e:
         if os.path.exists(tmp):
             os.remove(tmp)
+        if _eh_certificado(e):
+            raise ErroFoto("não consegui baixar o modelo que acha a pessoa na foto: o Python deste computador "
+                           "não reconheceu o certificado do site (%s). Rode o instalador de novo, que ele traz "
+                           "os certificados, e tente outra vez." % e)
         raise ErroFoto("não consegui baixar o modelo que acha a pessoa na foto (%s). "
                        "Conecte à internet e tente de novo." % e)
 

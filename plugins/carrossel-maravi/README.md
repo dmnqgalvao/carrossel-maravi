@@ -13,7 +13,13 @@ No Claude Code, com a pasta deste repositório no seu computador:
 /plugin install carrossel-maravi@carrossel-maravi
 ```
 
-Abra uma sessão nova depois de instalar. Na primeira vez que você usar, o plugin prepara o computador sozinho: instala o que precisa numa pasta própria (`~/.carrossel-maravi/`) e baixa um navegador invisível de uns 100 MB, que é quem desenha os cards. Leva alguns minutos e só acontece uma vez. Precisa de Python 3.9 ou mais novo.
+Abra uma sessão nova depois de instalar. Na primeira vez que você usar, o plugin prepara o computador sozinho: instala o que precisa numa pasta própria (`~/.carrossel-maravi/`) e baixa um navegador invisível, que é quem desenha os cards, e um modelo que acha a pessoa nas fotos. Leva alguns minutos, só acontece uma vez e ocupa cerca de 550 MB no disco.
+
+Precisa de Python 3.9 ou mais novo. Se o seu computador não tiver:
+
+- **Mac:** quando o Claude rodar o `python3` pela primeira vez, o Mac oferece instalar as "ferramentas de linha de comando". Aceite, espere terminar e peça pro Claude tentar de novo.
+- **Windows:** instale o Python pelo site oficial (python.org, marcando "Add python.exe to PATH") ou pela Microsoft Store, e abra uma sessão nova.
+- **Linux:** instale o `python3` e o `python3-venv` pelo gerenciador de pacotes da sua distribuição.
 
 ## Como pedir
 

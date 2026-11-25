@@ -37,10 +37,11 @@ os ajustes são pedidos no chat e a entrega são imagens PNG, que ela pode subir
 python3 "${CLAUDE_SKILL_DIR}/instalar.py"
 ```
 
-A última linha é um JSON. Com `"ok": true`, guarde `"python"` como `PY`. Com `"ok": false`, o
-campo `"erro"` diz o que faltou. No Windows, se `python3` não existir, tente `py -3`.
-Na primeira vez leva alguns minutos (instala as bibliotecas e baixa um navegador invisível de
-uns 100 MB, que é quem desenha os cards): avise antes de rodar, pra ela não achar que travou.
+A última linha é um JSON. Com `"ok": true`, guarde `"python"` como `PY`; com `"ok": false`, o
+`"erro"` diz o que faltou. Sem `python3` (no Windows, tente `py -3`), ela instala o Python 3.9 ou mais
+novo: no Mac, rodar `python3` abre o pedido das ferramentas de linha de comando (ela aceita e você roda
+de novo); no Windows, pelo python.org ou pela Microsoft Store. A primeira vez leva minutos e ocupa uns
+550 MB (bibliotecas e o navegador invisível que desenha os cards): avise antes, pra ela não achar que travou.
 
 ## 2. Entender o pedido
 
@@ -298,13 +299,12 @@ números são a ordem de postar. Exportar de novo troca os arquivos antigos.
 
 - **"falta o arquivo da fonte: X"**: a marca pede uma fonte que o computador não tem (ou que o
   navegador não consegue usar). Peça o arquivo (passo 3); não troque por outra sem ela dizer que pode.
-- **"não consegui abrir foto.heic: exporte a foto em JPG"**: foto de iPhone em HEIC. No Mac o
-  motor converte sozinho; nos outros sistemas, peça a foto em JPG.
+- **"não consegui abrir foto.heic"**: foto de iPhone; no Mac o motor converte, nos outros peça em JPG.
 - **"não consegui abrir o navegador invisível"**: rode o instalador de novo (passo 1) e repita o comando.
 - **"a foto X não tem pessoa pra recortar: tire a peça recorte do card N"**: a análise (ou a
   sua correção) diz que não há pessoa ali. Tire a peça `recorte` e use outra variação da capa.
-- **"não consegui baixar o modelo que acha a pessoa na foto"** (sem internet na primeira
-  análise): peça pra ela conectar e rode `cm fotos` de novo. Sem a análise o `conferir` avisa (A0)
-  que não olhou texto em cima de rosto: confira isso você, na folha, antes de mostrar.
+- **"não consegui baixar o modelo que acha a pessoa na foto"**: sem internet, peça pra ela conectar;
+  se a frase fala de certificado, rode o instalador de novo. Depois, `cm fotos` de novo. Sem a análise
+  o `conferir` avisa (A0) que não olhou texto em cima de rosto: confira isso você, na folha.
 - **"projeto inválido"**, **"--json inválido"** ou **"não consegui abrir a imagem X"**: a frase traz o
   campo errado ou o arquivo que não está no projeto; `cm fotos "$PRJ"` lista os nomes das fotos.

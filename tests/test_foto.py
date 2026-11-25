@@ -1,5 +1,8 @@
+import hashlib
 import json
 import os
+import re
+import ssl
 import urllib.error
 
 import numpy as np
@@ -322,12 +325,64 @@ def test_modelo_download_cortado_nao_deixa_arquivo(dados, monkeypatch):
 
 def test_modelo_download_completo_fica_no_lugar(dados, monkeypatch):
     monkeypatch.setattr(foto, "_sessao", None)
+    monkeypatch.setattr(foto, "SHA256_MODELO", hashlib.sha256(b"y" * 5000).hexdigest())
     monkeypatch.setattr(foto.urllib.request, "urlopen", lambda *a, **k: RespostaFalsa(b"y" * 5000))
     os.makedirs(os.path.join(dados, "modelos"))
     caminho = os.path.join(dados, "modelos", "modnet.onnx")
     foto._baixar_modelo(caminho)
     assert os.path.getsize(caminho) == 5000
     assert os.listdir(os.path.join(dados, "modelos")) == ["modnet.onnx"]
+
+
+def test_modelo_url_fixa_a_revisao():
+    assert "/resolve/main/" not in foto.URL_MODELO
+    assert re.search(r"/resolve/[0-9a-f]{40}/onnx/model\.onnx$", foto.URL_MODELO)
+    assert foto.SHA256_MODELO == "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9"
+
+
+def test_modelo_com_hash_errado_e_apagado(dados, monkeypatch):
+    monkeypatch.setattr(foto, "_sessao", None)
+    monkeypatch.setattr(foto.urllib.request, "urlopen", lambda *a, **k: RespostaFalsa(b"z" * 5000))
+    with pytest.raises(ErroFoto) as e:
+        foto._modelo()
+    assert "não é o esperado" in str(e.value)
+    assert os.listdir(os.path.join(dados, "modelos")) == []
+
+
+def test_modelo_baixa_com_os_certificados_do_certifi(dados, monkeypatch):
+    import certifi
+    vistos = []
+
+    def urlopen(url, timeout=None, context=None):
+        vistos.append(context)
+        return RespostaFalsa(b"y" * 10)
+    monkeypatch.setattr(foto, "_sessao", None)
+    monkeypatch.setattr(foto, "SHA256_MODELO", hashlib.sha256(b"y" * 10).hexdigest())
+    monkeypatch.setattr(foto.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(foto, "_contexto_ssl", lambda: ("contexto", certifi.where()))
+    os.makedirs(os.path.join(dados, "modelos"))
+    foto._baixar_modelo(os.path.join(dados, "modelos", "modnet.onnx"))
+    assert vistos == [("contexto", certifi.where())]
+
+
+def test_contexto_ssl_usa_o_certifi(monkeypatch):
+    import certifi
+    pedidos = []
+    original = ssl.create_default_context
+    monkeypatch.setattr(foto.ssl, "create_default_context", lambda **k: pedidos.append(k) or original(**k))
+    ctx = foto._contexto_ssl()
+    assert pedidos == [{"cafile": certifi.where()}]
+    assert ctx.verify_mode == ssl.CERT_REQUIRED and ctx.check_hostname
+
+
+def test_erro_de_certificado_tem_mensagem_propria(dados, monkeypatch):
+    def falha(*a, **k):
+        raise urllib.error.URLError(ssl.SSLCertVerificationError(1, "certificate verify failed"))
+    monkeypatch.setattr(foto, "_sessao", None)
+    monkeypatch.setattr(foto.urllib.request, "urlopen", falha)
+    with pytest.raises(ErroFoto) as e:
+        foto._modelo()
+    assert "certificado" in str(e.value) and "internet" not in str(e.value)
 
 
 def test_modelo_arquivo_estragado_manda_apagar(dados, monkeypatch):
