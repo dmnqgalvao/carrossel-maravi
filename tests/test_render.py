@@ -383,8 +383,8 @@ def test_degrade_de_lado_na_peca_foto_fica_na_caixa_dela(tmp_path):
 
 
 @pytest.mark.navegador
-def test_sem_cor_nem_lado_desenha_igual(tmp_path):
-    """Projeto gravado antes destes campos (trat sem `cor` e sem `degrade_de`) sai igual, pixel a pixel."""
+def test_padrao_escrito_desenha_igual_ao_omitido(tmp_path):
+    """`cor: "#000000"` e `degrade_de: "baixo"` escritos no `trat` desenham o mesmo que não escrever nenhum dos dois."""
     from motor import render
     foto = {"id": "p1", "tipo": "foto", "x": 100, "y": 100, "l": 800, "a": 900, "arquivo": "fotos/f.png"}
     trat = {"escurecer": 0.35, "degrade": 0.8}
@@ -407,6 +407,58 @@ def test_sem_cor_nem_lado_desenha_igual(tmp_path):
             "() => [...document.querySelectorAll('.card .pelicula')].map(e => e.style.background)")
     assert len(peliculas) == 4 and all("rgba(0, 0, 0," in p for p in peliculas), peliculas
     assert sum("to top" in p for p in peliculas) == 2, peliculas
+
+
+def _projeto_de_antes(pasta, com_os_campos):
+    """Escreve à mão um projeto.json como o de antes de `trat.cor` e `trat.degrade_de` existirem (ou com os dois
+    escritos no padrão): fundo de foto, peça foto e recorte que herda o tratamento. Não passa pelo `projeto.gravar`."""
+    trat = {"escurecer": 0.35, "degrade": 0.8, "desfoque": 0, "saturacao": 1, "contraste": 1, "brilho": 1,
+            "realces": 0, "sombras": 0}
+    if com_os_campos:
+        trat = dict(trat, cor="#000000", degrade_de="baixo")
+    enq = {"x": 0.5, "y": 0.5, "zoom": 1}
+    janela = {"id": "p1", "tipo": "foto", "x": 100, "y": 100, "l": 800, "a": 900, "rot": 0, "raio": 0,
+              "arquivo": "fotos/f.png", "enq": enq, "trat": dict(trat)}
+    recorte = {"id": "p2", "tipo": "recorte", "x": 0, "y": 0, "l": 1080, "a": 1350, "rot": 0,
+               "arquivo": "fotos/x.jpg", "enq": enq}
+    cards = [{"id": "c1", "papel": "meio", "tipo": "", "pecas": [janela],
+              "fundo": {"tipo": "foto", "arquivo": "fotos/f.png", "enq": enq, "trat": dict(trat)}},
+             {"id": "c2", "papel": "meio", "tipo": "", "pecas": [recorte],
+              "fundo": {"tipo": "foto", "arquivo": "fotos/x.jpg", "enq": enq, "trat": dict(trat)}}]
+    os.makedirs(os.path.join(pasta, "fotos"))
+    with open(os.path.join(pasta, "projeto.json"), "w", encoding="utf-8") as f:
+        json.dump({"versao": 1, "nome": "antigo", "formato": {"l": 1080, "a": 1350}, "marca": {}, "conceito": "",
+                   "cards": cards}, f)
+    _colorida(os.path.join(pasta, "fotos", "f.png"))
+    _imagem(os.path.join(pasta, "fotos", "x.jpg"), (540, 675), (200, 120, 60))
+    _quadrado(pasta, (200, 120, 60))
+    return pasta
+
+
+@pytest.mark.navegador
+def test_projeto_de_antes_dos_campos_novos_desenha_igual(tmp_path):
+    """O projeto.json que já estava no disco, sem `cor` nem `degrade_de` em `trat` nenhum, lido pela `Sessao`:
+    cada card sai igual, pixel a pixel, ao do mesmo projeto com `cor: "#000000"` e `degrade_de: "baixo"` escritos.
+    Vale pro fundo, pra peça foto e pro recorte que herda a película. Desenhar não regrava o arquivo."""
+    from motor import render
+    antigo = _projeto_de_antes(os.path.join(str(tmp_path), "antigo"), com_os_campos=False)
+    escrito = _projeto_de_antes(os.path.join(str(tmp_path), "escrito"), com_os_campos=True)
+    with open(os.path.join(antigo, "projeto.json"), "rb") as f:
+        no_disco = f.read()
+    assert b"degrade_de" not in no_disco and b'"cor"' not in no_disco
+    saidas = {}
+    for pasta in (antigo, escrito):
+        with render.Sessao(pasta) as s:
+            saidas[pasta] = s.png(os.path.join(pasta, "exportados"))
+    assert len(saidas[antigo]) == len(saidas[escrito]) == 2
+    for a, b in zip(saidas[antigo], saidas[escrito]):
+        with Image.open(a) as ia, Image.open(b) as ib:
+            assert ia.size == (1080, 1350) and ia.tobytes() == ib.tobytes(), os.path.basename(a)
+    with Image.open(saidas[antigo][0]) as im:         # e a película está lá: mais escura embaixo que em cima
+        im = im.convert("RGB")
+        assert sum(im.getpixel((50, 1300))) < sum(im.getpixel((50, 1300 - 1250)))
+    with open(os.path.join(antigo, "projeto.json"), "rb") as f:
+        assert f.read() == no_disco
 
 
 # ---------------------------------------------------------------- tipos de peça
@@ -501,6 +553,31 @@ def test_desenho_svg_aparece(tmp_path):
         assert _perto(im.getpixel((400, 400)), (255, 0, 0))
         assert _perto(im.getpixel((210, 210)), (255, 255, 255))
         assert _perto(im.getpixel((700, 900)), (0, 0, 255))
+
+
+@pytest.mark.navegador
+def test_desenho_que_passa_da_borda_e_cortado_no_card(tmp_path):
+    """Elemento espalhado que sangra: a caixa do desenho passa da borda, o que sobra some e nada dá erro."""
+    from motor import render
+    svg = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><rect width="100" height="100" fill="#ff0000"/></svg>'
+    canto = {"id": "p1", "tipo": "desenho", "x": 880, "y": -200, "l": 400, "a": 400, "svg": svg}
+    pe = {"id": "p2", "tipo": "desenho", "x": -150, "y": 1200, "l": 300, "a": 300, "arquivo": "marca/elementos/selo.svg"}
+    girado = {"id": "p3", "tipo": "desenho", "x": -100, "y": 500, "l": 200, "a": 200, "rot": 45, "svg": svg}
+    pasta = _prj(tmp_path, [_card([canto, pe, girado], fundo={"tipo": "cor", "cor": "#ffffff"})])
+    os.makedirs(os.path.join(pasta, "marca", "elementos"))
+    with open(os.path.join(pasta, "marca", "elementos", "selo.svg"), "w", encoding="utf-8") as f:
+        f.write(svg.replace("#ff0000", "#0000ff"))
+    (saida,) = render.png(pasta)
+    with Image.open(saida) as im:
+        im = im.convert("RGB")
+        assert im.size == (1080, 1350)
+        assert _perto(im.getpixel((1070, 10)), (255, 0, 0)) and _perto(im.getpixel((890, 190)), (255, 0, 0))
+        assert _perto(im.getpixel((870, 100)), (255, 255, 255)) and _perto(im.getpixel((1000, 210)), (255, 255, 255))
+        assert _perto(im.getpixel((10, 1340)), (0, 0, 255)) and _perto(im.getpixel((140, 1210)), (0, 0, 255))
+        assert _perto(im.getpixel((160, 1300)), (255, 255, 255))
+        # o girado (losango de meia diagonal 141 em volta de x 0, y 600): a ponta passa de x 100, o canto some
+        assert _perto(im.getpixel((120, 600)), (255, 0, 0)) and _perto(im.getpixel((20, 460)), (255, 255, 255))
+    assert render.medir(pasta) == []     # desenho não é texto: medir passa por ele sem tropeçar
 
 
 @pytest.mark.navegador

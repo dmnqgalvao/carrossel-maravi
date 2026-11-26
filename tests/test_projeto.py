@@ -220,6 +220,25 @@ def test_resumo_nao_conta_assinatura(prj):
     assert "2 palavras" in projeto.resumo(prj)
 
 
+def test_contar_palavras_so_conta_o_que_tem_letra_ou_numero():
+    def n(*ts):
+        return projeto.contar_palavras([{"t": t} for t in ts])
+    assert n("Três dicas", ", sem enrolar") == 4          # a vírgula que abre o trecho não é palavra
+    assert n("antes — depois") == 2 and n("isto → aquilo") == 2
+    assert n("2 em 1") == 3 and n("100%") == 1 and n("…") == 0 and n("") == 0
+    assert n("in", "crível") == 1                          # palavra partida em dois trechos
+    assert n("um dois\ntrês") == 3
+    assert n("guarda-chuva", " (sim!)") == 2
+
+
+def test_resumo_nao_conta_pontuacao_solta(prj):
+    partido = texto(trechos=[{"t": "Três dicas", "voz": "grita"}, {"t": ", sem enrolar", "voz": "grita", "peso": 400}])
+    tarja = {"tipo": "tarja", "x": 108, "y": 900, "cor": "acento",
+             "texto": {"tam": 40, "papel": "detalhe", "trechos": [{"t": "passo 2", "voz": "conversa"}, {"t": " — fim", "voz": "conversa"}]}}
+    projeto.compor(prj, [card(tipo="dica", pecas=[partido, tarja])])
+    assert "7 palavras" in projeto.resumo(prj)
+
+
 def rodar(*args, cwd=None):
     return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, cwd=cwd)
 
@@ -267,6 +286,15 @@ def test_cli_compor_imprime_os_ids(tmp_path):
     # as mesmas linhas valem pro que ficou gravado
     assert [(c["id"], [p["id"] for p in c["pecas"]]) for c in projeto.ler(pasta)["cards"]] == [
         ("c1", ["p1"]), ("c2", ["p1", "p2", "p3"]), ("c3", [])]
+
+
+def test_cli_compor_lista_vazia_nao_imprime_nada(tmp_path):
+    pasta = projeto.novo(str(tmp_path), "x")
+    arq = tmp_path / "cards.json"
+    arq.write_text("[]")
+    r = rodar("compor", pasta, str(arq))
+    assert r.returncode == 0 and r.stdout == "" and r.stderr == ""
+    assert projeto.ler(pasta)["cards"] == []
 
 
 def _escrever_sem_id(prj_, tirar):

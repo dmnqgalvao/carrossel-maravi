@@ -47,6 +47,12 @@ def _conceito(a):
         projeto.definir_conceito(a.prj, a.frase)
 
 
+def _compor(a):
+    linhas = projeto.ids(projeto.compor(a.prj, _arquivo_json(a.arquivo)))
+    if linhas:                      # lista vazia: nada a dizer, nem linha em branco
+        print(linhas)
+
+
 def registrar_projeto(sub):
     p = sub.add_parser("novo", help="cria um projeto na pasta atual")
     p.add_argument("nome")
@@ -55,7 +61,7 @@ def registrar_projeto(sub):
     p = sub.add_parser("compor", help="substitui todos os cards pelos de um arquivo .json e imprime os ids")
     p.add_argument("prj")
     p.add_argument("arquivo")
-    p.set_defaults(func=lambda a: print(projeto.ids(projeto.compor(a.prj, _arquivo_json(a.arquivo)))))
+    p.set_defaults(func=_compor)
 
     p = sub.add_parser("ler", help="mostra o projeto.json")
     p.add_argument("prj")
@@ -123,6 +129,29 @@ def _marca_criar(a):
     print(marca.salvar(marca.completar(parcial)))
 
 
+def _marca_mudar(a):
+    print(marca.mudar(a.nome, _json(a.dados)))
+
+
+def _marca_elementos(a):
+    if not a.trazer:
+        marca.ler(a.nome)           # marca que não existe é erro, não "nenhum elemento"
+        print("\n".join(marca.elementos(a.nome)) or "nenhum elemento")
+        return
+    r = marca.trazer_elementos(a.nome, a.trazer)
+    print("\n".join(r["trazidos"]))
+    for nome, motivo in r["recusados"]:
+        print("ficou de fora: %s (%s)" % (nome, motivo))
+
+
+def _fonte_listar(a):
+    lista = fontes.listar()
+    if a.json:
+        _mostrar(lista)
+    else:
+        print(fontes.descrever(lista))
+
+
 def _fonte_conferir(a):
     faltam = fontes.faltando(marca.conferir_do_projeto(projeto.ler(a.prj)["marca"]))
     if faltam:
@@ -136,7 +165,8 @@ def _mostrar(obj):
 
 
 def registrar_marca(sub):
-    mc = sub.add_parser("marca", help="identidade de marca (criar, listar, mostrar, aplicar, sugerir)").add_subparsers(dest="acao", required=True, metavar="ação")
+    mc = sub.add_parser("marca", help="identidade de marca (criar, listar, mostrar, mudar, elementos, aplicar, sugerir)"
+                        ).add_subparsers(dest="acao", required=True, metavar="ação")
     p = mc.add_parser("criar", help="guarda uma marca (o que faltar fica com o padrão)")
     p.add_argument("nome")
     p.add_argument("--json", dest="dados", help="marca parcial em JSON")
@@ -146,6 +176,15 @@ def registrar_marca(sub):
     p = mc.add_parser("mostrar", help="mostra uma marca guardada")
     p.add_argument("nome")
     p.set_defaults(func=lambda a: _mostrar(dict(marca.ler(a.nome), elementos=marca.elementos(a.nome))))
+    p = mc.add_parser("mudar", help="muda campos de uma marca guardada (só o que vier no --json muda)")
+    p.add_argument("nome")
+    p.add_argument("--json", required=True, dest="dados",
+                   help='os campos que mudam; {"observacoes": "+ texto"} acrescenta uma observação')
+    p.set_defaults(func=_marca_mudar)
+    p = mc.add_parser("elementos", help="lista os elementos da marca, ou traz imagens e SVGs pra ela com --trazer")
+    p.add_argument("nome")
+    p.add_argument("--trazer", nargs="+", metavar="origem", help="arquivo ou pasta de imagens e SVGs")
+    p.set_defaults(func=_marca_elementos)
     p = mc.add_parser("aplicar", help="copia a marca para o projeto")
     p.add_argument("prj")
     p.add_argument("nome")
@@ -158,6 +197,9 @@ def registrar_marca(sub):
     p = ft.add_parser("adicionar", help="guarda um .ttf/.otf")
     p.add_argument("arquivo")
     p.set_defaults(func=lambda a: _mostrar(fontes.adicionar(a.arquivo)))
+    p = ft.add_parser("listar", help="as famílias disponíveis e de onde vem cada uma")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_fonte_listar)
     p = ft.add_parser("conferir", help="diz se faltam fontes da marca do projeto")
     p.add_argument("prj")
     p.set_defaults(func=_fonte_conferir)

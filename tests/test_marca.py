@@ -276,3 +276,187 @@ def test_ajuda_lista_listar_e_mostrar(tmp_path):
     assert "listar" in geral and "mostrar" in geral
     da_marca = rodar(str(tmp_path), "marca", "--help").stdout
     assert "listar" in da_marca and "mostrar" in da_marca
+
+
+# ---------------------------------------------------------------- mudar uma marca salva
+
+def _azul():
+    return marca.salvar(marca.completar({"nome": "Azul", "cores": {"acento": "#0000ff"}, "observacoes": ["primeira"],
+                                         "assinatura": {"tipo": "arroba", "texto": "@exemplo", "posicao": "inf_dir"}}))
+
+
+def test_mudar_mescla_um_nivel(dados):
+    pasta = _azul()
+    assert marca.mudar("Azul", {"cores": {"fundo_escuro": "#101040"}, "enfeite": "medio",
+                                "fontes": {"grita": {"peso": 700}}, "assinatura": {"posicao": "sup_esq"}}) == pasta
+    m = marca.ler("azul")
+    assert m["cores"]["fundo_escuro"] == "#101040" and m["cores"]["acento"] == "#0000ff"
+    assert m["enfeite"] == "medio" and m["nome"] == "Azul"
+    assert m["fontes"]["grita"] == {"familia": "Bricolage Grotesque", "peso": 700}
+    assert m["assinatura"] == {"tipo": "arroba", "texto": "@exemplo", "posicao": "sup_esq"}
+    assert m["observacoes"] == ["primeira"]
+
+
+def test_mudar_observacoes_com_mais_acrescenta(dados):
+    _azul()
+    marca.mudar("Azul", {"observacoes": "+ assinatura nos dois cantos de cima"})
+    marca.mudar("Azul", {"observacoes": "+   nunca usa sombra  "})
+    assert marca.ler("Azul")["observacoes"] == ["primeira", "assinatura nos dois cantos de cima", "nunca usa sombra"]
+    marca.mudar("Azul", {"observacoes": ["só esta"]})
+    assert marca.ler("Azul")["observacoes"] == ["só esta"]
+    for ruim in ("sem o mais na frente", "+ ", "+sem espaço"):
+        with pytest.raises(ErroMarca) as e:
+            marca.mudar("Azul", {"observacoes": ruim})
+        assert '"+ ' in str(e.value)
+    assert marca.ler("Azul")["observacoes"] == ["só esta"]
+
+
+def test_mudar_null_volta_ao_padrao(dados):
+    _azul()
+    marca.mudar("Azul", {"cores": {"acento": None, "acento2": "#00ff00"}, "margem": 90})
+    m = marca.ler("Azul")
+    assert m["cores"]["acento"] == marca.PADRAO["cores"]["acento"] and m["cores"]["acento2"] == "#00ff00"
+    marca.mudar("Azul", {"cores": {"acento2": None}, "margem": None, "assinatura": None})
+    m = marca.ler("Azul")
+    assert m["cores"]["acento2"] is None and m["margem"] == 108 and m["assinatura"] == {"tipo": "nenhuma"}
+
+
+def test_mudar_valida_antes_de_gravar(dados):
+    pasta = _azul()
+    antes = open(os.path.join(pasta, "marca.json"), encoding="utf-8").read()
+    for ruim in ({"legibilidade": "neon"}, {"cores": {"acento": "azul"}}, {"cores": "#000000"}, ["x"], {"texto": {"teto": 3}}):
+        with pytest.raises(ErroMarca):
+            marca.mudar("Azul", ruim)
+    assert open(os.path.join(pasta, "marca.json"), encoding="utf-8").read() == antes
+    with pytest.raises(ErroMarca) as e:
+        marca.mudar("Azul", {"nome": "Verde"})
+    assert "nome" in str(e.value) and marca.listar() == ["Azul"]
+    marca.mudar("Azul", {"nome": "Azul", "elementos": ["x.png"]})    # o que o `marca mostrar` devolve entra sem atrito
+    assert "elementos" not in marca.ler("Azul")
+    with pytest.raises(ErroMarca):
+        marca.mudar("Nao Existe", {"margem": 90})
+
+
+def test_mudar_o_tipo_da_assinatura_troca_ela_inteira(dados, tmp_path):
+    pasta = _azul()
+    logo = tmp_path / "material" / "logo novo.png"
+    _png(logo)
+    marca.mudar("Azul", {"assinatura": {"tipo": "logo", "arquivo": str(logo), "posicao": "sup_dir"}})
+    assert marca.ler("Azul")["assinatura"] == {"tipo": "logo", "arquivo": "logo.png", "posicao": "sup_dir"}
+    assert os.path.isfile(os.path.join(pasta, "logo.png"))
+    marca.mudar("Azul", {"margem": 96})                    # o logo que já está na pasta continua valendo
+    assert marca.ler("Azul")["assinatura"]["arquivo"] == "logo.png" and marca.ler("Azul")["margem"] == 96
+
+
+def test_cli_marca_mudar(dados):
+    pasta = _azul()
+    r = rodar(dados, "marca", "mudar", "Azul", "--json", '{"cores": {"fundo_escuro": "#101040"}, "observacoes": "+ segunda"}')
+    assert r.returncode == 0 and r.stdout.strip() == pasta, r.stderr
+    m = marca.ler("Azul")
+    assert m["cores"]["fundo_escuro"] == "#101040" and m["observacoes"] == ["primeira", "segunda"]
+    r = rodar(dados, "marca", "mudar", "Azul", "--json", '{"enfeite": "barroco"}')
+    assert r.returncode == 2 and "enfeite" in r.stderr
+    assert rodar(dados, "marca", "mudar", "Azul", "--json", "{").returncode == 2
+    assert rodar(dados, "marca", "mudar", "Azul").returncode == 2      # sem --json não há o que mudar
+
+
+# ---------------------------------------------------------------- trazer elementos
+
+SVG = '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4"/></svg>'
+
+
+def _material(tmp_path):
+    pasta = tmp_path / "material"
+    _png(pasta / "moldura.png")
+    _png(pasta / "Textura Papel.JPG", (10, 20, 30))
+    (pasta / "selo.svg").write_text(SVG, encoding="utf-8")
+    (pasta / "notas.txt").write_text("não é imagem", encoding="utf-8")
+    (pasta / ".DS_Store").write_bytes(b"x")
+    (pasta / "falsa.png").write_bytes(b"isto nao e png")
+    os.symlink(str(pasta / "moldura.png"), str(pasta / "atalho.png"))
+    _png(pasta / "sub" / "dentro.png")
+    return pasta
+
+
+def test_trazer_elementos_de_arquivo_e_de_pasta(dados, tmp_path):
+    pasta = _azul()
+    material = _material(tmp_path)
+    r = marca.trazer_elementos("Azul", [str(material / "selo.svg")])
+    assert r == {"trazidos": ["selo.svg"], "recusados": []}
+    r = marca.trazer_elementos("Azul", [str(material)])
+    assert r["trazidos"] == ["Textura Papel.JPG", "moldura.png", "selo.svg"]
+    assert sorted(n for n, _ in r["recusados"]) == ["atalho.png", "falsa.png", "notas.txt"]
+    motivos = dict(r["recusados"])
+    assert "atalho" in motivos["atalho.png"] and "imagem" in motivos["notas.txt"] and "abre" in motivos["falsa.png"]
+    assert marca.elementos("Azul") == ["Textura Papel.JPG", "moldura.png", "selo.svg"]
+    with Image.open(os.path.join(pasta, "elementos", "Textura Papel.JPG")) as im:
+        assert im.getpixel((5, 5))[2] > 20
+
+
+def test_trazer_elementos_troca_o_de_mesmo_nome_e_chega_no_projeto(dados, tmp_path):
+    pasta = _azul()
+    material = _material(tmp_path)
+    marca.trazer_elementos("Azul", [str(material / "moldura.png")])
+    _png(material / "moldura.png", (0, 255, 0))
+    marca.trazer_elementos("Azul", [str(material / "moldura.png")])
+    with Image.open(os.path.join(pasta, "elementos", "moldura.png")) as im:
+        assert im.convert("RGB").getpixel((5, 5)) == (0, 255, 0)
+    assert sorted(os.listdir(os.path.join(pasta, "elementos"))) == ["moldura.png"]     # nada provisório sobrando
+    prj = projeto.novo(str(tmp_path), "Dica")
+    marca.aplicar(prj, "Azul")
+    assert os.path.isfile(os.path.join(prj, "marca", "elementos", "moldura.png"))
+
+
+def test_trazer_elementos_recusa_o_arquivo_pedido_que_nao_serve(dados, tmp_path):
+    _azul()
+    material = _material(tmp_path)
+    for ruim, trecho in (("notas.txt", "imagem"), ("atalho.png", "atalho"), ("falsa.png", "abre"), ("nao-existe.png", "achei")):
+        with pytest.raises(ErroMarca) as e:
+            marca.trazer_elementos("Azul", [str(material / "moldura.png"), str(material / ruim)])
+        assert trecho in str(e.value) and ruim in str(e.value)
+    assert marca.elementos("Azul") == []                 # um pedido ruim no meio: nada entra
+    vazia = tmp_path / "vazia"
+    vazia.mkdir()
+    (vazia / "notas.txt").write_text("x")
+    with pytest.raises(ErroMarca):
+        marca.trazer_elementos("Azul", [str(vazia)])
+    os.symlink(str(material), str(tmp_path / "atalho-de-pasta"))
+    with pytest.raises(ErroMarca):
+        marca.trazer_elementos("Azul", [str(tmp_path / "atalho-de-pasta")])
+    with pytest.raises(ErroMarca):
+        marca.trazer_elementos("Nao Existe", [str(material / "moldura.png")])
+
+
+def test_trazer_elementos_nao_grava_fora_da_pasta_da_marca(dados, tmp_path):
+    pasta = _azul()
+    material = _material(tmp_path)
+    fora = tmp_path / "fora"
+    fora.mkdir()
+    os.rmdir(os.path.join(pasta, "elementos"))
+    os.symlink(str(fora), os.path.join(pasta, "elementos"))
+    with pytest.raises(ErroMarca) as e:
+        marca.trazer_elementos("Azul", [str(material / "moldura.png")])
+    assert "atalho" in str(e.value) and os.listdir(str(fora)) == []
+    # um atalho no lugar do arquivo de destino é trocado, nunca seguido
+    os.remove(os.path.join(pasta, "elementos"))
+    os.makedirs(os.path.join(pasta, "elementos"))
+    vitima = fora / "vitima.png"
+    vitima.write_bytes(b"intacta")
+    os.symlink(str(vitima), os.path.join(pasta, "elementos", "moldura.png"))
+    marca.trazer_elementos("Azul", [str(material / "moldura.png")])
+    assert vitima.read_bytes() == b"intacta" and not os.path.islink(os.path.join(pasta, "elementos", "moldura.png"))
+
+
+def test_cli_marca_elementos(dados, tmp_path):
+    _azul()
+    material = _material(tmp_path)
+    r = rodar(dados, "marca", "elementos", "Azul")
+    assert r.returncode == 0 and r.stdout.strip() == "nenhum elemento"
+    r = rodar(dados, "marca", "elementos", "Azul", "--trazer", str(material), str(material / "sub" / "dentro.png"))
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.splitlines()[:4] == ["Textura Papel.JPG", "dentro.png", "moldura.png", "selo.svg"]
+    assert "ficou de fora" in r.stdout and "notas.txt" in r.stdout and ".DS_Store" not in r.stdout
+    assert rodar(dados, "marca", "elementos", "Azul").stdout.splitlines() == ["Textura Papel.JPG", "dentro.png", "moldura.png", "selo.svg"]
+    r = rodar(dados, "marca", "elementos", "Azul", "--trazer", str(material / "notas.txt"))
+    assert r.returncode == 2 and "notas.txt" in r.stderr
+    assert rodar(dados, "marca", "elementos", "Nao Existe").returncode == 2

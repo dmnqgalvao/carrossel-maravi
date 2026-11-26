@@ -160,3 +160,59 @@ def test_familia_que_vem_junto_continua_com_font_face(dados, tmp_path, monkeypat
     assert a and all(x["sistema"] is False for x in a)
     css = fontes.css(marca.completar({}))
     assert css.count("@font-face") == len(fontes.achar("Bricolage Grotesque")) + len(a)
+
+
+# ---------------------------------------------------------------- listar
+
+def _tres_origens(tmp_path, monkeypatch):
+    """Uma família em cada lugar: DM Sans vem com o plugin, Archivo Black foi adicionada, Montserrat é do sistema."""
+    plugin, sistema = tmp_path / "plugin", tmp_path / "sistema"
+    plugin.mkdir()
+    sistema.mkdir()
+    for nome in os.listdir(BUNDLE):
+        if nome.startswith("DMSans"):
+            shutil.copy(os.path.join(BUNDLE, nome), plugin / nome)
+    shutil.copy(os.path.join(BUNDLE, "Montserrat[wght].ttf"), sistema / "Montserrat[wght].ttf")
+    shutil.copy(os.path.join(BUNDLE, "ArchivoBlack-Regular.ttf"), sistema / "ArchivoBlack-Regular.ttf")
+    real = BUNDLE
+    monkeypatch.setattr(fontes, "BUNDLE", str(plugin))
+    monkeypatch.setattr(fontes, "_pastas_sistema", lambda: [str(sistema)])
+    fontes.adicionar(os.path.join(real, "ArchivoBlack-Regular.ttf"))
+
+
+def test_listar_diz_de_onde_vem_cada_familia(dados, tmp_path, monkeypatch):
+    _tres_origens(tmp_path, monkeypatch)
+    assert fontes.listar() == [
+        {"familia": "DM Sans", "origem": "plugin"},
+        {"familia": "Archivo Black", "origem": "adicionada"},   # a cópia da pessoa responde, a do sistema não repete
+        {"familia": "Montserrat", "origem": "sistema"},
+    ]
+    assert fontes.descrever(fontes.listar()).splitlines() == [
+        "DM Sans: vem com o plugin",
+        "Archivo Black: você adicionou",
+        "Montserrat: instalada no computador",
+    ]
+
+
+def test_listar_tem_as_que_vem_junto_e_bate_com_achar(dados, tmp_path, monkeypatch):
+    vazio = tmp_path / "sistema"
+    vazio.mkdir()
+    monkeypatch.setattr(fontes, "_pastas_sistema", lambda: [str(vazio)])
+    lista = fontes.listar()
+    familias = [f["familia"] for f in lista]
+    assert {"Bricolage Grotesque", "DM Sans", "Montserrat", "Archivo Black"} <= set(familias)
+    assert familias == sorted(familias, key=str.casefold) and len(set(familias)) == len(familias)
+    assert all(f["origem"] == "plugin" and fontes.achar(f["familia"]) for f in lista)
+
+
+def test_cli_fonte_listar(dados, tmp_path):
+    import json
+    import subprocess
+    import sys
+    cli = os.path.join(os.path.dirname(BUNDLE), "motor", "cli.py")
+    env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
+    r = subprocess.run([sys.executable, cli, "fonte", "listar"], capture_output=True, text=True, env=env)
+    assert r.returncode == 0, r.stderr
+    assert "DM Sans: vem com o plugin" in r.stdout.splitlines()
+    r = subprocess.run([sys.executable, cli, "fonte", "listar", "--json"], capture_output=True, text=True, env=env)
+    assert {"familia": "DM Sans", "origem": "plugin"} in json.loads(r.stdout)

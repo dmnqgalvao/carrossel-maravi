@@ -8,8 +8,8 @@ import shutil
 import tempfile
 from collections import Counter
 
-from motor import dados_dir, dentro
-from motor.projeto import NOMES_PALETA, slug
+from motor import dados_dir, dentro, gravar_por_troca
+from motor.projeto import NOMES_PALETA, _mesclar, slug
 
 CAIXAS = ("normal", "alta", "minusculas")
 LEGIBILIDADES = ("escurecer", "degrade", "sombra", "suporte")
@@ -233,6 +233,109 @@ def salvar(m):
             os.remove(tmp)
         raise
     return pasta
+
+
+MAIS = "+ "    # em `mudar`, observação que começa assim entra no fim da lista em vez de trocar a lista
+
+
+def _observacoes(atuais, valor):
+    """As observações depois da mudança: a lista nova, ou as atuais com a de `"+ texto"` no fim."""
+    if isinstance(valor, str):
+        nova = valor[len(MAIS):].strip() if valor.startswith(MAIS) else ""
+        if not nova:
+            raise ErroMarca('observacoes: pra acrescentar uma, escreva "+ texto" (com o + e um espaço na frente); '
+                            "pra trocar todas, passe a lista inteira")
+        return list(atuais) + [nova]
+    return valor
+
+
+def mudar(nome, mudancas):
+    """Mescla campos numa marca guardada, valida, grava e devolve a pasta dela.
+
+    Como o `card mudar`: nos campos que são objeto (cores, fontes, texto, assinatura) só o que veio muda, e
+    `null` devolve o campo ao padrão. Assinatura que muda de `tipo` é trocada inteira. Observação
+    escrita como `"+ texto"` entra no fim da lista. O nome não muda por aqui (ele dá o nome da pasta)."""
+    atual = ler(nome)
+    if not isinstance(mudancas, dict):
+        raise ErroMarca("mudanças: precisa ser um objeto com os campos da marca que mudam")
+    mudancas = {k: v for k, v in mudancas.items() if k != "elementos"}
+    if "nome" in mudancas and mudancas["nome"] != atual["nome"]:
+        raise ErroMarca("não dá pra mudar o nome de uma marca por aqui: crie outra com cm marca criar")
+    if "observacoes" in mudancas:
+        mudancas["observacoes"] = _observacoes(atual["observacoes"], mudancas["observacoes"])
+    assinatura = mudancas.get("assinatura")
+    if isinstance(assinatura, dict) and "tipo" in assinatura and assinatura["tipo"] != atual["assinatura"].get("tipo"):
+        atual["assinatura"] = {}                 # arroba <-> logo: a nova substitui a antiga inteira
+    return salvar(_mesclar(atual, mudancas))    # null tira o campo e o salvar completa com o padrão
+
+
+EXTENSOES_ELEMENTO = (".png", ".jpg", ".jpeg", ".webp", ".svg")
+
+
+def _motivo_de_recusa(caminho):
+    """Por que o arquivo não entra como elemento da marca; None se entra."""
+    if os.path.islink(caminho):
+        return "é um atalho pra outro arquivo: traga o arquivo de verdade"
+    if not os.path.isfile(caminho):
+        return "não é um arquivo"
+    if not caminho.lower().endswith(EXTENSOES_ELEMENTO):
+        return "não é imagem nem SVG (entram png, jpg, webp e svg)"
+    try:
+        if caminho.lower().endswith(".svg"):
+            with open(caminho, "rb") as f:
+                if b"<svg" not in f.read(1 << 20).lower():
+                    return "não abre como SVG"
+        else:
+            from PIL import Image
+            with Image.open(caminho) as im:
+                im.verify()
+    except Exception:           # o Pillow levanta de tudo quando o arquivo não é o que a extensão diz
+        return "não abre como imagem"
+    return None
+
+
+def trazer_elementos(nome, origens):
+    """Copia imagens e SVGs pra `elementos/` da marca guardada (cria a pasta; o de mesmo nome é trocado).
+
+    Cada origem é um arquivo ou uma pasta (sem entrar nas subpastas). Arquivo pedido pelo nome que não serve
+    (atalho, não é imagem, não abre) é erro e nada entra; numa pasta, o que não serve fica de fora e vem
+    listado. Devolve {"trazidos": [nomes], "recusados": [(nome, motivo)]}."""
+    pasta = _pasta(nome)
+    ler(nome)                                    # a marca precisa existir
+    destino = os.path.join(pasta, "elementos")
+    if os.path.islink(destino) or not dentro(destino, pasta):
+        raise ErroMarca("a pasta elementos/ da marca %s aponta pra fora dela (é um atalho). Apague esse atalho e "
+                        "rode de novo: o plugin só grava dentro da pasta da marca." % nome)
+    entram, recusados = {}, []
+    for origem in origens:
+        if os.path.islink(os.path.normpath(origem)):          # normpath: `pasta/` também é o atalho `pasta`
+            raise ErroMarca("%s é um atalho: traga o arquivo ou a pasta de verdade" % origem)
+        if os.path.isdir(origem):
+            for n in sorted(os.listdir(origem)):
+                caminho = os.path.join(origem, n)
+                if n.startswith(".") or os.path.isdir(caminho) and not os.path.islink(caminho):
+                    continue
+                motivo = _motivo_de_recusa(caminho)
+                if motivo:
+                    recusados.append((n, motivo))
+                else:
+                    entram[n] = caminho
+        elif os.path.exists(origem):
+            motivo = _motivo_de_recusa(origem)
+            if motivo:
+                raise ErroMarca("%s não entra como elemento: %s" % (origem, motivo))
+            entram[os.path.basename(origem)] = origem
+        else:
+            raise ErroMarca("não achei %s" % origem)
+    if not entram:
+        raise ErroMarca("não achei imagem nem SVG pra trazer (entram png, jpg, webp e svg)")
+    os.makedirs(destino, exist_ok=True)
+    for n in sorted(entram):
+        try:
+            gravar_por_troca(os.path.join(destino, n), lambda tmp, de=entram[n]: shutil.copyfile(de, tmp))
+        except OSError as e:
+            raise ErroMarca("não consegui copiar %s (%s)" % (entram[n], e.strerror or e))
+    return {"trazidos": sorted(entram), "recusados": recusados}
 
 
 def _ler_arquivo(arq):

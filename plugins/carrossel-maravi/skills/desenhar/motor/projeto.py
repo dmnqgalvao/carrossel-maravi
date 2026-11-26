@@ -609,11 +609,20 @@ def _pecas_do(card):
     return ", ".join("%s %s" % (p["id"], p["tipo"]) for p in card.get("pecas", [])) or "sem peças"
 
 
+def contar_palavras(trechos):
+    """Quantas palavras tem o texto de uma peça (os trechos emendados, como são desenhados).
+
+    Palavra é o pedaço entre espaços que tem letra ou número: vírgula que abre um trecho, travessão e
+    seta soltos não contam. É a conta de palavras do motor inteiro (`resumo` e o A4 do `conferir`)."""
+    texto = "".join(tr.get("t") or "" for tr in trechos or [])
+    return sum(1 for pedaco in texto.split() if any(c.isalnum() for c in pedaco))
+
+
 def _palavras(p):
     t = p.get("texto", p) if p["tipo"] == "tarja" else p
     if t.get("papel") == "assinatura":
         return 0
-    return sum(len(tr["t"].split()) for tr in t["trechos"])
+    return contar_palavras(t["trechos"])
 
 
 def resumo(pasta):

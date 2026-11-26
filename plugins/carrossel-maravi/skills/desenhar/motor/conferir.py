@@ -7,13 +7,16 @@ import re
 
 from motor import foto as _foto
 from motor import geometria, marca as _marca
+from motor.projeto import contar_palavras
 
 CARD_L = geometria.CARD_L
 CARD_A = geometria.CARD_A
 FOLGA_ROSTO = 0.06
 MIN_CORPO = 30
+CONTRASTE_TITULO = 2.0   # texto com tam >= 60: a cor de acento clara em letra grande é identidade, não defeito
 CONTRASTE_GRANDE = 3.0   # texto com tam >= 48
 CONTRASTE_NORMAL = 4.5
+TAM_TITULO = 60
 TAM_GRANDE = 48
 MAX_FAMILIAS = 2
 MAX_TAMANHOS = 3
@@ -23,7 +26,12 @@ TOL = 0.5
 LADO_ESQ = 440           # centro do bloco de texto abaixo disso: texto à esquerda
 LADO_DIR = 640           # acima disso: texto à direita
 MIN_MESMO_LADO = 3
-LIMITE_MOVIMENTO = 33.0     # desvio-padrão da luminância (0 a 255) da própria foto sob o texto, acima disso é movimentado
+# desvio-padrão da luminância (0 a 255) da própria foto sob o texto, acima do qual ela é movimentada ali.
+# Massa escura aguenta mais textura sob um texto claro: o limite depende da média da luminância do mesmo pedaço.
+LIMITE_MOVIMENTO = 33.0          # com a média de MEDIA_CLARA pra cima
+LIMITE_MOVIMENTO_ESCURO = 58.0   # com a média até MEDIA_ESCURA; entre as duas, interpolação linear
+MEDIA_ESCURA = 75.0
+MEDIA_CLARA = 110.0
 LADO_MEDIDA = 200           # o recorte da foto é reduzido a no máximo isto no lado maior antes de medir
 MIN_CRUZAMENTO = 0.15       # fração da menor caixa: acima disso dois blocos "se cruzam"
 FOLGA_ASSINATURA = 12       # px entre um texto e a assinatura
@@ -190,6 +198,13 @@ def _mediana(imagem, caixa):
     return tuple(int(v) for v in np.median(pedaco, axis=0))
 
 
+def _minimo_de_contraste(tam):
+    """O contraste mínimo de um texto depende do tamanho da letra: quanto maior, menos ela precisa."""
+    if tam >= TAM_TITULO:
+        return CONTRASTE_TITULO
+    return CONTRASTE_GRANDE if tam >= TAM_GRANDE else CONTRASTE_NORMAL
+
+
 def _e3(ctx):
     for i, card in enumerate(ctx.cards):
         imagem = ctx.fundos.get(card["id"])
@@ -201,7 +216,7 @@ def _e3(ctx):
             fundo = _mediana(imagem, (m["x"], m["y"], m["l"], m["a"]))
             if fundo is None:
                 continue
-            minimo = CONTRASTE_GRANDE if _tam(p) >= TAM_GRANDE else CONTRASTE_NORMAL
+            minimo = _minimo_de_contraste(_tam(p))
             razoes = [geometria.contraste(_trecho_cor(ctx.marca, tr), fundo) for tr in _trechos(p)]
             if razoes and min(razoes) < minimo:
                 yield _achado("erro", "E3", card, p,
@@ -304,7 +319,7 @@ def _a3(ctx):
 
 
 def _palavras(peca):
-    return sum(len(tr.get("t", "").split()) for tr in _trechos(peca))
+    return contar_palavras(_trechos(peca))
 
 
 def _a4(ctx):
@@ -334,11 +349,17 @@ def _a5(ctx):
                           % (_nome_card(i - 1, ctx.cards[i - 1]), _nome_card(i, ctx.cards[i])))
 
 
+def _foto_ou_elemento(peca):
+    """Peça foto, ou desenho que vem de arquivo (a ilustração ou o elemento da marca)."""
+    return peca["tipo"] == "foto" or (peca["tipo"] == "desenho" and bool(peca.get("arquivo")))
+
+
 def _a6(ctx):
     for i, card in enumerate(ctx.cards):
         if card.get("papel") == "capa" and _fundo(card).get("tipo") != "foto" \
-                and not any(p["tipo"] == "foto" for p in card.get("pecas", [])):
-            yield _achado("aviso", "A6", card, None, "O %s não tem foto: capa com foto prende mais o olhar." % _nome_card(i, card))
+                and not any(_foto_ou_elemento(p) for p in card.get("pecas", [])):
+            yield _achado("aviso", "A6", card, None, "O %s não tem foto nem elemento da marca: capa com foto prende mais o olhar."
+                          % _nome_card(i, card))
 
 
 def _assinatura_layout(card):
@@ -460,8 +481,9 @@ def _foto_sob(card, k, caixa):
     return achada
 
 
-def _desvio_da_foto(imagem, f, caixa):
-    """Desvio-padrão da luminância da foto (como está no arquivo, sem tratamento) sob `caixa` (em px do card)."""
+def _luz_da_foto(imagem, f, caixa):
+    """(média, desvio-padrão) da luminância (0 a 255) da foto, como está no arquivo, sem tratamento, sob `caixa`
+    (em px do card); None se a caixa não pega a foto."""
     import numpy as np
     px, py, pl, pa, _ = geometria.caixa_da_peca(f)
     sx, sy, sl, sa = geometria.janela_da_foto(imagem.width, imagem.height, pl, pa, f.get("enq") or {})
@@ -480,7 +502,18 @@ def _desvio_da_foto(imagem, f, caixa):
     if max(recorte.size) > LADO_MEDIDA:
         esc = LADO_MEDIDA / float(max(recorte.size))
         recorte = recorte.resize((max(1, round(recorte.width * esc)), max(1, round(recorte.height * esc))))
-    return float(np.asarray(recorte, dtype=float).std())
+    pedaco = np.asarray(recorte, dtype=float)
+    return float(pedaco.mean()), float(pedaco.std())
+
+
+def _limite_de_movimento(media):
+    """O desvio que a foto aguenta sob um texto, pela média da luminância do pedaço: massa escura aguenta mais."""
+    if media <= MEDIA_ESCURA:
+        return LIMITE_MOVIMENTO_ESCURO
+    if media >= MEDIA_CLARA:
+        return LIMITE_MOVIMENTO
+    fracao = (media - MEDIA_ESCURA) / (MEDIA_CLARA - MEDIA_ESCURA)
+    return LIMITE_MOVIMENTO_ESCURO + fracao * (LIMITE_MOVIMENTO - LIMITE_MOVIMENTO_ESCURO)
 
 
 def _a10(ctx):
@@ -497,8 +530,8 @@ def _a10(ctx):
             imagem = ctx.fotos.get(f.get("arquivo")) if f else None
             if imagem is None:
                 continue
-            desvio = _desvio_da_foto(imagem, f, caixa)
-            if desvio is not None and desvio > LIMITE_MOVIMENTO:
+            luz = _luz_da_foto(imagem, f, caixa)
+            if luz is not None and luz[1] > _limite_de_movimento(luz[0]):
                 yield _achado("aviso", "A10", card, p,
                               "%s do %s (%s) está sobre uma parte movimentada da foto: ponha um painel liso atrás "
                               "(card partido) ou leve o bloco pra área calma."
@@ -595,13 +628,20 @@ def regras(projeto, medidas, analises, fundos, fotos=None):
 
 # ---------------------------------------------------------------- tudo junto
 
+def _de_fotos(arquivo):
+    """O arquivo é uma foto do material (está em fotos/)? Textura e elemento de marca/ não são."""
+    return arquivo.replace("\\", "/").split("/")[0] == "fotos"
+
+
 def _fotos_usadas(projeto):
+    """Os arquivos de fotos/ que os cards usam, sem repetir. O que vem de marca/ (textura, elemento) fica de
+    fora: não tem rosto pra proteger nem área calma pra medir, e a análise só sabe abrir o que está em fotos/."""
     usadas = []
     for card in projeto["cards"]:
         itens = ([card["fundo"]] if card.get("fundo", {}).get("tipo") == "foto" else []) + \
             [p for p in card.get("pecas", []) if p["tipo"] in ("foto", "recorte")]
         for f in itens:
-            if f.get("arquivo") and f["arquivo"] not in usadas:
+            if f.get("arquivo") and _de_fotos(f["arquivo"]) and f["arquivo"] not in usadas:
                 usadas.append(f["arquivo"])
     return usadas
 

@@ -220,6 +220,33 @@ def achar(familia):
     return []
 
 
+# de onde uma família pode vir, na ordem em que `listar` mostra, com a frase de cada origem
+ORIGENS = (("plugin", "vem com o plugin"), ("adicionada", "você adicionou"), ("sistema", "instalada no computador"))
+
+
+def listar():
+    """[{"familia", "origem"}] de toda família que o motor enxerga: as que vêm com o plugin, as que a pessoa
+    adicionou e as instaladas no computador, nessa ordem e em ordem alfabética dentro de cada uma.
+
+    Cada família aparece uma vez, na origem que responde por ela em `achar` (a da pessoa ganha da do plugin,
+    que ganha da do sistema)."""
+    por_origem = {"adicionada": _escanear(_pasta_usuario()), "plugin": _escanear(BUNDLE), "sistema": _indice_sistema()}
+    vistas, achadas = set(), {}
+    for origem in ("adicionada", "plugin", "sistema"):      # a ordem em que `achar` procura
+        nomes = {}
+        for e in por_origem[origem]:
+            nomes.setdefault(_chave(e["familia"]), " ".join(e["familia"].split()))
+        achadas[origem] = sorted((n for c, n in nomes.items() if c not in vistas), key=_chave)
+        vistas.update(nomes)
+    return [{"familia": n, "origem": origem} for origem, _ in ORIGENS for n in achadas[origem]]
+
+
+def descrever(lista):
+    """Uma linha por família de `listar`: `DM Sans: vem com o plugin`."""
+    frases = dict(ORIGENS)
+    return "\n".join("%s: %s" % (f["familia"], frases[f["origem"]]) for f in lista)
+
+
 def adicionar(arquivo):
     """Copia a fonte para <dados>/fontes/ e devolve {"familia": nome interno, "pesos": [...]}."""
     if not os.path.isfile(arquivo):

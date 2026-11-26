@@ -114,13 +114,34 @@ def test_e3_contraste_bom_passa():
 
 
 def test_e3_limite_depende_do_tamanho():
-    # razão ~2,5 em tam 60: o limite é 3,0, dispara; em #767676 sobre branco (4,5) com tam 40 passa
-    c = card([txt(tam=60, cor="#ffffff")])
+    # branco no acento dá 2,5: em tam 56 o mínimo é 3,0 e dispara; em #767676 sobre branco (4,5) com tam 40 passa
+    c = card([txt(tam=56, cor="#ffffff")])
     assert "E3" in ids(regras_de([c], [med("p1")], fundos={"c1": liso("#fb76b2")}))
     c = card([txt(tam=40, cor="#767676")])
     assert "E3" not in ids(regras_de([c], [med("p1")], fundos={"c1": liso("#ffffff")}))
     c = card([txt(tam=40, cor="#999999")])
     assert "E3" in ids(regras_de([c], [med("p1")], fundos={"c1": liso("#ffffff")}))
+
+
+def _e3(tam, cor, fundo):
+    c = card([txt(tam=tam, cor=cor, papel="titulo")])
+    return [a for a in regras_de([c], [med("p1")], fundos={"c1": liso(fundo)}) if a["regra"] == "E3"]
+
+
+def test_e3_titulo_de_60_pra_cima_aceita_o_acento_claro():
+    """Acento claro da marca padrão no fundo claro dela: contraste 2,35. Em letra de 60 pra cima é identidade."""
+    assert geometria.contraste("#fb76b2", "#f7f7f7") == pytest.approx(2.35, abs=0.02)
+    assert not _e3(60, "acento", "#f7f7f7")
+    assert not _e3(120, "acento", "#f7f7f7")
+    (a,) = _e3(59, "acento", "#f7f7f7")              # um ponto abaixo, vale o mínimo de texto grande
+    assert "(2.4, o mínimo é 3.0)" in a["msg"]
+
+
+def test_e3_titulo_grande_ainda_tem_minimo():
+    (a,) = _e3(90, "#cccccc", "#ffffff")              # 1,6: nem letra gigante se lê
+    assert "o mínimo é 2.0" in a["msg"]
+    (a,) = _e3(40, "#999999", "#ffffff")
+    assert "o mínimo é 4.5" in a["msg"]
 
 
 def test_e3_mede_contra_o_apoio_da_imagem():
@@ -238,6 +259,21 @@ def test_a4_palavras():
     assert "A4" not in ids(com(50))
 
 
+def test_a4_pontuacao_solta_nao_e_palavra():
+    """Um trecho que começa por vírgula, um travessão, uma seta: só conta o que tem letra ou número."""
+    cheio = " ".join(["a"] * 50)
+    for resto in (", e só", " — fim", " → 1"):
+        c = card([dict(txt(t=cheio), trechos=[{"t": cheio, "voz": "conversa"}, {"t": resto, "voz": "conversa"}])])
+        (a,) = [a for a in regras_de([c], [med("p1")]) if a["regra"] == "A4"]
+        assert "51 palavras" in a["msg"] or "52 palavras" in a["msg"], a["msg"]
+    c = card([dict(txt(t=cheio), trechos=[{"t": cheio, "voz": "conversa"}, {"t": " — … !", "voz": "conversa"}])])
+    assert "A4" not in ids(regras_de([c], [med("p1")]))
+    # palavra partida em dois trechos (meia palavra em negrito) é uma só
+    c = card([dict(txt(), trechos=[{"t": " ".join(["a"] * 49) + " in", "voz": "conversa"},
+                                   {"t": "crível", "voz": "conversa", "peso": 700}])])
+    assert "A4" not in ids(regras_de([c], [med("p1")]))
+
+
 def test_a5_fundo_repetido():
     a = card([], id="c1")
     b = card([], id="c2")
@@ -268,6 +304,16 @@ def test_a6_capa_sem_foto():
     foto = {"id": "f", "tipo": "foto", "arquivo": "fotos/x.jpg", "x": 0, "y": 0, "l": 100, "a": 100}
     assert "A6" not in ids(regras_de([card([foto], papel="capa")]))
     assert "A6" not in ids(regras_de([card([], papel="meio")]))
+
+
+def test_a6_capa_com_elemento_da_marca_nao_avisa():
+    """Capa tipográfica com a ilustração ou o elemento da marca (desenho de arquivo) é capa pensada."""
+    elemento = {"id": "d", "tipo": "desenho", "arquivo": "marca/elementos/selo.png", "x": 600, "y": 800, "l": 300, "a": 300}
+    assert "A6" not in ids(regras_de([card([txt(), elemento], papel="capa")]))
+    # desenho escrito ali mesmo em svg (um traço, uma seta) não é elemento da marca: continua avisando
+    traco = {"id": "d", "tipo": "desenho", "svg": "<svg viewBox='0 0 10 10'/>", "x": 600, "y": 800, "l": 300, "a": 300}
+    forma = {"id": "f", "tipo": "forma", "forma": "ret", "x": 0, "y": 0, "l": 540, "a": 1350, "cor": "acento"}
+    assert "A6" in ids(regras_de([card([txt(), traco, forma], papel="capa")]))
 
 
 def _meios(n, tipo):
@@ -547,6 +593,46 @@ def test_a10_degrade_suave_nao_dispara():
     assert not _a10([c], [med("p1")], {"fotos/x.jpg": degrade()})
 
 
+def manchas(media, desvio, bloco=100):
+    """Xadrez de dois tons (media - desvio e media + desvio): sob o texto, a luminância tem essa média e esse desvio."""
+    import numpy as np
+    y, x = np.mgrid[0:1350, 0:1080]
+    tons = np.where(((x // bloco) + (y // bloco)) % 2 == 0, media - desvio, media + desvio)
+    return Image.fromarray(np.clip(np.rint(tons), 0, 255).astype("uint8")).convert("RGB")
+
+
+def test_a10_o_limite_do_desvio_segue_a_media():
+    assert conferir._limite_de_movimento(0) == conferir._limite_de_movimento(75) == 58
+    assert conferir._limite_de_movimento(110) == conferir._limite_de_movimento(255) == 33
+    assert conferir._limite_de_movimento(92.5) == pytest.approx(45.5)
+    assert conferir._limite_de_movimento(100) == pytest.approx(58 - 25 * 25 / 35.0)
+
+
+# (média, desvio) medidos em fotos de verdade sob um texto que a designer pôs ali, e num padrão claro que não aguenta
+@pytest.mark.parametrize("media, desvio, avisa", [
+    (53, 26.2, False),      # massa escura no meio de uma foto subaquática
+    (71, 54.5, False),      # alto de uma cena escura com luzes
+    (45, 37.2, False),      # piso escuro
+    (55, 45.7, False),      # roupa escura
+    (117, 37.4, True),      # padrão claro de caixas
+    (70, 64.0, True),       # escura, mas com textura além do que a massa escura aguenta
+    (128, 45.7, True),      # a mesma textura da roupa escura numa foto de luz média
+])
+def test_a10_massa_escura_aguenta_mais_textura(media, desvio, avisa):
+    c = card([txt(papel="titulo")], fundo=FOTO)
+    assert bool(_a10([c], [med("p1")], {"fotos/x.jpg": manchas(media, desvio)})) is avisa
+
+
+def test_a10_a_media_e_a_da_foto_sem_tratamento():
+    """Película forte não transforma foto clara e movimentada em massa escura: a conta é na foto como veio."""
+    fundo = dict(FOTO, trat={"escurecer": 0.8})
+    assert _a10([card([txt()], fundo=fundo)], [med("p1")], {"fotos/x.jpg": manchas(128, 45.7)})
+    # e é a média do pedaço sob o texto, não a da foto inteira
+    img = manchas(55, 45.7)
+    img.paste(liso("#ffffff").crop((0, 0, 1080, 900)), (0, 450))
+    assert not _a10([card([txt()], fundo=FOTO)], [med("p1")], {"fotos/x.jpg": img})
+
+
 def test_a10_so_olha_o_pedaco_sob_o_texto():
     img = liso("#c8c8c8")
     img.paste(ruido(), (0, 700))   # ruído longe do texto
@@ -705,6 +791,60 @@ def test_rodar_sem_modelo_avisa_e_segue(monkeypatch, tmp_path):
     r = conferir.rodar(pasta)
     (a,) = [a for a in r if a["regra"] == "A0"]
     assert a["nivel"] == "aviso" and a["card"] is None and "rosto" in a["msg"]
+
+
+TEXTURA = "marca/elementos/textura.png"
+
+
+def _com_arquivos_da_marca():
+    peca = {"id": "t", "tipo": "foto", "arquivo": TEXTURA, "x": 0, "y": 0, "l": 1080, "a": 675}
+    recorte = {"id": "r", "tipo": "recorte", "arquivo": "fotos/b.jpg", "x": 0, "y": 0, "l": 1080, "a": 1350}
+    return [card([peca, txt()], id="c1", papel="capa", fundo={"tipo": "foto", "arquivo": TEXTURA}),
+            card([txt(), recorte], id="c2", fundo={"tipo": "foto", "arquivo": "fotos/a.jpg"})]
+
+
+def test_so_foto_de_fotos_e_analisada():
+    assert conferir._fotos_usadas(prj(_com_arquivos_da_marca())) == ["fotos/a.jpg", "fotos/b.jpg"]
+
+
+def test_rodar_nao_analisa_arquivo_da_marca(monkeypatch, tmp_path):
+    """Textura ou elemento de marca/ como fundo de foto ou peça foto: sem análise, sem A0, sem E1."""
+    from motor import foto
+    pasta = os.path.join(str(tmp_path), "prj")
+    c1 = _com_arquivos_da_marca()[0]
+    projeto.gravar(pasta, prj([c1]))
+    pedidas = []
+    def analisar(p, a):
+        pedidas.append(a)
+        raise foto.ErroFoto("não achei a foto")
+    monkeypatch.setattr(foto, "analisar", analisar)
+    class S:
+        def __init__(s, p): s.projeto = projeto.ler(p)
+        def __enter__(s): return s
+        def __exit__(s, *a): return False
+        def medir(s): return [med("p1")]
+        def fundo_sem_texto(s, i): return liso("#ffffff")
+    import motor.render
+    monkeypatch.setattr(motor.render, "Sessao", S)
+    achados = conferir.rodar(pasta)
+    assert pedidas == [] and not {"A0", "E1", "A10"} & set(ids(achados)), achados
+
+
+@pytest.mark.navegador
+def test_rodar_com_textura_da_marca_de_verdade(monkeypatch, tmp_path, dados):
+    """O mesmo, desenhando: a textura de marca/elementos/ aparece no card e o conferir não reclama dela."""
+    from motor import foto
+    pasta = os.path.join(str(tmp_path), "prj")
+    c1 = _com_arquivos_da_marca()[0]
+    c1["pecas"][1] = txt(tam=60, cor="texto_claro", papel="titulo", y=800)
+    projeto.gravar(pasta, prj([c1]))
+    os.makedirs(os.path.join(pasta, "marca", "elementos"))
+    ruido(40).point(lambda v: v // 4).save(os.path.join(pasta, TEXTURA))
+    def analisar(p, a):
+        raise AssertionError("não era pra analisar %s" % a)
+    monkeypatch.setattr(foto, "analisar", analisar)
+    achados = conferir.rodar(pasta)
+    assert ids(achados) == [], achados
 
 
 @pytest.mark.navegador
