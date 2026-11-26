@@ -244,12 +244,213 @@ def test_a2_tarja_e_cor_diferente():
     assert "A2" in ids(regras_de([card([tarja, p])], [med("p1")]))
 
 
+def _a3(pecas, medidas=(), marca=None, **kw):
+    return [a for a in regras_de([card(pecas, **kw)], medidas, marca=marca) if a["regra"] == "A3"]
+
+
 def test_a3_margem():
     assert "A3" in ids(regras_de([card([txt()])], [med("p1", x=40)]))
     assert "A3" in ids(regras_de([card([txt()])], [med("p1", x=108, l=900)]))
     assert "A3" not in ids(regras_de([card([txt()])], [med("p1", x=108, l=864)]))
     assert "A3" not in ids(regras_de([card([txt(papel="assinatura")])], [med("p1", x=40)]))
     assert "A3" not in ids(regras_de([card([txt(sangra=True)])], [med("p1", x=40)]))
+
+
+@pytest.mark.parametrize("y, a, lado", [
+    (108, 100, None), (107.6, 100, None),            # no limite de cima (com a tolerância de meio px)
+    (107, 100, "em cima"), (50, 100, "em cima"),
+    (1142, 100, None), (1142.4, 100, None),          # termina em 1242: no limite de baixo
+    (1143, 100, "embaixo"), (1200, 100, "embaixo"),
+    (60, 1250, "em cima e embaixo"),
+])
+def test_a3_a_margem_vale_em_cima_e_embaixo(y, a, lado):
+    achados = _a3([txt()], [med("p1", y=y, a=a)])
+    if lado is None:
+        assert achados == []
+    else:
+        (achado,) = achados
+        assert achado["nivel"] == "aviso" and achado["peca"] == "p1" and "margem de 108 px" in achado["msg"]
+        assert lado in achado["msg"] and "olá mundo" in achado["msg"]
+    assert _a3([txt(sangra=True)], [med("p1", y=y, a=a)]) == []          # o que sangra de propósito não conta
+    assert _a3([txt(papel="assinatura")], [med("p1", y=y, a=a)]) == []   # nem a assinatura
+
+
+def test_a3_a_margem_e_a_da_marca():
+    estreita = {"margem": 60}
+    assert _a3([txt()], [med("p1", x=60, l=960, y=60, a=1230)], marca=estreita) == []
+    (a,) = _a3([txt()], [med("p1", x=60, l=960, y=59, a=100)], marca=estreita)
+    assert "margem de 60 px" in a["msg"] and "em cima" in a["msg"]
+
+
+def _tarja(id="t1", x=108, y=400, rot=0, **kw):
+    t = {"id": id, "tipo": "tarja", "x": x, "y": y, "cor": "acento", "rot": rot,
+         "texto": {"tam": 60, "papel": "titulo", "trechos": [{"t": "etiqueta", "voz": "grita", "cor": "texto_escuro"}]}}
+    t.update(kw)
+    return t
+
+
+def test_a3_tarja_tambem_respeita_a_margem():
+    assert _a3([_tarja()], [med("t1", x=108, y=108, l=300, a=90)]) == []
+    for x, y, lado in ((84, 400, "à esquerda"), (108, 48, "em cima"), (700, 400, "à direita"), (108, 1160, "embaixo")):
+        (a,) = _a3([_tarja()], [med("t1", x=x, y=y, l=300, a=90)])
+        assert lado in a["msg"] and "tarja" in a["msg"]
+    assert _a3([_tarja(sangra=True)], [med("t1", x=84, y=48, l=300, a=90)]) == []
+
+
+def test_a3_tarja_levemente_torta_conta_pela_caixa_sem_a_rotacao():
+    """A ponta que a inclinação leve empurra pra fora não é invasão; torta de verdade conta pela caixa que ocupa."""
+    # tarja de 300 x 90 girada: a caixa reta que a contém é maior, e o `medir` devolve as duas
+    girada = med("t1", x=100, y=95, l=316, a=116, largura=300, altura=90)
+    assert _a3([_tarja(rot=-4)], [girada]) == []                      # sem a rotação: x 108, y 108
+    (a,) = _a3([_tarja(rot=-4)], [med("t1", x=92, y=95, l=316, a=116, largura=300, altura=90)])     # x 100
+    assert "à esquerda" in a["msg"] and "em cima" not in a["msg"]
+    assert _a3([_tarja(rot=30)], [girada])                            # 30 graus já não é leve
+
+
+ASSINATURA = {"id": "as", "tipo": "texto", "x": 108, "y": 1245, "l": 400, "a": 27, "tam": 22, "papel": "assinatura",
+              "trechos": [{"t": "@suamarca", "voz": "conversa", "cor": "texto_escuro"}]}
+
+
+@pytest.mark.parametrize("fim, colado", [(1100, False), (1181, False), (1181.4, False), (1182, True), (1230, True)])
+def test_a3_texto_fica_a_64_px_da_assinatura_do_pe(fim, colado):
+    medidas = [med("p1", y=fim - 200, a=200), med("as", x=108, y=1245, l=180, a=27)]
+    achados = _a3([txt(), ASSINATURA], medidas)
+    if not colado:
+        assert achados == []
+        return
+    (a,) = achados                                   # um aviso só: o da assinatura já diz que o pé está apertado
+    assert a["peca"] == "p1" and "colado na assinatura" in a["msg"] and "64" in a["msg"]
+    assert "suba o bloco ou encurte" in a["msg"] and "margem de" not in a["msg"]
+    assert "%d px" % (1245 - fim) in a["msg"]
+
+
+def test_a3_zona_da_assinatura_so_existe_com_assinatura_no_pe():
+    em_cima = dict(ASSINATURA, y=85)
+    medidas = [med("p1", y=1000, a=230), med("as", x=108, y=85, l=180, a=27)]
+    assert _a3([txt(), em_cima], medidas) == []                       # termina em 1230: dentro da margem de baixo
+    assert _a3([txt()], [med("p1", y=1000, a=230)]) == []             # sem assinatura nenhuma
+    # duas assinaturas no pé, tarja colada nelas, e texto ao lado da assinatura também conta
+    duas = [ASSINATURA, dict(ASSINATURA, id="as2", x=572)]
+    medidas = [med("t1", x=108, y=1100, l=300, a=90), med("as", y=1245, a=27), med("as2", x=572, y=1245, a=27)]
+    (a,) = _a3([_tarja()] + duas, medidas)
+    assert a["peca"] == "t1" and "colad" in a["msg"]
+    # texto que desce além do topo da assinatura (ao lado dela): a mensagem não inventa distância negativa
+    (a,) = _a3([txt(), ASSINATURA], [med("p1", x=600, y=1100, l=300, a=160), med("as", x=108, y=1245, l=180, a=27)])
+    assert "desce até a altura da assinatura" in a["msg"] and "-" not in a["msg"] and "embaixo" not in a["msg"]
+    # sem a medida da assinatura, vale o y da peça
+    (a,) = _a3([txt(), ASSINATURA], [med("p1", y=1000, a=200)])
+    assert "colado na assinatura" in a["msg"]
+
+
+def test_a3_assinatura_de_logo_no_pe_tambem_tem_zona_e_nao_e_elemento_encostando():
+    marca = {"assinatura": {"tipo": "logo", "posicao": "inf_dir", "arquivo": "marca/logo.png"}}
+    logo = {"id": "lg", "tipo": "desenho", "x": 812, "y": 1220, "l": 160, "a": 60, "arquivo": "marca/logo.png"}
+    assert _a3([txt(), logo], [med("p1", y=900, a=256)], marca=marca) == []       # termina em 1156: 64 acima do logo
+    (a,) = _a3([txt(), logo], [med("p1", y=900, a=257)], marca=marca)
+    assert "colado na assinatura" in a["msg"] and a["peca"] == "p1"
+    no_alto = dict(logo, y=70)
+    assert _a3([txt(), no_alto], [med("p1", y=900, a=300)], marca=marca) == []
+
+
+def _moldura(esp=24, x=0, y=0, l=1080, a=1350, **kw):
+    f = {"id": "mo", "tipo": "forma", "forma": "ret", "x": x, "y": y, "l": l, "a": a, "contorno": {"cor": "acento", "esp": esp}}
+    f.update(kw)
+    return f
+
+
+def test_a3_em_card_com_moldura_a_margem_conta_de_dentro_do_traco():
+    # traço de 24: 24 + 72 = 96, menor que a margem da marca. Vale a da marca
+    assert _a3([_moldura(24), txt()], [med("p1", x=108, y=108, l=864, a=1134)]) == []
+    assert _a3([_moldura(24), txt()], [med("p1", x=100, y=108, l=864, a=100)])
+    # traço de 60: 60 + 72 = 132 nos quatro lados
+    assert _a3([_moldura(60), txt()], [med("p1", x=132, y=132, l=816, a=1086)]) == []
+    for caixa, lado in ((dict(x=131, y=132, l=300, a=100), "à esquerda"), (dict(x=132, y=131, l=300, a=100), "em cima"),
+                        (dict(x=132, y=132, l=817, a=100), "à direita"), (dict(x=132, y=132, l=300, a=1087), "embaixo")):
+        (a,) = _a3([_moldura(60), txt()], [med("p1", **caixa)])
+        assert lado in a["msg"] and "132 px" in a["msg"] and "moldura" in a["msg"]
+    # a moldura recuada 6 px da borda ainda é moldura (6 + 60 + 72 = 138); a 8 px ou mais, é só uma forma
+    recuada = _moldura(60, x=6, y=6, l=1068, a=1338)
+    assert _a3([recuada, txt()], [med("p1", x=137, y=138, l=300, a=100)])
+    assert _a3([recuada, txt()], [med("p1", x=138, y=138, l=300, a=100)]) == []
+    solta = _moldura(60, x=8, y=8, l=1064, a=1334)
+    assert _a3([solta, txt()], [med("p1", x=108, y=108, l=300, a=100)]) == []
+    # forma com preenchimento não é moldura, e a moldura mesma nunca é "quase encostando"
+    assert _a3([_moldura(60, cor="fundo_claro"), txt()], [med("p1", x=108, y=108, l=300, a=100)]) == []
+    assert _a3([recuada], []) == []
+
+
+def _foto(id="f1", x=108, y=108, l=400, a=500, **kw):
+    f = {"id": id, "tipo": "foto", "arquivo": "fotos/x.jpg", "x": x, "y": y, "l": l, "a": a}
+    f.update(kw)
+    return f
+
+
+def _painel(id="pn", x=0, y=0, l=540, a=1350, **kw):
+    f = {"id": id, "tipo": "forma", "forma": "ret", "cor": "fundo_claro", "x": x, "y": y, "l": l, "a": a}
+    f.update(kw)
+    return f
+
+
+def _elemento(id="el", x=600, y=700, l=300, a=400, **kw):
+    f = {"id": id, "tipo": "desenho", "arquivo": "marca/elementos/mascote-1.png", "x": x, "y": y, "l": l, "a": a}
+    f.update(kw)
+    return f
+
+
+@pytest.mark.parametrize("x, avisa", [
+    (-40, False), (0, False), (2, False),            # passa da borda (sangra), toca, ou está a 2 px dela
+    (3, True), (22, True), (62, True), (84, True), (105, True),
+    (106, False), (108, False), (300, False),        # recuou pra margem (com 2 px de tolerância)
+])
+def test_a3_ou_sangra_ou_respeita_a_margem(x, avisa):
+    """A borda esquerda de uma foto, de um painel e de um elemento, de fora do card até bem dentro dele."""
+    for peca, nome in ((_foto(x=x), "A foto"), (_painel(x=x, y=200, l=400, a=500), "O painel"), (_elemento(x=x, l=300), "O elemento")):
+        achados = _a3([peca])
+        if not avisa:
+            assert achados == [], (peca["tipo"], x)
+            continue
+        (a,) = achados
+        assert a["peca"] == peca["id"] and a["msg"].startswith(nome) and "quase encostando na borda" in a["msg"]
+        assert "à esquerda" in a["msg"] and "%d px" % x in a["msg"] and "sangra" in a["msg"] and "margem" in a["msg"]
+
+
+def test_a3_quase_encostando_olha_os_quatro_lados():
+    (a,) = _a3([_elemento(x=785, y=821, l=226, a=441)])              # a 69 px da direita e a 88 do pé
+    assert "à direita" in a["msg"] and "embaixo" in a["msg"] and "69 px" in a["msg"] and "88 px" in a["msg"]
+    (a,) = _a3([_foto(x=108, y=40, l=864, a=500)])
+    assert "em cima" in a["msg"] and "à esquerda" not in a["msg"]
+    # painel de card partido, faixa, janela na margem e elemento que sangra: nada
+    assert _a3([_foto(x=540, y=0, l=540, a=1350), _painel()]) == []
+    assert _a3([_foto(x=0, y=600, l=1080, a=750), _painel(l=1080, a=600)]) == []
+    assert _a3([_foto(x=108, y=267, l=459, a=816)]) == []
+    assert _a3([_elemento(x=-90, y=-70, l=400, a=520), _elemento(id="e2", x=770, y=900, l=400, a=520)]) == []
+
+
+def test_a3_quase_encostando_tem_as_suas_excecoes():
+    moldura_com_furo = _elemento(id="mf", x=0, y=0, l=1080, a=1350, arquivo="marca/elementos/moldura.png")
+    # a foto escondida atrás da moldura com furo não conta; a que vem depois dela, conta
+    assert _a3([_foto(x=54, y=54, l=972, a=880), moldura_com_furo]) == []
+    (a,) = _a3([moldura_com_furo, _foto(x=54, y=54, l=972, a=880)])
+    assert a["peca"] == "f1"
+    # um desenho em svg cobrindo o card não esconde nada: é traço
+    svg = {"id": "sv", "tipo": "desenho", "x": 0, "y": 0, "l": 1080, "a": 1350, "svg": "<svg></svg>"}
+    assert _a3([_foto(x=54, y=54, l=972, a=880), svg])
+    # forma só de contorno e fio não são painel; forma que cobre o card inteiro é fundo
+    contorno = {"id": "ct", "tipo": "forma", "forma": "ret", "x": 60, "y": 60, "l": 300, "a": 200, "contorno": {"cor": "acento", "esp": 4}}
+    fio = {"id": "fi", "tipo": "forma", "forma": "linha", "x": 40, "y": 700, "l": 1000, "a": 0, "cor": "acento"}
+    assert _a3([contorno, fio, _painel(l=1080)]) == []
+    # o logo da assinatura mora na zona da margem de propósito
+    marca = {"assinatura": {"tipo": "logo", "posicao": "inf_dir", "arquivo": "marca/logo.png"}}
+    logo = {"id": "lg", "tipo": "desenho", "x": 812, "y": 1220, "l": 160, "a": 60, "arquivo": "marca/logo.png"}
+    assert _a3([logo], marca=marca) == []
+    assert _a3([dict(logo, arquivo="marca/elementos/selo.png")], marca=marca)
+    # janela levemente torta: conta a caixa dela sem a rotação
+    assert _a3([_foto(x=108, y=267, l=459, a=816, rot=3)]) == []
+    assert _a3([_foto(x=150, y=300, l=400, a=400, rot=3)]) == []
+    (a,) = _a3([_foto(x=150, y=300, l=400, a=400, rot=30)])            # girada assim, a ponta fica a 76 px da borda
+    assert "à esquerda" in a["msg"] and "76 px" in a["msg"] and "x.jpg" in a["msg"]
+    # peça sem caixa (dado quebrado) não derruba o conferir
+    assert _a3([{"id": "q", "tipo": "foto", "arquivo": "fotos/x.jpg"}]) == []
 
 
 def test_a4_palavras():

@@ -329,6 +329,14 @@ def test_skill_ensina_o_que_o_fecho_das_provas_decidiu():
     assert "`cm furo" in pecas and "--busca" in pecas and "--todas" in pecas
 
 
+def test_skill_ensina_a_area_segura():
+    compor = re.sub(r"\s+", " ", _ler(SKILL_MD).split("## 7. Compor")[1].split("## 8.")[0])
+    a3 = compor[compor.find("- A3, margem"):compor.find("- A6, capa")]
+    for trecho in ("área segura", "em cima e embaixo", "64 px", "assinatura", "sangram ou recuam", "recuando",
+                   "nunca com letra abaixo da escala"):
+        assert trecho in a3, "o SKILL.md não diz %r no A3" % trecho
+
+
 def test_skill_diz_o_que_o_compor_imprime(tmp_path):
     """A linha de exemplo do SKILL.md é a que o motor imprime de verdade pra um card daqueles."""
     texto = _ler(SKILL_MD)

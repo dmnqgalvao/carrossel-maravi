@@ -228,6 +228,8 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   - E1 onde não há rosto é análise errada: volte ao passo 6 e corrija a foto, não o card.
   - E3, texto sem contraste: o mínimo cai com a letra (4,5; 3,0 de 48 pra cima; 2,0 de 60 pra cima), e
     por isso o título grande pode ir no acento claro sobre fundo claro, e o corpo não.
+  - A3, margem: o bloco fica na área segura (margem em cima e embaixo, e 64 px livres acima da assinatura do pé), e
+    painel, foto e elemento ou sangram ou recuam pra margem. Resolve-se recuando, nunca com letra abaixo da escala.
   - A6, capa sem foto e sem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
   - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um. Card com foto (em
     janela, partido) ele não conta.

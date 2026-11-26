@@ -44,6 +44,12 @@ PARTIDO_MIN = 0.25          # card partido: a foto cobre desta fração do card�
 PARTIDO_MAX = 0.80          # …até esta
 PARTIDO_BORDAS = 2          # …e encosta em pelo menos tantas bordas dele
 TOL_BORDA = 2               # px de folga pra dizer que a foto encosta na borda
+RESPIRO_DA_ASSINATURA = 64  # px livres entre o fim de um texto e o topo da assinatura do pé
+PE_DO_CARD = 1100           # assinatura com y acima disto está no pé do card
+FOLGA_DA_MOLDURA = 8        # a moldura abraça o card: as bordas dela ficam a menos disto das do card
+MARGEM_DA_MOLDURA = 72      # px livres entre a borda de dentro da moldura e o texto
+ROT_LEVE = 10               # graus: até aqui a peça torta conta pela caixa dela sem a rotação
+LADOS = ("à esquerda", "em cima", "à direita", "embaixo")
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -308,15 +314,145 @@ def _a2(ctx):
                           % (_nome_card(i, card), total))
 
 
-def _a3(ctx):
+def _ate_as_bordas(caixa):
+    """Quanto falta da caixa (x, y, l, a) até cada borda do card, na ordem de LADOS; negativo: passou dela."""
+    x, y, l, a = caixa
+    return (x, y, CARD_L - (x + l), CARD_A - (y + a))
+
+
+def _tem_caixa(p):
+    return all(_numero(p.get(k)) for k in ("x", "y", "l", "a"))
+
+
+def _numero(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def _moldura(card):
+    """A moldura do card: uma `forma` `ret` só de contorno que abraça o card (a menos de 8 px das quatro bordas)."""
+    for p in card.get("pecas", []):
+        if p["tipo"] == "forma" and p.get("forma") == "ret" and not p.get("cor") and p.get("contorno") \
+                and _tem_caixa(p) and all(abs(d) < FOLGA_DA_MOLDURA for d in _ate_as_bordas(_caixa_reta(p))):
+            return p
+    return None
+
+
+def _margens(ctx, card):
+    """(a margem de cada lado, na ordem de LADOS; se ela vem da moldura). A da marca vale nos quatro lados; em card
+    com moldura ela se conta da borda de dentro do traço, com 72 px dali, e nunca fica menor que a da marca."""
     margem = ctx.marca["margem"]
+    moldura = _moldura(card)
+    if moldura is None:
+        return (margem,) * 4, False
+    esp = moldura["contorno"].get("esp") or 0
+    lados = tuple(max(margem, max(d, 0) + esp + MARGEM_DA_MOLDURA) for d in _ate_as_bordas(_caixa_reta(moldura)))
+    return lados, any(v > margem for v in lados)
+
+
+def _caixa_reta(p):
+    """A caixa de uma forma, foto ou desenho pra conta das bordas: a dela, sem a rotação, se a inclinação é leve
+    (a ponta que 3 graus empurram pra fora não é invasão); torta de verdade, a caixa reta que a contém."""
+    rot = p.get("rot") or 0
+    if abs(rot) <= ROT_LEVE:
+        return (p["x"], p["y"], p["l"], p["a"])
+    return geometria.caixa_girada(p["x"], p["y"], p["l"], p["a"], p["x"] + p["l"] / 2.0, p["y"] + p["a"] / 2.0, rot)
+
+
+def _caixa_do_texto(p, m):
+    """A caixa medida de um texto ou tarja pra conta da margem. Tarja levemente torta conta sem a rotação."""
+    rot = p.get("rot") or 0
+    if p["tipo"] == "tarja" and rot and abs(rot) <= ROT_LEVE and m.get("largura") and m.get("altura"):
+        cx, cy = m["x"] + m["l"] / 2.0, m["y"] + m["a"] / 2.0
+        return (cx - m["largura"] / 2.0, cy - m["altura"] / 2.0, m["largura"], m["altura"])
+    return _caixa(m)
+
+
+def _logo_da_assinatura(ctx, p):
+    """A peça é o logo que assina o card (o `desenho` com o arquivo de `marca.assinatura`)?"""
+    assinatura = ctx.marca.get("assinatura") or {}
+    return p["tipo"] == "desenho" and assinatura.get("tipo") == "logo" and bool(p.get("arquivo")) \
+        and p.get("arquivo") == assinatura.get("arquivo")
+
+
+def _topo_da_assinatura_do_pe(ctx, card):
+    """O y do topo da assinatura que está no pé do card (texto de papel assinatura, ou o logo); None se não há."""
+    topos = []
+    for p in card.get("pecas", []):
+        if p["tipo"] == "texto" and p.get("papel") == "assinatura":
+            m = ctx.medida(card, p)
+            y = m["y"] if m else p.get("y")
+        elif _logo_da_assinatura(ctx, p):
+            y = p.get("y")
+        else:
+            continue
+        if _numero(y) and y > PE_DO_CARD:
+            topos.append(y)
+    return min(topos) if topos else None
+
+
+def _cobre_o_card(caixa):
+    return all(d <= TOL_BORDA for d in _ate_as_bordas(caixa))
+
+
+NOMES_NA_BORDA = {"forma": "O painel", "foto": "A foto", "desenho": "O elemento"}
+
+
+def _nome_na_borda(p):
+    """'A foto x.jpg', 'O elemento mascote.png', 'O painel': a peça sem texto, dita pelo arquivo quando tem um."""
+    arquivo = os.path.basename(p.get("arquivo") or "")
+    return NOMES_NA_BORDA[p["tipo"]] + (" " + arquivo if arquivo else "")
+
+
+def _quase_encostando(ctx, i, card):
+    """Painel, foto e elemento: ou sangram (tocam a borda do card ou passam dela) ou respeitam a margem."""
+    margem = ctx.marca["margem"]
+    pecas = card.get("pecas", [])
+    molduras_com_furo = [k for k, p in enumerate(pecas) if p["tipo"] == "desenho" and p.get("arquivo") and _tem_caixa(p)
+                         and _cobre_o_card(_caixa_reta(p))]
+    escondidas = max(molduras_com_furo) if molduras_com_furo else -1     # o que vem antes fica atrás dela
+    for k, p in enumerate(pecas):
+        if k < escondidas or p["tipo"] not in NOMES_NA_BORDA or not _tem_caixa(p) or _logo_da_assinatura(ctx, p):
+            continue
+        if p["tipo"] == "forma" and (p.get("forma") == "linha" or not p.get("cor")):
+            continue        # fio e forma só de contorno (a moldura) não são painel
+        caixa = _caixa_reta(p)
+        if _cobre_o_card(caixa):
+            continue
+        perto = ["a %d px %s" % (d, LADOS[n]) for n, d in enumerate(_ate_as_bordas(caixa))
+                 if TOL_BORDA < d < margem - TOL_BORDA]
+        if perto:
+            yield _achado("aviso", "A3", card, p,
+                          "%s do %s está quase encostando na borda (%s): ou sangra pra fora do card, ou recua pra "
+                          "margem de %d px." % (_nome_na_borda(p), _nome_card(i, card), _lista(perto), margem))
+
+
+def _a3(ctx):
     for i, card in enumerate(ctx.cards):
+        margens, da_moldura = _margens(ctx, card)
+        assinatura = _topo_da_assinatura_do_pe(ctx, card)
         for p, m in ctx.textos(card):
-            if not m or p["tipo"] != "texto" or p.get("papel") == "assinatura" or _sangra(p):
+            if not m or _papel(p) == "assinatura":
                 continue
-            if m["x"] < margem - TOL or m["x"] + m["l"] > CARD_L - margem + TOL:
-                yield _achado("aviso", "A3", card, p, "%s do %s invade a margem de %d px: recue o texto pra dentro."
-                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), margem))
+            caixa = _caixa_do_texto(p, m)
+            fim = caixa[1] + caixa[3]
+            colado = assinatura is not None and fim > assinatura - RESPIRO_DA_ASSINATURA + TOL
+            if colado:
+                onde = "termina a %d px da assinatura" % int(assinatura - fim) if fim <= assinatura \
+                    else "desce até a altura da assinatura"
+                yield _achado("aviso", "A3", card, p,
+                              "%s do %s %s (o mínimo é %d px acima dela): o texto está colado na assinatura, suba o "
+                              "bloco ou encurte." % (_maiuscula(_nome_peca(p)), _nome_card(i, card), onde, RESPIRO_DA_ASSINATURA))
+            if _sangra(p):
+                continue
+            faltas = _ate_as_bordas(caixa)
+            fora = [n for n in range(4) if faltas[n] < margens[n] - TOL and not (colado and LADOS[n] == "embaixo")]
+            if fora:
+                maior = max(margens[n] for n in fora)
+                yield _achado("aviso", "A3", card, p, "%s do %s invade a margem de %d px%s %s: recue o texto pra dentro."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), maior,
+                                 " (contada de dentro da moldura)" if da_moldura else "", _lista(LADOS[n] for n in fora)))
+        for achado in _quase_encostando(ctx, i, card):
+            yield achado
 
 
 def _palavras(peca):

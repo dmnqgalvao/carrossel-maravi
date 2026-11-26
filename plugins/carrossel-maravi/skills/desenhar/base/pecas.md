@@ -128,7 +128,7 @@ Conta como destaque (A2). O texto de dentro não é medido pelo A10.
 | `svg` | o texto de um SVG | um dos dois é obrigatório | um traço simples (seta, check, canto de moldura), com o hex copiado de `marca.cores` |
 | `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>`. Capa com um desenho de arquivo não leva o A6 |
 
-O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto, e o `cm furo` diz onde o furo cai. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto.
+O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto, e o `cm furo` diz onde o furo cai. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto. Elemento, foto ou painel parado entre a borda e a margem, sem tocar, leva o A3: ou sangra, ou recua (regra 14).
 
 ## O que o `cm medir` devolve
 

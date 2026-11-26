@@ -1050,14 +1050,15 @@ def _medir_exemplos(pasta, cards):
 @pytest.mark.navegador
 def test_exemplos_medidos_sem_erro_nem_a10_nem_a11(tmp_path, dados):
     """Todo exemplo de `conteudo-para-forma.md`, desenhado de verdade com a marca padrão: nenhum erro (palavra que
-    estoura a coluna, texto fora do card, contraste), nenhum texto em parte movimentada, nenhum bloco atropelado
-    e, na ordem em que estão no documento, nenhuma fila de cards partidos (A12)."""
+    estoura a coluna, texto fora do card, contraste), nenhum texto em parte movimentada, nenhum bloco atropelado,
+    nada fora da margem, colado na assinatura ou quase encostando na borda (A3) e, na ordem em que estão no
+    documento, nenhuma fila de cards partidos (A12)."""
     exemplos = [(slug, card) for slug, corpo in _receitas().items() for card in _blocos_json(corpo)]
     assert len(exemplos) >= 28
     cards = _arquivos_proprios(_com_ids([card for _, card in exemplos]))
     achados, pousos = _medir_exemplos(str(tmp_path / "prj"), cards)
     de = {card["id"]: slug for (slug, _), card in zip(exemplos, cards)}
-    ruins = [(de[a["card"]], a["msg"]) for a in achados if a["nivel"] == "erro" or a["regra"] in ("A10", "A11", "A12")]
+    ruins = [(de[a["card"]], a["msg"]) for a in achados if a["nivel"] == "erro" or a["regra"] in ("A3", "A10", "A11", "A12")]
     assert ruins == [], ruins
     # na foto em janela, no card partido e no item enfeitado nenhum texto pousa em foto: a foto ali é toda movimentada
     sem_pouso = set(c["id"] for (slug, card), c in zip(exemplos, cards)
@@ -1074,7 +1075,7 @@ def test_series_de_janela_e_de_item_enfeitado_sem_aviso_de_ritmo(tmp_path, dados
     for nome, serie in (("janelas", janelas + janelas), ("itens", [item] * 5)):
         cards = _arquivos_proprios(_com_ids(serie))
         achados, _ = _medir_exemplos(str(tmp_path / nome), cards)
-        ruins = [a["msg"] for a in achados if a["nivel"] == "erro" or a["regra"] in ("A5", "A7", "A9", "A10", "A11", "A12")]
+        ruins = [a["msg"] for a in achados if a["nivel"] == "erro" or a["regra"] in ("A3", "A5", "A7", "A9", "A10", "A11", "A12")]
         assert ruins == [], (nome, ruins)
     # a contraprova do A12: os exemplos de card partido, em fila, avisam
     partidos = [card for _, card in _exemplos() if _partido(card)][:4]
@@ -1456,6 +1457,39 @@ def test_foto_de_cena_em_janela_moldura_e_letra_de_largura_variavel():
     marca = _linha(_receitas()["foto-em-janela"], "Marca")
     assert re.search(r"[Dd]e 48 a 59[^.]*3,0[^.]*abaixo de 48[^.]*4,5", marca), "a linha Marca da janela não dá os três mínimos do E3"
     assert "Abaixo de 60 ele volta a pedir 3,0" not in marca
+
+
+def test_margem_nos_quatro_lados_e_nada_quase_encostando():
+    regra = _linha_da_regra(14)
+    for termo in ("quatro lados", "y 108", "y 1242", "64 px", "y 1181", "moldura", "72 px", "ou sangra ou respeita a margem",
+                  "erro de alinhamento", "grade do perfil", "`sangra: true`", "abaixo da escala", "`conferir A3`", "`conferir E5`"):
+        assert termo in regra, "a regra 14 não fala de %s" % termo
+    assert "Margem lateral" not in _ler("regras.md"), "a margem já não é só lateral"
+    assert str(conferir.RESPIRO_DA_ASSINATURA) + " px" in regra and str(conferir.MARGEM_DA_MOLDURA) + " px" in regra
+    assert "y %d" % (CARD_A - 108 - 0) in regra and "y %d" % (1245 - conferir.RESPIRO_DA_ASSINATURA) in regra
+    medidas = _secoes(_ler("regras.md"))["Medidas de partida"]
+    assert "nos quatro lados" in medidas and "1181" in medidas
+    olho = _secoes(_ler("regras.md"))["O que só o olho pega"]
+    assert "quase encostando" in olho
+    assert re.search(r"72 px[^.]*regra 14", _linha_da_regra(21)), "o traço fixo não diz de onde a margem conta no card com moldura"
+    vale = _receitas()["Antes de posicionar: o que a foto diz"]
+    regra_dos_exemplos, = [l for l in vale.splitlines() if l.startswith("- Ou sangra ou respeita a margem")]
+    for termo in ("y 108", "y 1242", "y 1181", "A3"):
+        assert termo in regra_dos_exemplos
+    serie = _receitas()["lista-em-serie"]
+    assert "A personagem ou sangra pela borda de verdade ou fica dentro da margem; encostar no painel pode." in serie
+
+
+def test_exemplos_ou_sangram_ou_respeitam_a_margem():
+    """Sem medir: em todo exemplo, painel, foto e elemento ou tocam a borda (ou passam dela) ou começam na margem, e
+    nenhum texto começa acima da margem. O teste de navegador confere o resto (onde o texto termina)."""
+    for nome, card in _exemplos():
+        card = dict(card, id="c1", pecas=[dict(p, id="p%d" % i) for i, p in enumerate(card.get("pecas", []), 1)])
+        achados = [a for a in conferir.regras({"versao": 1, "nome": "x", "marca": {}, "cards": [card]}, [], {}, {}) if a["regra"] == "A3"]
+        assert achados == [], "%s, card %s: %s" % (nome, card.get("tipo"), [a["msg"] for a in achados])
+        for p in card["pecas"]:
+            if p["tipo"] in ("texto", "tarja") and (p.get("papel") or p.get("texto", {}).get("papel")) != "assinatura":
+                assert p["y"] >= 108 and p["x"] >= 108, "%s, card %s: %s começa fora da margem" % (nome, card.get("tipo"), p["id"])
 
 
 # ---------------------------------------------------------------- esquemas
