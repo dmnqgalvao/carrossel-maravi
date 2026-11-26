@@ -322,3 +322,77 @@ def test_paginas_e_fontes_do_plugin_continuam_liberadas(tmp_path):
         s.png(str(tmp_path / "saida"))
         assert s.rede["bloqueados"] == 0
         assert s.rede["liberados"] >= 4
+
+
+# ---------------------------------------------------------------- resíduos fechados antes de publicar
+
+def test_foto_que_e_link_pra_fora_nao_e_analisada_nem_recortada(tmp_path, monkeypatch):
+    """Um atalho de arquivo dentro de fotos/ apontando pra fora era lido pela análise e pelo recorte."""
+    monkeypatch.setattr(foto, "_analise_automatica", _analise_falsa)
+    pasta = str(tmp_path / "prj")
+    _gravar_cru(pasta, [])
+    fora = str(tmp_path / "fora" / "segredo.jpg")
+    os.makedirs(os.path.dirname(fora))
+    Image.new("RGB", (40, 50), VERMELHO).save(fora)
+    os.symlink(fora, os.path.join(pasta, "fotos", "a.jpg"))
+    with pytest.raises(foto.ErroFoto) as e:
+        foto.analisar(pasta, "a.jpg")
+    assert "atalho" in str(e.value)
+    with pytest.raises(foto.ErroFoto):
+        foto.recorte(pasta, "a.jpg")
+    assert not os.path.exists(os.path.join(pasta, "fotos", ".analise", "a.jpg.json"))
+
+
+def test_marca_aplicar_nao_copia_link_dos_elementos(tmp_path):
+    marca.salvar(marca.completar({"nome": "Teste"}))
+    elementos = os.path.join(marca._pasta("Teste"), "elementos")
+    os.makedirs(elementos, exist_ok=True)
+    Image.new("RGBA", (10, 10), (0, 0, 0, 0)).save(os.path.join(elementos, "ok.png"))
+    fora = _vitima(str(tmp_path / "fora" / "segredo.png"))
+    os.symlink(fora, os.path.join(elementos, "link.png"))
+    os.symlink(os.path.dirname(fora), os.path.join(elementos, "pasta-link"))
+    pasta = str(tmp_path / "prj")
+    projeto.gravar(pasta, {"versao": 1, "nome": "x", "cards": []})
+    marca.aplicar(pasta, "Teste")
+    assert os.listdir(os.path.join(pasta, "marca", "elementos")) == ["ok.png"]
+
+
+@pytest.mark.parametrize("id_ruim", ["c1\n", "c1\r\n", "\nc1"])
+def test_id_com_quebra_de_linha_e_recusado(id_ruim):
+    erros = projeto.validar({"versao": 1, "nome": "x", "cards": [_card(id_ruim)]})
+    assert any(e.startswith("cards[0].id:") for e in erros), erros
+
+
+@pytest.mark.parametrize("par", [("c1", "C1"), ("Capa", "capa")])
+def test_ids_de_card_que_so_diferem_na_caixa_sao_repetidos(par):
+    """No macOS e no Windows `C1.jpg` e `c1.jpg` são o mesmo arquivo da prévia."""
+    erros = projeto.validar({"versao": 1, "nome": "x", "cards": [_card(par[0]), _card(par[1])]})
+    assert any("repetido" in e for e in erros), erros
+
+
+@pytest.mark.parametrize("id_ruim", ["Folha", "FOLHA"])
+def test_folha_e_reservada_em_qualquer_caixa(id_ruim):
+    erros = projeto.validar({"versao": 1, "nome": "x", "cards": [_card(id_ruim)]})
+    assert any("reservado" in e for e in erros), erros
+
+
+@pytest.mark.parametrize("arquivo", ["http://exemplo.com/x.jpg", "file:fotos/x.jpg", "data:image/png;base64,AAAA",
+                                     "fotos/a:b.jpg"])
+def test_arquivo_com_esquema_de_url_e_recusado(arquivo):
+    peca = {"id": "p1", "tipo": "foto", "arquivo": arquivo, "x": 0, "y": 0, "l": 10, "a": 10}
+    erros = projeto.validar({"versao": 1, "nome": "x", "cards": [_card(pecas=[peca])]})
+    assert any("arquivo" in e for e in erros), erros
+
+
+@pytest.mark.parametrize("nome", ["previa", "exportados"])
+def test_pasta_de_saida_que_e_link_pra_dentro_do_projeto_e_recusada(tmp_path, nome):
+    """`previa -> fotos` passava na conferência (fica dentro do projeto) e a limpeza apagava as fotos de origem."""
+    pasta = str(tmp_path / "prj")
+    projeto.gravar(pasta, {"versao": 1, "nome": "x", "cards": [_card("c1")]})
+    os.makedirs(os.path.join(pasta, "fotos"), exist_ok=True)
+    Image.new("RGB", (40, 50), VERMELHO).save(os.path.join(pasta, "fotos", "c9.jpg"))
+    os.symlink(os.path.join(pasta, "fotos"), os.path.join(pasta, nome))
+    with pytest.raises(ErroRender) as e:
+        render.pasta_de_saida(pasta, nome)
+    assert "atalho" in str(e.value)
+    assert os.listdir(os.path.join(pasta, "fotos")) == ["c9.jpg"]

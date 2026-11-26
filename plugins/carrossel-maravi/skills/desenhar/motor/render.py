@@ -73,9 +73,11 @@ def _garantir_recortes(pasta, dados):
 
 
 def pasta_de_saida(pasta_prj, nome):
-    """<projeto>/<nome>, desde que o caminho real fique dentro do projeto (não é um atalho pra fora)."""
+    """<projeto>/<nome>, desde que seja uma pasta de verdade dentro do projeto.
+
+    Atalho é recusado mesmo apontando pra dentro: `previa -> fotos` faria a limpeza apagar as fotos de origem."""
     caminho = os.path.join(os.path.abspath(pasta_prj), nome)
-    if not dentro(caminho, pasta_prj):
+    if os.path.islink(caminho) or not dentro(caminho, pasta_prj):
         raise ErroRender("a pasta %s/ do projeto aponta pra fora dele (é um atalho). Apague esse atalho e "
                          "rode de novo: o plugin só grava dentro da pasta do projeto." % nome)
     return caminho

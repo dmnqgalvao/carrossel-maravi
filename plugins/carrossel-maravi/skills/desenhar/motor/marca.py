@@ -410,7 +410,9 @@ def aplicar(pasta_prj, nome):
     try:
         pasta_elementos = os.path.join(origem, "elementos")
         if os.path.isdir(pasta_elementos):
-            shutil.copytree(pasta_elementos, os.path.join(tmp, "elementos"))
+            # atalho não entra no projeto: nem o arquivo de fora, nem o próprio atalho
+            shutil.copytree(pasta_elementos, os.path.join(tmp, "elementos"),
+                            ignore=lambda d, nomes: [n for n in nomes if os.path.islink(os.path.join(d, n))])
         else:
             os.makedirs(os.path.join(tmp, "elementos"))
         if logo is not None:

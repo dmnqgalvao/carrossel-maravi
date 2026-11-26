@@ -22,7 +22,7 @@ NOMES_PALETA = ("fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "a
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # id de card e de peça: vira nome de arquivo (previa/<id>.jpg) e seletor na página, então só isto
-_ID = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_ID = re.compile(r"\A[A-Za-z0-9_-]{1,40}\Z")   # \Z e não $: o $ aceitaria uma quebra de linha no fim
 ID_RESERVADO_CARD = "folha"   # previa/folha.jpg é a folha de contato
 MSG_ID = "precisa ter de 1 a 40 letras sem acento, números, - ou _"
 
@@ -127,16 +127,17 @@ def _id_ok(v):
 
 
 def _arquivo_ok(v):
-    """Caminho relativo à pasta do projeto: sem começar em / ou \\, sem disco (C:), sem segmento `..`."""
+    """Caminho relativo à pasta do projeto: sem começar em / ou \\, sem disco (C:) nem esquema de URL
+    (nenhum `:`), sem segmento `..`."""
     if not isinstance(v, str) or not v.strip():
         return False
-    if v[0] in "/\\" or re.match(r"^[A-Za-z]:", v):
+    if v[0] in "/\\" or ":" in v:
         return False
     return ".." not in re.split(r"[/\\]", v)
 
 
 MSG_ARQUIVO = ("precisa ser um caminho dentro da pasta do projeto, como fotos/nome.jpg "
-               "(sem começar em / nem C:, e sem ..)")
+               "(sem começar em / nem C:, sem endereço de internet e sem ..)")
 
 
 def _enum(*opcoes):
@@ -283,11 +284,12 @@ def _val_card(erros, c, card, vistos, exigir_ids=False):
     if "id" in card:
         if not _id_ok(card["id"]):
             erros.append("%s.id: %s" % (c, MSG_ID))
-        elif card["id"] == ID_RESERVADO_CARD:
+        # o id vira nome de arquivo, e no macOS e no Windows `C1.jpg` e `c1.jpg` são o mesmo: compara sem a caixa
+        elif card["id"].lower() == ID_RESERVADO_CARD:
             erros.append('%s.id: "%s" é reservado (é o nome da folha de contato); use outro' % (c, ID_RESERVADO_CARD))
-        elif card["id"] in vistos:
+        elif card["id"].lower() in vistos:
             erros.append("%s.id: repetido (%s)" % (c, card["id"]))
-        vistos.add(card["id"] if isinstance(card["id"], str) else None)
+        vistos.add(card["id"].lower() if isinstance(card["id"], str) else None)
     t, m = _enum(*PAPEIS_CARD)
     _checar(erros, c, card, "papel", t, m, obrigatorio=True)
     _checar(erros, c, card, "tipo", lambda v: isinstance(v, str), "precisa ser texto")

@@ -362,6 +362,9 @@ def _caminhos(pasta_prj, arquivo):
     nome = os.path.basename(arquivo)
     analise = _pasta_do_projeto(pasta_prj, os.path.join("fotos", ".analise"))
     foto_ = os.path.join(pasta_prj, "fotos", nome)
+    if os.path.lexists(foto_) and not dentro(foto_, pasta_prj):
+        raise ErroFoto("a foto %s em fotos/ é um atalho pra um arquivo de fora do projeto. Copie a foto de "
+                       "verdade pra dentro de fotos/: o plugin só lê o que está na pasta do projeto." % nome)
     return nome, foto_, analise
 
 
