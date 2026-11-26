@@ -11,7 +11,7 @@ Página de consulta pra hora de escrever o `cards.json`: todo campo que o projet
 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
-| `papel` | `capa`, `meio`, `fecho` | obrigatório | o lugar do card no carrossel; o `conferir` usa (A6 na capa, A7 no meio, e o A9 não mede o fecho) |
+| `papel` | `capa`, `meio`, `fecho` | obrigatório | o lugar do card no carrossel; o `conferir` usa (A6 na capa sem foto e sem elemento da marca, A7 no meio, e o A9 não mede o fecho) |
 | `tipo` | texto livre | vazio | o nome da receita do conteúdo. Dois valores mudam o `conferir`: `lista` marca um card de série (o A7 e o A8 não o contam) e `texto-literario` dispensa o A9 |
 | `fundo` | objeto (seção seguinte) | cor `fundo_claro` | o que fica atrás de todas as peças |
 | `pecas` | lista de peças | lista vazia | a ordem é a camada: a primeira fica mais ao fundo |
@@ -25,7 +25,7 @@ O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto
 |---|---|---|---|
 | `tipo` | `cor` ou `foto` | obrigatório | cor chapada, ou uma foto cobrindo o card inteiro |
 | `cor` | cor | obrigatório no fundo de cor | num card partido, é a cor do painel; na foto em janela, o fundo liso que a série repete |
-| `arquivo` | caminho dentro do projeto | obrigatório no fundo de foto | `fotos/nome.jpg`, como o `cm fotos` listou |
+| `arquivo` | caminho dentro do projeto | obrigatório no fundo de foto | `fotos/nome.jpg`, como o `cm fotos` listou; ou a textura da marca, `marca/elementos/nome.png` (essa o `conferir` não analisa) |
 | `enq` | objeto | centro, sem zoom | o enquadramento, igual ao da peça foto |
 | `trat` | objeto | sem tratamento | o tratamento, igual ao da peça foto |
 
@@ -72,14 +72,14 @@ Cada trecho:
 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
-| `arquivo` | caminho dentro do projeto | obrigatório | `fotos/nome.jpg`; textura da marca: `marca/elementos/nome.png` |
+| `arquivo` | caminho dentro do projeto | obrigatório | `fotos/nome.jpg`; textura da marca cobrindo uma área: `marca/elementos/nome.png` |
 | `enq` | objeto | `{"x": 0.5, "y": 0.5, "zoom": 1}` | que pedaço da foto aparece. A foto sempre cobre a caixa inteira e o que sobra é cortado: pra ela aparecer inteira (janela), a caixa tem a proporção da foto |
 | `trat` | objeto | sem tratamento | escreva só o que muda |
 | `raio` | número | 0 | arredonda os cantos da caixa |
 
 Dentro do `enq`: `x` e `y` são o ponto da foto que fica no centro da caixa, em fração da foto (0 a 1; 0.5 é o meio). `zoom` aproxima a partir de 1; abaixo de 1 vale 1. Se o ponto pede um pedaço que a foto não tem, a janela encosta na borda da foto.
 
-Dentro do `trat`, aplicados nesta ordem:
+Dentro do `trat`, que vale igual na peça `foto` e no `fundo` de foto, aplicados nesta ordem (no `cm peca mudar` e no `cm card mudar`, mande só o campo que muda, como `{"trat": {"escurecer": 0.2}}`, e `null` pra devolver um ao padrão):
 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
@@ -126,10 +126,26 @@ Conta como destaque (A2). O texto de dentro não é medido pelo A10.
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
 | `svg` | o texto de um SVG | um dos dois é obrigatório | um traço simples (seta, check, canto de moldura), com o hex copiado de `marca.cores` |
-| `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>` |
+| `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>`. Capa com um desenho de arquivo não leva o A6 |
 
 O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto.
 
 ## O que o `cm medir` devolve
 
-Uma linha por texto e por tarja: `x`, `y`, `l`, `a` são a caixa que o texto ocupa de verdade no card (o `l` é a largura da linha mais comprida, não a da coluna); `linhas` é quantas linhas saíram; `estoura` avisa de palavra mais larga que a caixa (E6). O `y` da peça de baixo é o `y` mais o `a` da de cima, mais a folga que você quiser.
+Um objeto por texto e por tarja, com dez campos:
+
+| campo | o que é |
+|---|---|
+| `card`, `peca` | os ids, pra achar a peça |
+| `x`, `y`, `l`, `a` | a caixa que a peça ocupa de verdade no card. No texto, o `l` é a largura da linha mais comprida, não a da coluna. Em peça com `rot`, é a caixa reta que contém a peça girada: mais larga e mais alta que ela |
+| `linhas` | quantas linhas saíram: mais que as suas quebras, a caixa quebrou alguma sozinha |
+| `estoura` | `true` quando uma palavra é mais larga que a caixa (E6) |
+| `largura`, `altura` | a peça sem a rotação: a largura da coluna (ou da tarja) e a altura real, que é a que o `medir` grava no `a` da peça |
+
+O `y` da peça de baixo é o `y` mais o `a` da de cima, mais a folga que você quiser. Pra centrar uma peça girada em outra (o texto sobre a faixa torta), use a `altura`, não o `a`. A altura não é `tam` × `entrelinha` exato: muda um pouco com a fonte.
+
+## Comandos que mexem na marca e nas fontes
+
+- `cm fonte listar`: uma linha por família disponível, dizendo de onde vem (do plugin, adicionada, do computador). É o nome dessa lista que vai em `fontes` da marca.
+- `cm marca mudar <marca> --json '{…}'`: muda só os campos que vierem numa marca salva (os objetos se mesclam, `null` devolve ao padrão, e `{"observacoes": "+ texto"}` acrescenta uma observação). Vale pra todos os projetos da marca dali em diante; o projeto que já existe pega com `cm marca aplicar` de novo.
+- `cm marca elementos <marca> --trazer <arquivo ou pasta>`: copia imagens e SVGs pra `elementos/` da marca (o de mesmo nome é trocado; atalho e arquivo que não é imagem ficam de fora). Sem `--trazer`, lista. No projeto eles aparecem em `marca/elementos/` depois do `cm marca aplicar`.

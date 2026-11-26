@@ -76,8 +76,8 @@ Na hora de montar um motivo:
 
 Marca `enfeitado` às vezes tem um elemento com variações: uma personagem em várias poses ou idades, um objeto em vários estados (cheio e vazio, aberto e fechado, de manhã e de noite). Aí o conceito já veio com a marca, e o elemento deixa de ser enfeite solto:
 
-- **Na série, uma variação por item,** na ordem que conta a história (a personagem cresce, o objeto enche, o dia passa). Ela entra no mesmo lugar em todos os cards, por cima da foto, no canto oposto ao texto (receita `lista-em-serie`, variação do item enfeitado).
-- **Na capa, o elemento em destaque:** uma variação grande ao lado do título, ou várias espalhadas pelas bordas, sangrando pra fora do card, em volta de um título tipográfico empilhado. Pra sangrar, a caixa do `desenho` passa da borda do card e o que sobra é cortado (`sangra` é só de texto).
+- **Na série, uma variação por item,** na ordem que conta a história (a personagem cresce, o objeto enche, o dia passa). Ela entra no mesmo lugar em todos os cards, grande (de 35% a 45% da altura do card), subindo por cima da foto, no lado oposto ao texto (receita `lista-em-serie`, variação do item enfeitado). Pequena num canto, ela vira enfeite; grande, é a personagem da história.
+- **Na capa, o elemento em destaque:** uma variação grande ao lado do título, ou várias espalhadas pelas bordas, sangrando pra fora do card, em volta de um título tipográfico empilhado, sobre a textura da marca quando ela existe (receita `capa`, variação tipográfica). Pra sangrar, a caixa do `desenho` passa da borda do card e o que sobra é cortado (`sangra` é só de texto).
 - **No fecho, o elemento reúne todas as variações** em fila, na ordem da série, com a chamada embaixo (receita `fecho`, saída 3). É a volta resolvida: quem viu uma por card vê a história inteira.
 
 Só vale quando as variações existem em `marca/elementos/` (`cm marca mostrar` lista) e dão pra todos os itens. Você não desenha a variação que falta: com três poses e cinco itens, o elemento fica na capa e no fecho, e a série segue sem ele.

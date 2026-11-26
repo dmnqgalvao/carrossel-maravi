@@ -258,7 +258,7 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
         assert "base/" + doc in texto, "o SKILL.md não manda ler base/%s" % doc
     assert "## Se algo der errado" in texto
     assert "instalar.py" in texto and "${CLAUDE_SKILL_DIR}" in texto
-    assert len(texto.splitlines()) <= 325, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
+    assert len(texto.splitlines()) <= 335, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
 
 
 def test_skill_usa_os_comandos_novos_e_nao_os_contornos():
@@ -291,6 +291,24 @@ def test_skill_ensina_o_que_a_segunda_prova_mostrou():
     fotos = texto.split("## 6. Fotos")[1].split("## 7.")[0]
     for trecho in ("capa", "foto real", "gerar"):
         assert trecho in fotos, "o passo das fotos não firma a capa com o único rosto (%s)" % trecho
+
+
+def test_skill_ensina_o_que_a_terceira_prova_mostrou():
+    texto = _ler(SKILL_MD)
+    marca = texto.split("## 3. A marca")[1].split("## 4.")[0]
+    for trecho in ("cm fonte listar", "cm marca mudar", "cm marca elementos", "--trazer", "todos os projetos",
+                   "dois cantos", "`observacoes`", '"+ '):
+        assert trecho in marca, "o passo da marca não fala de %s" % trecho
+    assert "aspas" in texto.split("## 4. Dividir")[1].split("## 5.")[0], "as aspas da copy ficam como vieram"
+    fotos = texto.split("## 6. Fotos")[1].split("## 7.")[0]
+    for trecho in ("não viu", "enche o quadro", "foto livre"):
+        assert trecho in fotos, "o passo das fotos não fala de %s" % trecho
+    compor = texto.split("## 7. Compor")[1].split("## 8.")[0]
+    for trecho in ("E3", "A6", "massa escura", "60 pra cima"):
+        assert trecho in compor, "o passo de compor não fala de %s" % trecho
+    assert re.search(r"A0[^.]*`fotos/`", texto), "o SKILL.md não diz que o A0 é só de foto de fotos/"
+    ajustes = texto.split("## 9. Ajustes")[1].split("## 10.")[0]
+    assert "cm marca mudar" in ajustes and "marca aplicar" in ajustes, "mudança na marca: `marca mudar` e `marca aplicar`"
 
 
 def test_skill_diz_o_que_o_compor_imprime(tmp_path):

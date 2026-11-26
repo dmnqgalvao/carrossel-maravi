@@ -69,6 +69,7 @@ projeto (comandos mais abaixo). Se não está, são dois caminhos:
 **Nova, sem referência.** Defina na conversa, em uma ou duas mensagens: as cores (fundo claro,
 fundo escuro, texto claro, texto escuro, acento), a fonte dos títulos e a do texto, a caixa do
 título, a assinatura (logo ou arroba, e o canto) e se o estilo é mais seco ou mais enfeitado.
+Marca sem cor escura própria: `fundo_escuro` recebe o `texto_escuro`, pra painel e película saírem dela.
 Como o texto fica legível na foto e quanto texto vai por card quase ninguém responde em
 abstrato: proponha você e ajuste quando ela vir o primeiro carrossel. Se ela tem um manual ou um
 post da marca, `cm marca sugerir <pdf ou imagem>` tira dali fontes e cores pra você propor. Salve:
@@ -87,10 +88,14 @@ cm marca criar "<marca>" --json '{
 O que cada campo quer dizer e os valores que aceita estão em `base/regras.md`, seção "Depende da
 marca" (regras 16 a 21). Campo que faltar fica com o padrão. O comando imprime a pasta da marca:
 logo vai em `"assinatura": {"tipo": "logo", "posicao": "inf_dir", "arquivo": "<caminho do logo>"}`
-(o arquivo é copiado pra lá), e fita, selo, textura ou mascote da marca (PNG ou SVG) você copia
-pra subpasta `elementos/` dela. Traço que a marca desenha sempre (moldura em volta do card, faixa,
-canto) vai escrito nas `observacoes`. `marca criar` num nome que já existe substitui a marca
-inteira: parta do que o `marca mostrar` devolve e mude só o que precisa.
+(o arquivo é copiado pra lá). Fita, selo, textura, moldura ou mascote da marca (PNG ou SVG) entram
+com `cm marca elementos "<marca>" --trazer <arquivo ou pasta>` (sem `--trazer`, ele lista). Traço que
+a marca desenha sempre (moldura em volta do card, faixa, canto) e assinatura em dois cantos (entra
+como duas peças: regra 20) vão escritos nas `observacoes`. `marca criar` num nome que já existe
+substitui a marca inteira. Pra mexer numa marca salva, mude só o campo, com
+`cm marca mudar "<marca>" --json '{"cores": {"acento": "#c0392b"}, "observacoes": "+ nunca usa sombra"}'`:
+só o que veio muda, e `"+ texto"` acrescenta uma observação. A mudança vale pra todos os projetos da
+marca dali em diante (diga isso à pessoa); o projeto aberto pega com `marca aplicar` de novo.
 
 **Nova, com referência** (link do Canva, prints do Instagram, pasta de designs). Siga
 `base/referencia.md` inteiro antes de qualquer card. Em resumo:
@@ -107,19 +112,18 @@ cm fonte conferir "$PRJ"            # sai com erro se a marca pede fonte que nã
 cm marca mostrar "<marca>"          # leia as `observacoes` e veja os `elementos` antes de compor
 ```
 
-Acompanham o plugin: Archivo Black, Arimo, Bricolage Grotesque, DM Sans, DM Serif Display, Figtree,
-Hanken Grotesk, Instrument Serif, Montserrat, Playfair Display, Plus Jakarta Sans, Rubik e Work Sans. As
-fontes instaladas no computador também valem. Se o `fonte conferir` acusar uma fonte, **pare e consiga o
-arquivo** (`.ttf` ou `.otf`) antes de compor: fonte aberta (do Google Fonts, por exemplo) ela baixa da página
-da fonte; fonte paga, ela manda. Guarde com `cm fonte adicionar <arquivo>` (ele responde o nome da família, e é
-esse que vai na marca). Só siga com uma parecida se ela disser que pode, e diga que é aproximação.
+`cm fonte listar` mostra as famílias que dá pra usar e de onde vem cada uma (do plugin, mandada pela pessoa,
+instalada no computador). Se o `fonte conferir` acusar uma fonte, **pare e consiga o arquivo** (`.ttf` ou
+`.otf`) antes de compor: fonte aberta (do Google Fonts, por exemplo) ela baixa da página da fonte; fonte
+paga, ela manda. Guarde com `cm fonte adicionar <arquivo>` (ele responde o nome da família, e é esse que
+vai na marca). Só siga com uma parecida se ela disser que pode, e diga que é aproximação.
 
 ## 4. Dividir a copy em cards
 
 - Copy já dividida ("card 1", "slide 2", blocos separados): respeite a divisão. Copy corrida:
   divida por ideia, uma por card, com o gancho na capa e o convite no fecho.
-- Não mude uma palavra. Emoji, pontuação e seta que vieram na copy ficam; "arrasta pro lado",
-  numeração de card e "siga" que a copy não tem você não acrescenta. Escreva os títulos como
+- Não mude uma palavra. Emoji, pontuação, aspas e seta que vieram na copy ficam como vieram (aspa reta
+  não vira curva); "arrasta pro lado", numeração de card e "siga" que a copy não tem você não acrescenta. Escreva os títulos como
   vieram: a caixa alta ou minúscula da marca o motor aplica sozinho. Só a quebra de linha
   dentro do card é sua, porque é diagramação.
 - Um card passou do `texto.teto` da marca (palavras por card)? Não diminua a letra nem corte:
@@ -166,7 +170,9 @@ com o que a foto mostra. O motivo: o `conferir` confia nessa análise pra barrar
 rosto, então análise errada dá erro falso num card que está certo, ou deixa um rosto de verdade
 sem proteção. E ela erra: põe o rosto no ombro e, em imagem sem gente (objeto, cenário, ilustração),
 quase sempre inventa uma pessoa e um rosto. Aí corrija os dois pra `null` e decida onde o texto vai
-olhando a imagem e a folha, não as caixas. Onde errou, corrija:
+olhando a imagem e a folha, não as caixas. Erra também pro outro lado: pessoa real que ela não viu (de
+costas, pequena, no escuro) você marca à mão; e quando o assunto enche o quadro ela pode dar a foto
+inteira como área calma, então olhe a foto antes de confiar na caixa verde. Onde errou, corrija:
 
 ```bash
 cm fotos "$PRJ" --corrigir vaso.jpg --json '{"pessoa": null, "rosto": null}'    # não tem ninguém ali
@@ -179,8 +185,9 @@ correção vale dali em diante, as áreas calmas são refeitas, e `--ver` de nov
 
 A mesma folha mostra o que cada foto traz (pra ver de perto, abra o arquivo da foto). Case cada
 foto com um card pelo que `conteudo-para-forma.md` ensina: a capa é de foto cheia sempre que existe
-foto, e se só uma tem rosto, ela é da capa (recado da marca que proíbe gerar ou inventar a pessoa não
-proíbe a foto real que veio: ela só fica fora se a pessoa pediu com todas as letras). Só entram as
+foto livre pra ela (se cada foto é o conteúdo de um item e a marca tem elemento próprio, a capa é
+tipográfica, com ele), e se só uma tem rosto, ela é da capa (recado da marca que proíbe gerar ou inventar
+a pessoa não proíbe a foto real que veio: ela só fica fora se a pessoa pediu com todas as letras). Só entram as
 fotos que a pessoa mandou: você não busca em banco nem gera imagem, e card sem foto vira tipografia.
 Fotos de origens diferentes, ou escuras demais: "Ajuste de cor da foto", em `regras.md`.
 
@@ -191,9 +198,10 @@ Escreva os cards num arquivo `"$PRJ/cards.json"`: uma lista, um objeto por card,
 exemplos de `conteudo-para-forma.md` (todos os campos, com valores e padrões: `base/pecas.md`).
 Parta do exemplo da receita e adapte à foto e à marca. Como a foto entra sai da escada, percorrida
 foto por foto, sem pular degrau: a que é o conteúdo (print, produto) aparece inteira, numa
-foto em janela; a de cena com área calma fica de foto cheia, com o texto nela; só a de cena sem área
-calma vira card partido. Capa e fecho com foto são de foto cheia. Com foto de cena em todo card o
-esperado é mistura: saiu tudo partido, volte às fotos. O acabamento sai da marca, a assinatura entra
+foto em janela; a de cena com área calma ou massa escura fica de foto cheia, com o texto ali (texto curto
+e claro sobre massa escura vale, mesmo com textura); só a de cena sem nenhuma das duas vira card partido.
+Capa e fecho com foto são de foto cheia. Com foto de cena em todo card o esperado é mistura: saiu tudo
+partido, volte às fotos. O corpo vai liso, sem negrito, no card que já tem título ou tarja (regra 6). O acabamento sai da marca, a assinatura entra
 em todos os cards (regra 20), e a película sai preta se você não disser a cor (`trat.cor`, regra 18).
 Duas coisas desde a primeira versão: o tamanho da letra sai da quantidade de texto (a escala de
 "Medidas de partida", em `regras.md`: pouco texto, letra grande), e a quebra de linha é feita à mão
@@ -217,6 +225,9 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   ou mantém com motivo, e esse motivo vai pra pessoa em uma linha. `regras.md` diz o que cada
   código olha; `--json` devolve os achados com o card e a peça. Os casos que mais aparecem:
   - E1 onde não há rosto é análise errada: volte ao passo 6 e corrija a foto, não o card.
+  - E3, texto sem contraste: o mínimo cai com a letra (4,5; 3,0 de 48 pra cima; 2,0 de 60 pra cima), e
+    por isso o título grande pode ir no acento claro sobre fundo claro, e o corpo não.
+  - A6, capa sem foto e sem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
   - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um. Card com foto (em
     janela, partido) ele não conta.
   - A8, três cards seguidos com o texto do mesmo lado: troque o lado num deles, ou faça dele um
@@ -225,9 +236,9 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
     tamanho; não troque o `tipo` pra `texto-literario` pra calar. Só fica em marca de texto pequeno
     (o fecho, que pode ser só a chamada, ele não mede).
   - A10, texto sobre parte movimentada da foto: leve o bloco pra área calma ou parta o card.
-    Escurecer mais não adianta, porque ele mede a foto sem tratamento. Só fica num título de capa ou
-    de fecho com até 6 palavras e `tam` de 90 pra cima (ou na peça gigante que atravessa a emenda de
-    propósito), e você conta. Parágrafo nunca se enquadra.
+    Escurecer mais não adianta, porque ele mede a foto sem tratamento (na massa escura ele já aguenta
+    mais textura). Só fica num título de capa ou de fecho com até 6 palavras e `tam` de 90 pra cima (ou
+    na peça gigante que atravessa a emenda de propósito), e você conta. Parágrafo nunca se enquadra.
   - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`;
     num card partido, a assinatura vai pro meio do painel.
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde
@@ -284,8 +295,8 @@ cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
 - Ajuste de cor a pedido ("mais contraste na capa", "clareia essa") é o `trat` da foto, nas
   faixas de `regras.md`. Se deixar a pele laranja ou o céu estourado, vá até onde fica bom e diga.
 - Pedido grande (outro conceito, outra divisão da copy): recomponha pelo passo 7. Mudança na
-  marca (uma cor, uma fonte): `marca criar` e `marca aplicar` de novo, e o ciclo; como as cores
-  entram pelo nome, o carrossel inteiro muda junto.
+  marca (uma cor, uma fonte): `cm marca mudar` e `marca aplicar` de novo, e o ciclo; como as cores
+  entram pelo nome, o carrossel inteiro muda junto, e os próximos da marca também.
 
 Depois de qualquer mudança, o ciclo de novo: `cm medir`, `cm conferir`, `cm previa`, olhar a
 folha, e só então mostrar. Se o pedido quebra uma regra que é erro (texto em cima do rosto, letra
@@ -319,6 +330,6 @@ Diga em que pasta ficaram; os números são a ordem de postar. Exportar de novo 
   sua correção) diz que não há pessoa ali. Tire a peça `recorte` e use outra variação da capa.
 - **"não consegui baixar o modelo que acha a pessoa na foto"**: sem internet, peça pra ela conectar; se
   fala de certificado, rode o instalador de novo. Depois, `cm fotos` de novo. Sem a análise o `conferir`
-  avisa (A0) que não olhou texto em cima de rosto: confira isso você, na folha.
+  avisa (A0, só pra foto de `fotos/`) que não olhou texto em cima de rosto: confira isso você, na folha.
 - **"projeto inválido"**, **"--json inválido"** ou **"não consegui abrir a imagem X"**: a frase traz o
   campo errado ou o arquivo que não está no projeto; `cm fotos "$PRJ"` lista os nomes das fotos.
