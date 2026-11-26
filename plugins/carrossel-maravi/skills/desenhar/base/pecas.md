@@ -128,7 +128,7 @@ Conta como destaque (A2). O texto de dentro não é medido pelo A10.
 | `svg` | o texto de um SVG | um dos dois é obrigatório | um traço simples (seta, check, canto de moldura), com o hex copiado de `marca.cores` |
 | `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>`. Capa com um desenho de arquivo não leva o A6 |
 
-O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto.
+O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto, e o `cm furo` diz onde o furo cai. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto.
 
 ## O que o `cm medir` devolve
 
@@ -142,10 +142,11 @@ Um objeto por texto e por tarja, com dez campos:
 | `estoura` | `true` quando uma palavra é mais larga que a caixa (E6) |
 | `largura`, `altura` | a peça sem a rotação: a largura da coluna (ou da tarja) e a altura real, que é a que o `medir` grava no `a` da peça |
 
-O `y` da peça de baixo é o `y` mais o `a` da de cima, mais a folga que você quiser. Pra centrar uma peça girada em outra (o texto sobre a faixa torta), use a `altura`, não o `a`. A altura não é `tam` × `entrelinha` exato: muda um pouco com a fonte.
+O `y` da peça de baixo é o `y` mais o `a` da de cima, mais a folga que você quiser. Pra centrar uma peça girada em outra (o texto sobre a faixa torta), use a `altura`, não o `a`. A altura não é `tam` × `entrelinha` exato: essa conta é o piso, e a fonte pode dar até 15% a mais. E `linhas` maior que o número de `\n` + 1 quer dizer que alguma linha quebrou sozinha.
 
-## Comandos que mexem na marca e nas fontes
+## Comandos que mexem na marca, nas fontes e na moldura
 
-- `cm fonte listar`: uma linha por família disponível, dizendo de onde vem (do plugin, adicionada, do computador). É o nome dessa lista que vai em `fontes` da marca.
+- `cm fonte listar`: as famílias do plugin e as que a pessoa adicionou, uma por linha, com os pesos que existem e se tem itálico (`Nome · 400, 700 · itálico · vem com o plugin`), e no fim quantas há instaladas no computador. `--todas` mostra essas também, `--busca <trecho>` filtra pelo nome nas três origens e `--json` traz tudo. É o nome dessa lista que vai em `fontes` da marca.
 - `cm marca mudar <marca> --json '{…}'`: muda só os campos que vierem numa marca salva (os objetos se mesclam, `null` devolve ao padrão, e `{"observacoes": "+ texto"}` acrescenta uma observação). Vale pra todos os projetos da marca dali em diante; o projeto que já existe pega com `cm marca aplicar` de novo.
 - `cm marca elementos <marca> --trazer <arquivo ou pasta>`: copia imagens e SVGs pra `elementos/` da marca (o de mesmo nome é trocado; atalho e arquivo que não é imagem ficam de fora). Sem `--trazer`, lista. No projeto eles aparecem em `marca/elementos/` depois do `cm marca aplicar`.
+- `cm furo <prj> <arquivo>`: a caixa do furo transparente de um PNG de moldura do projeto (`x`, `y`, `l`, `a` em px do card, com o arquivo num desenho de 0, 0, 1080 × 1350) e a largura do furo a um quarto, no meio e a três quartos da altura dele, porque furo orgânico não é retângulo. A foto vai atrás, numa caixa um pouco maior. Arquivo sem parte transparente é erro; `--json` devolve os mesmos números.

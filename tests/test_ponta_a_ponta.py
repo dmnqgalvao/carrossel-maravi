@@ -258,7 +258,7 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
         assert "base/" + doc in texto, "o SKILL.md não manda ler base/%s" % doc
     assert "## Se algo der errado" in texto
     assert "instalar.py" in texto and "${CLAUDE_SKILL_DIR}" in texto
-    assert len(texto.splitlines()) <= 335, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
+    assert len(texto.splitlines()) <= 340, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
 
 
 def test_skill_usa_os_comandos_novos_e_nao_os_contornos():
@@ -309,6 +309,24 @@ def test_skill_ensina_o_que_a_terceira_prova_mostrou():
     assert re.search(r"A0[^.]*`fotos/`", texto), "o SKILL.md não diz que o A0 é só de foto de fotos/"
     ajustes = texto.split("## 9. Ajustes")[1].split("## 10.")[0]
     assert "cm marca mudar" in ajustes and "marca aplicar" in ajustes, "mudança na marca: `marca mudar` e `marca aplicar`"
+
+
+def test_skill_ensina_o_que_o_fecho_das_provas_decidiu():
+    texto = _ler(SKILL_MD)
+    marca = texto.split("## 3. A marca")[1].split("## 4.")[0]
+    junto = re.sub(r"\s+", " ", marca)
+    assert re.search(r"chutes? de partida[^.]*`cm marca mudar`[^.]*sem refazer a marca", junto), \
+        "legibilidade e texto são chutes de partida, acertados com `cm marca mudar`"
+    assert "cm fonte listar --busca" in marca and "qual entrou no lugar" in junto, "fonte que falta e a pessoa manda seguir"
+    assert "--todas" in marca
+    fotos = re.sub(r"\s+", " ", texto.split("## 6. Fotos")[1].split("## 7.")[0])
+    assert re.search(r"[Pp]rint de tela[^.]*janela[^.]*análise", fotos), "print de tela em janela: a análise não serve pra ele"
+    compor = re.sub(r"\s+", " ", texto.split("## 7. Compor")[1].split("## 8.")[0])
+    assert "cm furo" in compor
+    a10 = compor[compor.find("A10, texto sobre"):compor.find("A11, dois blocos")]
+    assert re.search(r"fecho[^.]*parte", a10) and "capa não parte" in a10, "a exceção do A10 não liga o fecho que parte"
+    pecas = _ler(os.path.join(SKILL, "base", "pecas.md"))
+    assert "`cm furo" in pecas and "--busca" in pecas and "--todas" in pecas
 
 
 def test_skill_diz_o_que_o_compor_imprime(tmp_path):

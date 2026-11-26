@@ -1006,12 +1006,17 @@ def _desenhar_arquivos(pasta, cards, calmas=None):
     return fotos
 
 
-def _calma_que_da_contraste(texto):
-    """A cor da área calma (escura ou clara) em que todos os trechos do texto se leem, na marca padrão."""
+def _calma_que_da_contraste(texto, arquivo=""):
+    """A cor da área calma (escura ou clara) em que todos os trechos do texto se leem, na marca padrão.
+
+    Numa foto, o claro é um claro de foto. Na textura da marca (arquivo de `marca/`), o trecho liso é o claro
+    da paleta dela: a textura é feita na cor da marca, e é sobre ele que o acento em letra grande se lê."""
     from motor import geometria, marca
     padrao = marca.completar({})
     cores = [marca.cor(padrao, tr["cor"]) for tr in texto["trechos"]]
-    return max(((58, 54, 50), (226, 220, 210)), key=lambda fundo: min(geometria.contraste(c, fundo) for c in cores))
+    claro = (247, 247, 247) if arquivo.startswith("marca/") else (226, 220, 210)
+    assert not arquivo.startswith("marca/") or "#%02x%02x%02x" % claro == padrao["cores"]["fundo_claro"]
+    return max(((58, 54, 50), claro), key=lambda fundo: min(geometria.contraste(c, fundo) for c in cores))
 
 
 def _medir_exemplos(pasta, cards):
@@ -1033,7 +1038,7 @@ def _medir_exemplos(pasta, cards):
             caixa = (m["x"], m["y"], m["l"], m["a"])
             f = conferir._foto_sob(card, k, caixa)
             if f is not None:
-                calmas.setdefault(f["arquivo"], []).append(caixa + (_calma_que_da_contraste(p),))
+                calmas.setdefault(f["arquivo"], []).append(caixa + (_calma_que_da_contraste(p, f["arquivo"]),))
                 pousos.append((card["id"], p["id"]))
     fotos = _desenhar_arquivos(pasta, cards, calmas)
     with render.Sessao(pasta) as s:
@@ -1195,7 +1200,7 @@ def test_item_enfeitado_tem_personagem_grande_sobre_a_textura():
     textos = [p for p in card["pecas"] if p["tipo"] == "texto"]
     assert all(t["x"] + t["l"] <= personagem["x"] for t in textos), "o texto fica do lado oposto, sem entrar na personagem"
     variacao, = [l for l in serie.splitlines() if l.startswith("- **Item enfeitado")]
-    for termo in ("35% a 45%", "de propósito", "furo", "ferramenta de leitura de imagem", "prévia", "se estreita",
+    for termo in ("35% a 45%", "de propósito", "furo", "`cm furo ", "prévia", "se estreita",
                   "mesmo `rot`", "centro", "duas vezes", "A12", "marca/elementos/"):
         assert termo in variacao, "a variação do item enfeitado não fala de %s" % termo
     assert "35% a 45%" in _ler("conceitos.md")
@@ -1261,8 +1266,11 @@ def test_altura_da_letra_gigante_e_a_que_o_medir_devolve(tmp_path, dados):
 def test_card_partido_assinatura_e_titulo_em_pecas():
     partido = _receitas()["card-partido"]
     posicao = partido[partido.find("- *Posição:*"):partido.find("- *Peça que atravessa")]
-    assert re.search(r"assinatura[^.]*nunca sobre a foto", posicao), "no card partido a assinatura não vai sobre a foto"
-    assert re.search(r"faixa em cima[^.]*assinatura|assinatura[^.]*faixa em cima", posicao)
+    assert re.search(r"assinatura[^.]*nunca sobre o assunto da foto", posicao), "no card partido a assinatura não vai sobre o assunto da foto"
+    faixa = re.search(r"[^.]*faixa em cima[^.]*\.", posicao[posicao.find("A assinatura"):]).group(0)
+    for termo in ("pé da faixa", "pé do card", "trecho liso", "mesma posição horizontal"):
+        assert termo in faixa, "com a faixa em cima, a assinatura: falta %s" % termo
+    assert "alinhada com o texto" not in posicao, "a assinatura não muda de posição horizontal pra acompanhar o texto"
     assert "ou inteira na foto" not in partido
     fixo = _linha(_receitas()["lista-em-serie"], "Fixo")
     for termo in ("preposição", "letra gigante", "mesmo conjunto"):
@@ -1290,6 +1298,164 @@ def test_miudezas_da_terceira_prova():
         assert termo in pecas, "pecas.md não fala de %s" % termo
     fundo = [l for l in _secoes(pecas)["Fundo"].splitlines() if l.startswith("| `arquivo`")][0]
     assert "marca/elementos/" in fundo, "pecas.md não diz que a textura da marca pode ser o fundo"
+
+
+# ---------------------------------------------------------------- o fecho da rodada de provas: uma regra só
+
+def _todos_os_textos_da_skill():
+    """{nome: texto} de `base/*.md` e do `SKILL.md`."""
+    textos = {n: _ler(n) for n in sorted(os.listdir(BASE)) if n.endswith(".md")}
+    textos["SKILL.md"] = _skill_md()
+    return textos
+
+
+def test_acento_na_capa_e_a_mesma_regra_nos_tres_lugares():
+    """Capa sobre foto: título numa cor só. Palavra em acento só se a marca faz isso ou se ela é o conceito e volta."""
+    regra = _linha_da_regra(21)
+    tabela = [_celulas(l) for l in regra.splitlines() if l.strip().startswith("|")]
+    seco = [l for l in tabela if l[0] == "destaque"][0][tabela[0].index("`seco`")]
+    assert "miolo" in seco and "fecho" in seco and "capa" not in seco, "na tabela, o acento do seco é do miolo e do fecho: %r" % seco
+    lugares = {"regras.md, regra 21": [l for l in regra.splitlines() if "**Acento na capa.**" in l][0],
+               "conceitos.md, o filtro": [l for l in _ler("conceitos.md").splitlines() if l.startswith("- **Cabe no enfeite")][0],
+               "receita capa, linha Marca": _linha(_receitas()["capa"], "Marca")}
+    for nome, texto in lugares.items():
+        for termo in ("cor só", "a marca diz", "conceito", "cards seguintes"):
+            assert termo in texto, "%s não diz %r" % (nome, termo)
+        assert re.search(r"`observacoes`[^.]*`estilo\.md`|`estilo\.md`[^.]*`observacoes`", texto), "%s: onde a marca diz" % nome
+    assert "mesmo peso" in lugares["receita capa, linha Marca"]
+    velha = re.compile(r"\(a palavra-chave da capa,|na palavra que carrega o card\), sem objeto")
+    for nome, texto in _todos_os_textos_da_skill().items():
+        assert not velha.search(texto), "%s ainda põe o acento do seco na palavra-chave da capa" % nome
+
+
+def test_fecho_quieto_fica_no_fundo_do_miolo():
+    fecho = _receitas()["fecho"]
+    saida2, = [l for l in _parte(fecho, "Peças").splitlines() if l.startswith("- **(2)")]
+    for termo in ("mesmo fundo do miolo", "um fundo só", "alterna claro e escuro"):
+        assert termo in saida2, "a saída 2 do fecho não fala de %s" % termo
+    marca = _linha(fecho, "Marca")
+    assert "fundo do miolo" in marca and "é o padrão" not in marca, "a linha Marca do fecho ainda dá o claro como padrão fixo"
+    variacao, = [l for l in fecho.splitlines() if l.startswith("- **Fecho quieto em fundo escuro")]
+    assert "alterna claro e escuro" in variacao and "fecha no escuro" not in variacao
+    # o conceito que volta gigante em acento é o destaque: a chamada vai lisa
+    fixo = _linha(fecho, "Fixo")
+    assert re.search(r"motivo do conceito[^.]*`acento`[^.]*destaque[^.]*sem tarja", fixo), \
+        "o fecho não diz que, com o motivo do conceito em acento, a chamada vai sem tarja"
+
+
+def _linhas_do_corpo(p):
+    return "".join(tr["t"] for tr in p["trechos"]).count("\n") + 1
+
+
+def test_corpo_corrido_tem_5_linhas_fora_das_duas_excecoes():
+    regra = _linha_da_regra(25)
+    for termo in ("5 linhas", "janela vertical", "14 linhas", "item enfeitado", "até 6"):
+        assert termo in regra, "a regra 25 não fala de %s" % termo
+    vistos = set()
+    for slug, corpo in _receitas().items():
+        for card in _blocos_json(corpo):
+            if card.get("tipo") == TIPOGRAFICO_QUIETO:      # verso não é corpo corrido
+                continue
+            janelas = _caixas_de_foto(card)
+            for p in _blocos_de_texto(card):
+                if p["papel"] != "corpo":
+                    continue
+                ao_lado_de_janela_vertical = slug == "foto-em-janela" and any(
+                    a > 1.5 * l and (p["x"] >= x + l or p["x"] + p["l"] <= x) for x, _, l, a in janelas)
+                teto = 14 if ao_lado_de_janela_vertical else 6 if _enfeitado_cheio(card) else 5
+                vistos.add(teto)
+                assert _linhas_do_corpo(p) <= teto, "%s: corpo de %d linhas (o teto ali é %d): %r" % (
+                    slug, _linhas_do_corpo(p), teto, p["trechos"][0]["t"][:30])
+    assert vistos == {5, 6, 14}
+
+
+def test_serie_cresce_a_janela_antes_de_encolher_o_corpo():
+    janela = _receitas()["foto-em-janela"]
+    for nome, fixo in (("foto-em-janela", _linha(janela, "Fixo")), ("lista-em-serie", _linha(_receitas()["lista-em-serie"], "Fixo"))):
+        for termo in ("abaixo de 40", "branco", "48%", "antes de o corpo encolher"):
+            assert termo in fixo, "%s, linha Fixo: falta %s" % (nome, termo)
+    # a coluna ao lado da janela ganhou folga: 360, com a janela um pouco menor
+    tabela = _linhas_de_tabela(janela, "arranjo")
+    ao_lado = [l for l in tabela if "coluna" in l[0]]
+    assert len(ao_lado) == 3 and all("360" in l[2] and "350" not in l[2] for l in ao_lado), [l[2] for l in ao_lado]
+    assert "350" not in janela, "sobrou a coluna de 350 na foto em janela"
+    card = _blocos_json(janela)[0]
+    (x, y, l, a), = _caixas_de_foto(card)
+    textos = _blocos_de_texto(card)
+    assert all(t["l"] == 360 for t in textos) and all(t["x"] + t["l"] == CARD_L - 108 for t in textos)
+    assert 40 <= textos[0]["x"] - (x + l) <= 56 and abs(l / float(a) - 9 / 16.0) < 0.005
+
+
+def test_estimativa_do_bloco_manda_conferir_no_medir():
+    antes = _receitas()["Antes de posicionar: o que a foto diz"]
+    meca, = [l for l in antes.splitlines() if l.startswith("- **Meça o bloco.**")]
+    for termo in ("0,47", "largura normal", "0,52 a 0,56", "0,42", "condensada", "`linhas`", "`\\n`", "piso", "15%"):
+        assert termo in meca, "'Meça o bloco' não fala de %s" % termo
+    assert "0,5 a 0,6" not in meca, "sobrou o fator antigo da fonte de título"
+    medir = _secoes(_ler("pecas.md"))["O que o `cm medir` devolve"]
+    assert "piso" in medir and "15%" in medir, "pecas.md não diz que `tam` × `entrelinha` é piso"
+    partido = _linha(_receitas()["card-partido"], "Fixo")
+    assert re.search(r"marca padrão[^.]*`cm medir`|`cm medir`[^.]*marca padrão", partido), \
+        "as letras por linha do painel valem pra fonte da marca padrão: com outra, quem diz é o `cm medir`"
+
+
+def test_item_capa_e_fecho_enfeitados_como_ela_faz(tmp_path):
+    from PIL import Image
+    from motor import furo
+    serie = _receitas()["lista-em-serie"]
+    variacao, = [l for l in serie.splitlines() if l.startswith("- **Item enfeitado")]
+    for termo in ("`cm furo ", "`enq`", "escondida", "670", "diminua o título", "depois do `medir`", "encostar no painel",
+                  "sangra pela borda"):
+        assert termo in variacao, "a variação do item enfeitado não fala de %s" % termo
+    for velha in ("ferramenta de leitura de imagem", "estime a caixa", "passar um pouco da margem"):
+        assert velha not in variacao, "a variação do item enfeitado ainda diz %r" % velha
+    # a caixa da foto do exemplo cobre o furo que o `cm furo` acha na moldura (a de teste tem o furo de 90 a 990 e a 900)
+    card, = [c for c in _blocos_json(serie) if _enfeitado_cheio(c)]
+    pasta = str(tmp_path / "prj")
+    projeto.gravar(pasta, {"versao": 1, "nome": "t", "cards": []})
+    _desenhar_arquivos(pasta, [card])
+    moldura, = [e for e in _elementos(card) if e["l"] >= CARD_L and e["a"] >= CARD_A]
+    f = furo.medir(pasta, moldura["arquivo"])
+    (x, y, l, a), = _caixas_de_foto(card)
+    assert x < f["x"] and y < f["y"] and x + l > f["x"] + f["l"] and y + a > f["y"] + f["a"], "a foto é um pouco maior que o furo"
+    # capa enfeitada
+    capa, = [l for l in _receitas()["capa"].splitlines() if l.startswith("- **Tipográfica, com o elemento da marca")]
+    for termo in ("aparte", "segunda voz", "segunda cor", "sem tarja", "40% a 45%", "assinatura"):
+        assert termo in capa, "a capa enfeitada não fala de %s" % termo
+    exemplo, = [c for c in _blocos_json(_receitas()["capa"]) if c["fundo"].get("arquivo") == TEXTURA]
+    tams = sorted(set(p["tam"] for p in _blocos_de_texto(exemplo)))
+    assert len(tams) == 2 and 0.40 <= tams[0] / float(tams[1]) <= 0.45, "o título empilhado varia o tamanho das palavras: %s" % tams
+    assinatura, = [p for p in exemplo["pecas"] if p["tipo"] == "texto" and p["papel"] == "assinatura"]
+    assert not any(e["x"] < assinatura["x"] + assinatura["l"] and assinatura["x"] < e["x"] + e["l"]
+                   and e["y"] < assinatura["y"] + 40 and assinatura["y"] < e["y"] + e["a"] for e in _elementos(exemplo)), \
+        "os elementos espalhados deixam livre o lugar da assinatura"
+    # fecho enfeitado
+    fecho = _receitas()["fecho"]
+    fixo = _linha(fecho, "Fixo")
+    for termo in ("voz de título", "segunda cor", "um terço a 40%"):
+        assert termo in fixo, "o fecho enfeitado não fala de %s" % termo
+    exemplo, = [c for c in _blocos_json(fecho) if len(_elementos(c)) >= 3]
+    assert all(CARD_A / 3.0 <= e["a"] <= 0.4 * CARD_A for e in _elementos(exemplo)), "as personagens têm de um terço a 40% da altura"
+    chamada, = _blocos_de_texto(exemplo)
+    assert all(tr["voz"] == "grita" for tr in chamada["trechos"]) and len(set(tr["cor"] for tr in chamada["trechos"])) == 2
+    assert "um terço a 40%" in _ler("conceitos.md")
+    # até duas peças tortas, na marca que pede
+    regra = _linha_da_regra(21)
+    inclinacao, = [l for l in regra.splitlines() if l.strip().startswith("| inclinação")]
+    assert "até duas" in inclinacao and "sinais opostos" in inclinacao
+
+
+def test_foto_de_cena_em_janela_moldura_e_letra_de_largura_variavel():
+    antes, degraus, _ = _escada()
+    assert re.search(r"assunto centrado e inteiro[^.]*janela", degraus[2]), "a escada não dá a janela pra foto de cena que não aguenta corte"
+    traco, = [l for l in _secoes(_ler("regras.md"))["Depende da marca"].splitlines() if "moldura" in l and "`observacoes`" in l]
+    assert re.search(r"foto cheia[^.]*clar[oa] ou escur[oa][^.]*não leva", traco), "a moldura não entra em card de foto cheia, claro ou escuro"
+    posicao = _linha(_receitas()["lista-em-serie"], "Posição") + _receitas()["lista-em-serie"]
+    assert re.search(r"I[^.]*estreito[^.]*D[^.]*largo", posicao) and re.search(r"`x`[^.]*`cm medir`[^.]*não de um número fixo", posicao), \
+        "a série não diz que o `x` do texto ao lado da letra sai do `medir`"
+    marca = _linha(_receitas()["foto-em-janela"], "Marca")
+    assert re.search(r"[Dd]e 48 a 59[^.]*3,0[^.]*abaixo de 48[^.]*4,5", marca), "a linha Marca da janela não dá os três mínimos do E3"
+    assert "Abaixo de 60 ele volta a pedir 3,0" not in marca
 
 
 # ---------------------------------------------------------------- esquemas

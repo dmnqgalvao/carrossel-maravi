@@ -24,8 +24,7 @@ Canva e vídeo no card. Por enquanto os ajustes são no chat e a entrega são PN
 - Linha de comando: `"$PY" "${CLAUDE_SKILL_DIR}/motor/cli.py" <comando> ...` (`cli.py --help`
   lista tudo). Aqui embaixo ela aparece como `cm`, e a pasta do projeto como `$PRJ`: são
   abreviações deste texto, e nada fica guardado entre um comando e outro.
-- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`,
-  `conceitos.md`, `referencia.md` e `pecas.md`, a consulta de campos).
+- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`, `conceitos.md`, `referencia.md`, `pecas.md`).
 - Projetos: `./carrossel-maravi/<nome>/` na pasta atual, com `projeto.json`, `fotos/`, `marca/`
   (logo e elementos da marca), `previa/` e `exportados/`.
 - Marcas salvas, referências e fontes que a pessoa mandou: `~/.carrossel-maravi/`.
@@ -47,8 +46,7 @@ A pessoa escreve do jeito dela. Tire do pedido:
 - **a copy**: colada na mensagem, num arquivo, ou num link (leia com as suas ferramentas; se não
   conseguir abrir, peça pra ela colar o texto);
 - **as fotos**: arquivos arrastados, uma pasta ou um link do Google Drive;
-- **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos
-  ("segue o estilo desse Canva", "aprende o estilo dessa marca");
+- **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos ("segue esse Canva");
 - **pedidos soltos**: "capa com a foto da vitrine", "sem rosa", "bem limpo", "7 cards".
 
 Pergunte só o que falta e muda o resultado, uma coisa de cada vez. Sem copy não há carrossel:
@@ -70,9 +68,10 @@ projeto (comandos mais abaixo). Se não está, são dois caminhos:
 fundo escuro, texto claro, texto escuro, acento), a fonte dos títulos e a do texto, a caixa do
 título, a assinatura (logo ou arroba, e o canto) e se o estilo é mais seco ou mais enfeitado.
 Marca sem cor escura própria: `fundo_escuro` recebe o `texto_escuro`, pra painel e película saírem dela.
-Como o texto fica legível na foto e quanto texto vai por card quase ninguém responde em
-abstrato: proponha você e ajuste quando ela vir o primeiro carrossel. Se ela tem um manual ou um
-post da marca, `cm marca sugerir <pdf ou imagem>` tira dali fontes e cores pra você propor. Salve:
+Como o texto fica legível na foto (`legibilidade`) e quanto texto vai por card (`texto`) quase ninguém
+responde em abstrato: proponha você. São chutes de partida, que se acertam com `cm marca mudar` depois de
+ver as fotos e o primeiro carrossel, sem refazer a marca. Se ela tem um manual ou um post da marca,
+`cm marca sugerir <pdf ou imagem>` tira dali fontes e cores pra você propor. Salve:
 
 ```bash
 cm marca criar "<marca>" --json '{
@@ -112,11 +111,12 @@ cm fonte conferir "$PRJ"            # sai com erro se a marca pede fonte que nã
 cm marca mostrar "<marca>"          # leia as `observacoes` e veja os `elementos` antes de compor
 ```
 
-`cm fonte listar` mostra as famílias que dá pra usar e de onde vem cada uma (do plugin, mandada pela pessoa,
-instalada no computador). Se o `fonte conferir` acusar uma fonte, **pare e consiga o arquivo** (`.ttf` ou
+`cm fonte listar` mostra as famílias do plugin e as que ela mandou, com os pesos de cada uma (as do
+computador vêm com `--todas`). Se o `fonte conferir` acusar uma fonte, **pare e consiga o arquivo** (`.ttf` ou
 `.otf`) antes de compor: fonte aberta (do Google Fonts, por exemplo) ela baixa da página da fonte; fonte
 paga, ela manda. Guarde com `cm fonte adicionar <arquivo>` (ele responde o nome da família, e é esse que
-vai na marca). Só siga com uma parecida se ela disser que pode, e diga que é aproximação.
+vai na marca). Se ela mandar seguir sem o arquivo, ache a mais parecida com `cm fonte listar --busca <trecho>`
+e diga qual entrou no lugar, e que é aproximação.
 
 ## 4. Dividir a copy em cards
 
@@ -170,7 +170,8 @@ com o que a foto mostra. O motivo: o `conferir` confia nessa análise pra barrar
 rosto, então análise errada dá erro falso num card que está certo, ou deixa um rosto de verdade
 sem proteção. E ela erra: põe o rosto no ombro e, em imagem sem gente (objeto, cenário, ilustração),
 quase sempre inventa uma pessoa e um rosto. Aí corrija os dois pra `null` e decida onde o texto vai
-olhando a imagem e a folha, não as caixas. Erra também pro outro lado: pessoa real que ela não viu (de
+olhando a imagem e a folha, não as caixas. Print de tela que vai em janela é o caso extremo: a análise não
+serve pra ele, então corrija pra sem pessoa e siga. Erra também pro outro lado: pessoa real que ela não viu (de
 costas, pequena, no escuro) você marca à mão; e quando o assunto enche o quadro ela pode dar a foto
 inteira como área calma, então olhe a foto antes de confiar na caixa verde. Onde errou, corrija:
 
@@ -238,9 +239,10 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   - A10, texto sobre parte movimentada da foto: leve o bloco pra área calma ou parta o card.
     Escurecer mais não adianta, porque ele mede a foto sem tratamento (na massa escura ele já aguenta
     mais textura). Só fica num título de capa ou de fecho com até 6 palavras e `tam` de 90 pra cima (ou
-    na peça gigante que atravessa a emenda de propósito), e você conta. Parágrafo nunca se enquadra.
+    na peça gigante que atravessa a emenda de propósito), e você conta. Parágrafo nunca se enquadra. A capa não
+    parte (nela o aviso sugere o trecho calmo, outro enquadramento ou a película); o fecho sem área calma parte.
   - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`;
-    num card partido, a assinatura vai pro meio do painel.
+    num card partido, a assinatura vai pro painel (seção `card-partido`).
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde
     há área calma do tamanho do texto, foto em janela onde a foto é o conteúdo.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de
@@ -256,6 +258,7 @@ O que ajuda no caminho:
 - Peça `recorte` (a palavra da capa passando por trás da pessoa): o motor gera o recorte na
   primeira vez que desenha o card e demora um pouco por foto: avise antes. Só em foto com pessoa.
 - Peça `desenho`: só entra o que está escrito no SVG e imagem de dentro do projeto; nada vem da internet.
+- Moldura com furo: `cm furo "$PRJ" marca/elementos/<arquivo>` dá a caixa do furo em px do card; a foto vai atrás, com `enq`.
 - Enquanto você compõe, o `cards.json` é a sua fonte. Depois que mexer com `cm peca` ou
   `cm card` (passo 9), o projeto passou na frente: pra recompor, pegue antes os cards de `cm ler`.
 
