@@ -1,6 +1,6 @@
 # Do conteúdo pra forma
 
-O layout de um card sai do que a copy traz e da foto que ele tem, não de um molde. Este arquivo tem uma receita por tipo de conteúdo e, antes delas, o que vale pra qualquer card com foto: a escada que decide onde o texto vai e o card partido. Use assim:
+O layout de um card sai do que a copy traz e da foto que ele tem, não de um molde. Este arquivo tem uma receita por tipo de conteúdo e, antes delas, o que vale pra qualquer card com foto: a escada que decide como a foto entra no card, a foto em janela e o card partido. Use assim:
 
 1. Pra cada card da copy, descubra o que ele traz (a parte **Quando** de cada receita diz como reconhecer) e grave o nome da receita no campo `tipo` do card. Se um card parece ser de dois tipos, ele tem duas ideias: a regra 8 manda dividir.
 2. Parta do exemplo, sem copiar o exemplo. Os números dele servem pra uma foto e uma marca; onde o texto vai quem decide é a foto do card (seção "Antes de posicionar") e o acabamento quem decide é a marca (linha *Marca* de cada receita).
@@ -26,9 +26,9 @@ O layout de um card sai do que a copy traz e da foto que ele tem, não de um mol
 
 Depois de classificar os cards, olhe a sequência inteira antes de compor o primeiro:
 
-- **Abre e fecha com foto.** O miolo é que varia.
-- **Case cada foto com um card, começando pela capa.** Se só uma das fotos tem rosto, ela é a da capa: rosto é o que faz parar de rolar, e gasto no último card ele não trabalha. O fecho fica então com a foto de atmosfera ou a mais ampla (o lugar, a cena de longe, a figura de costas). Com duas ou mais fotos de rosto, capa e fecho podem ter rosto, de preferência da mesma série. No miolo, cada card fica com a foto que tem a ver com o texto dele; no empate, a que tem mais área calma vai pro card com mais texto. Não repita foto, a não ser que a repetição seja o conceito.
-- **Alterne foto cheia e card partido, claro e escuro.** Quando todo card tem foto, o ritmo vem daí: um card de foto cheia, que pesa como escuro, e depois um card partido (a foto numa parte, um painel liso na outra, o texto no painel), que entra como o claro da sequência. Vários cards seguidos de foto cheia com o texto por cima viram uma massa só, por melhor que cada um esteja. Dois cards partidos seguidos trocam de arranjo. Nenhum trecho de três cards seguidos resolvido do mesmo jeito.
+- **Abre e fecha com foto,** e de foto cheia: a capa sempre que existe foto, o fecho quando sobrou uma (receita `fecho`). O miolo é que varia.
+- **Case cada foto com um card, começando pela capa.** Se só uma das fotos tem rosto, ela é a da capa: rosto é o que faz parar de rolar, e gasto no último card ele não trabalha. Ela só fica fora da capa se a pessoa disse com todas as letras pra não usar; recado da marca que proíbe *gerar* ou *inventar* a pessoa não proíbe a foto real que veio no material. O fecho fica então com a foto de atmosfera ou a mais ampla (o lugar, a cena de longe, a figura de costas). Com duas ou mais fotos de rosto, capa e fecho podem ter rosto, de preferência da mesma série. No miolo, cada card fica com a foto que tem a ver com o texto dele; no empate, a que tem mais área calma vai pro card com mais texto. Não repita foto, a não ser que a repetição seja o conceito.
+- **Alterne foto cheia e card partido, claro e escuro.** Quando todo card tem foto, o ritmo vem daí: um card de foto cheia, que pesa como escuro, e depois um card partido (a foto numa parte, um painel liso na outra, o texto no painel), que entra como o claro da sequência. Vários cards seguidos de foto cheia com o texto por cima viram uma massa só, por melhor que cada um esteja. Dois cards partidos seguidos trocam de arranjo, e quatro seguidos o `conferir` avisa (A12). Nenhum trecho de três cards seguidos resolvido do mesmo jeito. A exceção de propósito é a série de foto em janela: o fundo liso se repete em todos os cards, e o que gira é o arranjo (seção `foto-em-janela`).
 - **O bloco de texto muda de lugar.** Nunca três cards seguidos com o bloco no mesmo lugar: nem do mesmo lado (o `conferir` avisa, A8; card de `tipo: "lista"` e bloco centralizado ele não conta, então aí é com o olho), nem na mesma altura (só o olho). O pé do card não é o lugar padrão do texto: é um dos lugares, e só quando a área calma daquela foto está ali. Se as fotos têm o assunto sempre do mesmo lado, o texto cairia sempre do lado oposto: saia disso com um card partido, em que o lado do painel é você quem escolhe, ou intercale um card de cor com o bloco no centro.
 - **Série repete o conjunto; o resto alterna tudo.** Itens paralelos levam as mesmas peças de texto, nos mesmos tamanhos, e a composição acompanha a foto de cada item (receita `lista-em-serie`). Explicação e história trocam de fundo e de composição a cada card (foto, cor clara, cor escura, acento), sem dois vizinhos iguais.
 - **Depois de dois ou três cards com foto, um respiro** só de tipografia (`frase-de-efeito`), e o inverso: no meio de vários cards de cor, uma foto.
@@ -47,20 +47,24 @@ no card:   x = caixa.x + (fração.x × foto.l − janela.x) × escala       l =
 
 Foto 4:5 de fundo com zoom 1 é o caso fácil: fração × 1080 na horizontal, fração × 1350 na vertical. Foto mais larga que isso perde as laterais, e `enq.x` escolhe o pedaço que fica. Isso é ferramenta: mexer no `enq` empurra o assunto pra um lado e abre espaço pro texto no outro, sem tratar a foto.
 
-**A escada: onde o texto vai num card com foto.** Desça os degraus em ordem e pare no primeiro que serve:
+**A escada: três formas de pôr a foto no card.** Percorra a escada foto por foto, sem pular degrau, e pare no primeiro que serve. Quem vai direto pro último, porque ele sempre funciona, faz um carrossel de uma forma só:
 
-- **(a) Há área calma do tamanho do bloco:** o texto vai nela, direto, e a foto fica inteira e sem tratamento. É o melhor caso: foto e texto no mesmo quadro, sem um pisar no outro. Antes de dizer que não há, mexa no `enq` (zoom e ponto focal empurram o assunto e abrem espaço) e veja se outra foto do carrossel serve melhor a este card.
-- **(b) Não há, ou o assunto enche o quadro:** card partido (seção seguinte). A foto vai pra uma parte do card, com o assunto inteiro, e o texto pra um painel liso na outra. É o caso do padrão que ocupa a foto toda (a prateleira cheia, a fachada, a estampa, a mesa posta), do objeto que vai de borda a borda e da foto em que a única área calma é menor que o bloco.
-- **(c) A foto precisa ficar inteira:** só aí, foto cheia com o modo de legibilidade da marca (regra 18), pouco texto e o bloco no terço oposto ao `rosto`. Precisa ficar inteira a foto da capa, a do fecho e a foto que é o próprio conteúdo do card (os dois lados de uma comparação, o lugar que o card apresenta). Este degrau é o último porque escurecer e degradê salvam o contraste, mas não tiram o texto de cima do assunto: a letra passa a ser lida e a foto deixa de ser vista.
+- **(1) A foto é o conteúdo** (print de tela, capa de livro, produto, antes e depois, documento, obra): ela aparece inteira. Vai em janela (seção `foto-em-janela`: a imagem toda numa caixa com a proporção dela, sobre fundo liso, e o texto fora), ou cheia, com as peças nas bordas, quando o que há pra ler é um rótulo ou uma frase curta. Nunca cortada pra caber num lado, nunca com parágrafo por cima: quem parou no card quer ver a coisa, e o texto é a legenda dela.
+- **(2) A foto é cena ou atmosfera e tem uma área calma do tamanho do bloco** (céu, parede, água escura, desfoque): foto cheia, com o texto na área calma e o assunto livre. Foto escura com um lado vazio é o caso típico: não parta essa foto, porque inteira ela dá o peso que painel liso nenhum dá. Se a área calma é clara demais pro texto claro, ou escura demais pro escuro, uma película por igual resolve (`trat.escurecer`, na cor que a marca usa: regra 18), porque ali só falta contraste. Antes de dizer que a foto não tem área calma, mexa no `enq` (zoom e ponto focal empurram o assunto e abrem espaço) e olhe a folha de conferência.
+- **(3) A foto é cena e não tem área calma** (o assunto enche o quadro: a prateleira cheia, a fachada, a estampa, a mesa posta, o objeto de borda a borda): card partido (seção `card-partido`), com o assunto inteiro numa parte e o texto num painel liso na outra.
 
-O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele olha a foto como veio, sem tratamento, então escurecer mais não cala o aviso: o que resolve é levar o bloco pra área calma ou partir o card. Na capa e no fecho, onde a foto fica inteira, um título curto e grande pode ficar com o aviso depois que você já levou o bloco pro trecho mais calmo que a foto tem e conferiu na folha que ele se lê; aí diga o motivo à pessoa em uma linha. No miolo, A10 se resolve.
+**Depois de decidir card a card, olhe o conjunto.** Num carrossel em que todo card tem foto de cena, o esperado é mistura: uns de foto cheia, outros partidos. Saiu tudo partido? Volte às fotos e procure área calma de novo, uma a uma (a análise e a folha de conferência mostram): quase sempre alguma tem um lado escuro e vazio que ficou sem uso. Saiu tudo cheio, com o texto embaixo? O mesmo, ao contrário: alguma dessas fotos não tem área calma de verdade. Dois cards partidos vizinhos nunca têm o mesmo arranjo, e quatro partidos seguidos o `conferir` avisa (A12).
 
-**Onde o bloco cabe**, nos degraus (a) e (c):
+**Capa e fecho, quando têm foto, são de foto cheia,** e por isso ficam fora da escada. Se a foto deles não tem área calma, e só aí, entra o modo de legibilidade da marca (regra 18), com pouco texto e o bloco no terço oposto ao `rosto`. É o último recurso porque escurecer e degradê salvam o contraste, mas não tiram o texto de cima do assunto: a letra passa a ser lida e a foto deixa de ser vista. No miolo ele não entra: lá, a foto de cena sem área calma parte.
+
+O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele olha a foto como veio, sem tratamento, então escurecer mais não cala o aviso: o que resolve é levar o bloco pra área calma ou partir o card. Só um título fica com o aviso, e com medida: até 6 palavras e `tam` de 90 pra cima, na capa ou no fecho, depois que você levou o bloco pro trecho mais calmo que a foto tem e viu na folha que ele se lê (vale também pra peça gigante que atravessa a emenda de um card partido). Aí diga o motivo à pessoa em uma linha. Parágrafo nunca se enquadra, e no miolo A10 se resolve.
+
+**Onde o bloco cabe**, na foto cheia (degrau 2, capa e fecho):
 
 - **Meça o bloco.** A receita dá a largura da coluna (`l`) e a escala de `regras.md` dá o tamanho da letra pela quantidade de texto. A altura é linhas × `tam` × `entrelinha`, e cabem mais ou menos `l ÷ (tam × 0,47)` letras por linha (de 0,5 a 0,6 em fonte de título pesada; algarismo é mais largo, uns 0,65; some 12% em caixa alta). É estimativa pra escolher o lugar; `cm medir` devolve a altura real.
-- **Ache onde ele cabe.** Leve as áreas de `calma` pro card, desconte a margem e fique com a primeira de `nota` 0,5 ou mais em que o bloco cabe inteiro. Abaixo de 0,5 a área não é calma: um título curto e grande ainda aguenta uma de 0,4, texto corrido não, e o card desce pro degrau (b).
+- **Ache onde ele cabe.** Leve as áreas de `calma` pro card, desconte a margem e fique com a primeira de `nota` 0,5 ou mais em que o bloco cabe inteiro. Abaixo de 0,5 a área não é calma: um título curto e grande ainda aguenta uma de 0,4, texto corrido não, e a foto desce pro degrau 3.
 - **O alinhamento segue o lado.** Área na esquerda do card: `alinhamento: "esq"` e `x` na margem. Na direita: `"dir"`, com `x + l` na margem direita. No meio, ou foto simétrica: `"centro"`. Por isso o bloco muda de lugar e de alinhamento de um card pro outro, e é isso que tira a cara de molde.
-- **A cor sai da luz da área.** `lum` abaixo de 0,4: texto claro direto. Acima de 0,6: texto escuro direto. No meio, a área é calma mas não dá contraste a nenhuma das duas cores: aí o modo da marca resolve, porque o que falta é só contraste. Foto escura em que a pessoa some pede `sombras` antes de qualquer texto (seção "Ajuste de cor da foto" de `regras.md`).
+- **A cor sai da luz da área.** `lum` abaixo de 0,4: texto claro direto. Acima de 0,6: texto escuro direto. No meio, a área é calma mas não dá contraste a nenhuma das duas cores: aí uma película por igual resolve (`trat.escurecer` de 0,3 a 0,5, na cor que a marca usa), porque o que falta é só contraste. Foto escura em que a pessoa some pede `sombras` antes de qualquer texto (seção "Ajuste de cor da foto" de `regras.md`).
 - **Letra grande em coluna estreita.** Card com foto e até 30 palavras leva corpo de 44 pra cima, numa coluna de 40% a 65% do card (num painel de card partido, a largura do painel menos as margens), com quebra à mão a cada duas a quatro palavras. O defeito a evitar é o contrário: linha larga com letra pequena, que deita o texto no pé da foto como uma legenda.
 - **Quebre as linhas à mão desde a primeira versão** (`\n`), no sentido da frase (regra 9). Texto deixado pra quebrar sozinho dá sempre os mesmos dois defeitos: artigo ou preposição pendurado no fim de uma linha, e última linha de uma palavra só. O `linhas` do `cm medir` mostra se a caixa ainda quebrou alguma por conta própria.
 - **Zona proibida.** A caixa do `rosto` com 6% de folga pra cada lado (é o que o E1 confere) e o objeto principal da foto: o prato, o produto, o detalhe que o texto comenta. O objeto o código não conhece; confira na prévia.
@@ -73,14 +77,73 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 - A ordem das peças é a camada: a primeira fica mais ao fundo.
 - Deixe o `a` do texto de fora; `cm medir` grava a altura real. Use essa altura pra colar uma peça na outra.
 - Na `tarja`, o `x` é a borda esquerda. Pra alinhar pela direita ou pelo centro, use `"ancora": "dir"` (o `x` vira a borda direita: 972 encosta na margem) ou `"centro"`, sem medir a largura dela. Frase de apoio em tarja tem de 55% a 65% do tamanho do título do card.
-- Foto que não pode ser cortada (print, planta, produto) vai numa caixa com a mesma proporção da imagem.
+- Foto que não pode ser cortada (print, planta, produto) vai numa caixa com a mesma proporção da imagem (seção `foto-em-janela`).
 - No `trat` de uma foto, escreva só o que muda. O que fica de fora vale o padrão: a foto como veio.
+- Película e degradê saem pretos se o `trat` não disser a cor. Marca que escurece com a cor dela leva `"cor": "fundo_escuro"`, e o degradê parte da borda em que o texto está (`degrade_de`). É a regra 18.
 - Os exemplos usam a marca padrão (título em caixa normal, cantos retos). Só a capa e o fecho mostram a assinatura; se a marca tem uma, ela entra em todos os cards (regra 20).
 - Todos os campos de card, fundo e peça, com os valores que aceitam e o padrão de cada um, estão em `pecas.md`.
 
+## foto-em-janela
+
+**Quando:** é o degrau 1 da escada: a foto é o conteúdo do card (o print, o produto, a capa do livro, a tela, a peça pronta) e tem que aparecer inteira. Serve pra série em que cada item é uma coisa pra ver (uma curadoria, uma lista de produtos, exemplos comentados) e pra qualquer card em que cortar a foto ou escrever em cima dela estraga o que ela mostra. `foto-em-janela` não é um `tipo`: o card continua com o `tipo` da receita do conteúdo dele (`lista`, `prova`, `tecnico`…).
+
+**Peças:** um fundo liso, a foto inteira dentro de uma janela (uma peça `foto` numa caixa com a proporção da imagem) e o texto fora dela. Não é card partido: a janela não encosta em borda nenhuma e a foto não é cortada. Três cards da mesma série, com o mesmo fundo e o mesmo conjunto de texto, cada um num arranjo: janela de um lado e coluna de texto do outro; duas janelas em cima e texto embaixo; texto em cima e janela embaixo.
+
+```json
+{"papel": "meio", "tipo": "lista", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "foto", "x": 108, "y": 261, "l": 466, "a": 828, "arquivo": "fotos/regador.jpg"},
+  {"tipo": "texto", "x": 622, "y": 286, "l": 350, "tam": 68, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "Regador\nde bico\nfino", "voz": "grita", "cor": "texto_escuro"}]},
+  {"tipo": "texto", "x": 622, "y": 517, "l": 350, "tam": 42, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "A água cai\nna terra,\ne não na folha.\nFolha molhada\ntodo dia mancha,\ne o bico fino\ndeixa você regar\ndevagar, até\nescorrer pelo\nfuro do vaso.", "voz": "conversa", "cor": "texto_escuro"}]}
+ ]}
+```
+
+```json
+{"papel": "meio", "tipo": "lista", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "foto", "x": 108, "y": 160, "l": 416, "a": 555, "arquivo": "fotos/vaso-pequeno.jpg"},
+  {"tipo": "foto", "x": 556, "y": 160, "l": 416, "a": 555, "arquivo": "fotos/vaso-grande.jpg"},
+  {"tipo": "texto", "x": 108, "y": 780, "l": 720, "tam": 68, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "Vaso de barro,\nem dois tamanhos", "voz": "grita", "cor": "texto_escuro"}]},
+  {"tipo": "texto", "x": 108, "y": 937, "l": 720, "tam": 42, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "O barro deixa a raiz respirar\ne seca mais rápido que o plástico.\nPra quem rega demais,\né o vaso que perdoa.", "voz": "conversa", "cor": "texto_escuro"}]}
+ ]}
+```
+
+```json
+{"papel": "meio", "tipo": "lista", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "texto", "x": 108, "y": 190, "l": 720, "tam": 68, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "Terra já adubada", "voz": "grita", "cor": "texto_escuro"}]},
+  {"tipo": "texto", "x": 108, "y": 275, "l": 720, "tam": 42, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Substrato pronto,\nleve e que drena.\nTerra de quintal encharca,\ne raiz encharcada apodrece.", "voz": "conversa", "cor": "texto_escuro"}]},
+  {"tipo": "foto", "x": 108, "y": 540, "l": 864, "a": 648, "arquivo": "fotos/terra.jpg"}
+ ]}
+```
+
+- *Fixo:* o fundo liso é o mesmo em todos os cards do miolo: é ele que dá unidade à série, e o `conferir` não reclama do fundo repetido quando o card tem foto (o A5 só olha card sem foto). A foto é uma peça `foto` numa caixa com a proporção exata da imagem (`l ÷ a` da caixa igual ao `l ÷ a` que o `cm fotos` devolveu), então aparece inteira; sem tratamento e sem texto por cima. A janela respeita a margem da marca nos quatro lados (com margem de 108, fica entre x 108 e 972 e entre y 108 e 1242) e não encosta em borda. Os cantos seguem `cantos` da marca: retos é `raio` 0; arredondados, `raio` de 16 a 32. O conjunto de texto é fixo: as mesmas peças, nos mesmos tamanhos e pesos, em todos os cards. Quem define os tamanhos é o card mais cheio, dentro da faixa dele na escala (aqui, o primeiro, com 32 palavras: título 68 e corpo 42); o card com menos texto não cresce, porque é o conjunto igual que faz seis cards parecerem uma série. O corpo cola no título: o respiro entre os dois é curto, em torno de um terço do tamanho do corpo (14 px pra corpo de 42).
+- *Posição:* o que gira de um card pro outro é o arranjo e o lado, nunca o conjunto. Pontos de partida, pra margem de 108:
+
+  | arranjo | janela (`x, y, l, a`) | coluna de texto |
+  |---|---|---|
+  | janela à esquerda, coluna à direita | 108, 261, 466, 828 (foto 9:16) | `x` 622, `l` 350 |
+  | coluna à esquerda, janela à direita | 506, 261, 466, 828 | `x` 108, `l` 350 |
+  | duas janelas em cima, texto embaixo | 108, 160 e 556, 160, com 416 × 555 cada (fotos 3:4) | `x` 108, `l` de 640 a 760, `y` a partir de 780 |
+  | texto em cima, janela embaixo | 108, 540, 864, 648 (foto 4:3), ou duas lado a lado | `x` 108, `l` de 640 a 760, `y` a partir de 190 |
+
+  A caixa sai da proporção da foto: fixe a largura (ou a altura) que o arranjo dá e calcule a outra medida. Ao lado da janela, a coluna tem de 320 a 380 de largura, com quebra à mão a cada duas a quatro palavras; o corpo pode passar de dez linhas, e é assim mesmo. O bloco de texto se alinha ao topo da janela ou se centra na altura dela, como no primeiro exemplo (aí o `y` do título é o `y` da janela mais metade da diferença entre a altura dela e a do bloco, com a altura que o `cm medir` devolveu). Em cima ou embaixo das janelas, o bloco alinha pela borda esquerda delas, a uns 50 a 70 px. Nenhum card repete o arranjo do vizinho: alterne o lado da janela, intercale um card de duas janelas, e deixe a altura da janela subir e descer um pouco de um card pro outro, que é a foto de cada um mandando.
+- *Marca:* `seco`: como nos exemplos, sem moldura nem sombra na janela; o título do item vai em `acento` quando o acento se lê no fundo (o E3 mede), e é o único destaque do card. Na marca destes exemplos o acento é claro e some no fundo claro, por isso o título está em `texto_escuro`. `medio`: um fio fino embaixo do título, ou o rótulo do item numa tarja pequena. `enfeitado`: a janela pode inclinar 2 ou 3 graus, ganhar a moldura da marca por cima (variação do item enfeitado, em `lista-em-serie`) ou um elemento dela mordendo um canto. Com `titulo_caixa: "alta"`, o título desce pra 56 a 60, pra palavra caber na coluna de 350. A assinatura em dois cantos (regra 20) combina com esta forma: fica no pé, embaixo da janela e do texto.
+
+**Variações:**
+
+- **Série inteira em janela:** seis cards seguidos nesta forma funcionam, desde que nenhum repita o arranjo do vizinho. Grave `tipo: "lista"` em todos e mantenha o fundo.
+- **Foto que não é vertical** (print de computador, foto deitada do produto): a janela larga vai em cima ou embaixo do texto, nunca espremida ao lado dele.
+- **Uma imagem só e pouca legenda:** são as receitas `prova` (o print com um comentário) e `tecnico` (a imagem com a medida embaixo), que são esta forma com um conjunto próprio.
+- **Capa e fecho da série:** não são em janela. A capa é de foto cheia, e o fecho segue a receita dele (numa marca seca sem foto de sobra, só a chamada).
+
+**Quanto cabe:** 12 a 40 palavras por card. Ao lado da janela, até umas 35; mais que isso, o texto vai em cima ou embaixo dela, em coluna larga.
+
+**Esquema:** [esquemas/foto-em-janela.svg](esquemas/foto-em-janela.svg)
+
 ## card-partido
 
-**Quando:** é o degrau (b) da escada, a foto sem área calma do tamanho do bloco ou com o assunto enchendo o quadro, e é a outra metade do ritmo: num carrossel em que todo card tem foto, ele alterna com a foto cheia. Vale pra qualquer tipo de conteúdo. `card-partido` não é um `tipo`: o card continua com o `tipo` da receita do conteúdo dele (`lista`, `personagem-e-fato`, `historia`…), e é dela que saem as peças de texto.
+**Quando:** é o degrau 3 da escada: a foto de cena sem área calma do tamanho do bloco, com o assunto enchendo o quadro. É também a outra metade do ritmo: num carrossel em que todo card tem foto, ele alterna com a foto cheia, e por isso não é a forma de todos os cards. Quatro seguidos o `conferir` avisa (A12); bem antes disso, volte à escada e procure área calma. Vale pra qualquer tipo de conteúdo. `card-partido` não é um `tipo`: o card continua com o `tipo` da receita do conteúdo dele (`lista`, `personagem-e-fato`, `historia`…), e é dela que saem as peças de texto.
 
 **Peças:** a foto numa parte do card, um painel liso de cor na outra, e o texto inteiro no painel. Nenhum texto sobre a foto, e por isso nenhum tratamento nela. Dois exemplos: painel claro à esquerda, e faixa escura em cima com a foto embaixo.
 
@@ -104,7 +167,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
  ]}
 ```
 
-- *Fixo:* três peças antes do texto, nesta ordem. O `fundo` do card na cor do painel (é por ele que o `conferir` lê a alternância de claro e escuro). A foto como peça `foto`, na caixa da parte dela, nunca como `fundo`: o `enq` enquadra dentro da caixa da peça. O painel como `forma` `ret` cheia, na cor do fundo, cobrindo a outra parte. A emenda é reta e seca: sem fio, sem sombra, sem degradê. O texto do painel segue a escala e a regra da coluna estreita: título e corpo na largura do painel menos as margens, quebrados à mão a cada duas a quatro palavras. Num painel lateral, com 378 de coluna, cabem de 8 a 10 letras por linha de título em 72 (duas palavras curtas) e umas 17 por linha de corpo em 46; palavra de título com 10 letras ou mais pede o painel mais largo ou o título em 68, nunca a palavra estourando a coluna (E6). Num card partido, quem ocupa o card é a foto mais o bloco: o bloco não precisa encher o painel, e fica bem com um terço a dois terços da altura dele.
+- *Fixo:* três peças antes do texto, nesta ordem. O `fundo` do card na cor do painel (é por ele que o `conferir` lê a alternância de claro e escuro). A foto como peça `foto`, na caixa da parte dela, nunca como `fundo`: o `enq` enquadra dentro da caixa da peça. O painel como `forma` `ret` cheia, na cor do fundo, cobrindo a outra parte. A emenda é reta e seca: sem fio, sem sombra, sem degradê. O texto do painel segue a escala e a regra da coluna estreita: título e corpo na largura do painel menos as margens, quebrados à mão a cada duas a quatro palavras. A largura mínima do painel sai da palavra mais comprida do título: no tamanho escolhido, ela tem que caber na coluna, que é o painel menos as duas margens (108 do lado de fora e 54 do lado da emenda). A conta: letras × `tam` × 0,55 (0,6 em caixa alta) ≤ coluna. O painel lateral de partida tem de 46% a 54% do card (de 497 a 583 px, com coluna de 335 a 421). No de 540 a coluna tem 378, e cabem 9 letras por linha de título em 72 e umas 17 por linha de corpo em 46. Título com palavra de 10 letras ou mais pede o painel maior ou o título menor (em 68 cabem 10), nunca a palavra estourando a coluna: o E6 acusa quando estoura. E 378 é a coluna, não o painel: painel abaixo de 46% não comporta título. Num card partido, quem ocupa o card é a foto mais o bloco: o bloco não precisa encher o painel, e fica bem com um terço a dois terços da altura dele.
 - *Posição:* são quatro arranjos, e estes são os pontos de partida de cada um:
 
   | arranjo | foto (`x, y, l, a`) | painel (`x, y, l, a`) | coluna de texto |
@@ -114,13 +177,13 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
   | foto em cima, faixa embaixo | 0, 0, 1080, 740 | 0, 740, 1080, 610 | `x` 108, `l` de 560 a 700, `y` a partir de 800 |
   | foto embaixo, faixa em cima | 0, 600, 1080, 750 | 0, 0, 1080, 600 | `x` 108, `l` de 560 a 700, `y` de 120 a 520 |
 
-  Escolha o arranjo pela foto, depois pelo vizinho. Assunto em pé (uma pessoa, uma garrafa, uma porta) pede painel lateral: a parte da foto é uma caixa alta, de 540 × 1350. Assunto deitado (uma mesa, uma paisagem, um objeto largo) pede faixa: a parte da foto é uma caixa larga. Se a pessoa da foto olha pra um lado, o painel fica do lado pra onde ela olha. E dois cards partidos próximos não repetem o arranjo: troque o lado do painel, ou passe do painel lateral pra faixa. A emenda pode andar: o painel vai de 45% a 60% do card quando o texto pede mais largura e a foto aguenta ficar mais estreita (a coluna de texto acompanha).
+  Escolha o arranjo pela foto, depois pelo vizinho. Assunto em pé (uma pessoa, uma garrafa, uma porta) pede painel lateral: a parte da foto é uma caixa alta, de 540 × 1350. Assunto deitado (uma mesa, uma paisagem, um objeto largo) pede faixa: a parte da foto é uma caixa larga. Se a pessoa da foto olha pra um lado, o painel fica do lado pra onde ela olha. E dois cards partidos próximos não repetem o arranjo: troque o lado do painel, ou passe do painel lateral pra faixa. A emenda pode andar: o painel lateral parte de 46% a 54% do card e chega a 60% quando o título tem palavra comprida e a foto aguenta ficar mais estreita (a coluna de texto acompanha).
 
   **Enquadre a foto na parte dela.** A caixa da foto corta muito: numa foto 4:5, a caixa alta de 540 × 1350 mostra só metade da largura, e a caixa larga de 1080 × 740 mostra pouco mais da metade da altura. Ponha em `enq.x` e `enq.y` o centro do assunto (em fração da foto), pra ele cair no meio da parte, e confira na prévia que ele aparece inteiro, com folga, e que nenhum rosto encosta na emenda. Assunto mais largo que a metade da foto não cabe na caixa alta: use a faixa. `zoom` acima de 1 fecha no assunto quando ele é pequeno na foto.
 
   O bloco fica centrado na altura do painel lateral, ou alinhado com o assunto da foto (o título na altura do rosto ou do objeto). Na faixa, o bloco começa a uns 60 px da borda de fora e termina a pelo menos 40 px da emenda. A assinatura fica inteira no painel ou inteira na foto: se a posição da marca cai em cima da emenda (`inf_centro` num painel lateral), centre-a na largura do painel naquele card.
 - *Peça que atravessa a emenda:* uma peça só, e gigante (a letra ou o número de 220 a 280 que carrega o card), pode ficar a cavalo na emenda: a maior parte no painel e de um quarto a um terço da altura dela por cima da foto. Ela costura as duas partes, que sem isso podem parecer dois cards colados, e numa faixa ainda devolve ao título e à frase a altura que ocuparia. Na ordem das peças vem depois da foto e do painel. Com a faixa começando em y 740 e um número de 260 com `entrelinha` 0,9 (caixa de 234 de altura), `y` 670 põe 70 px dele sobre a foto. Atravessa só num trecho da borda da foto que não tenha o assunto (nunca um rosto, nunca o objeto), e só essa peça: título e frase ficam inteiros no painel. O `conferir` pode avisar A10 nela, porque mede todo texto que encosta em foto: se na folha a peça se lê inteira, mantenha o aviso e diga o motivo à pessoa em uma linha; se não, deslize a peça ao longo da emenda até um trecho mais calmo, ou recue-a pro painel.
-- *Marca:* o painel usa uma cor da paleta: `fundo_claro`, `fundo_escuro` ou, com parcimônia, `acento`. Claro ou escuro quem decide é o ritmo, não a foto: a foto cheia já é o escuro da sequência, então o painel costuma ser o claro. Dois cards partidos vizinhos podem ter o painel da mesma cor, desde que mudem de arranjo; o `conferir` avisa A5 mesmo assim, porque lê o `fundo` e não vê a foto, e esse aviso pode ficar, com o motivo dito à pessoa. A cor de acento só entra em texto onde tem contraste com o painel (o `conferir` E3 mede): se ela some no painel claro, a palavra em acento vai pros cards de painel escuro. `seco`: painel liso e mais nada, com a palavra ou o número que carrega o card em `acento`. `medio`: uma tarja pequena pode sentar na emenda, com o rótulo do card. `enfeitado`: a emenda pode inclinar (uma `forma` da cor do painel com `rot` de 2 ou 3 graus cobrindo a divisa) e um elemento da marca pode ficar sobre ela. Com `titulo_caixa: "alta"`, o título do painel lateral desce pra 58 a 64, pra caber em 378. Se a marca tem moldura (o traço fixo da marca, em `regras.md`), ela entra por cima da foto e do painel, e o texto recua pra dentro dela.
+- *Marca:* o painel usa uma cor da paleta: `fundo_claro`, `fundo_escuro` ou, com parcimônia, `acento`. Claro ou escuro quem decide é o ritmo, não a foto: a foto cheia já é o escuro da sequência, então o painel costuma ser o claro. Dois cards partidos vizinhos podem ter o painel da mesma cor, desde que mudem de arranjo. A cor de acento pode trocar conforme o painel, pra manter o contraste (o `conferir` E3 mede): um acento nos painéis claros, o outro (`acento2`) ou o branco nos escuros. Numa série isso não quebra o conjunto, que é feito de peças, tamanhos e pesos. `seco`: painel liso e mais nada, com a palavra ou o número que carrega o card em `acento`. `medio`: uma tarja pequena pode sentar na emenda, com o rótulo do card. `enfeitado`: a emenda pode inclinar (uma `forma` da cor do painel com `rot` de 2 ou 3 graus cobrindo a divisa) e um elemento da marca pode ficar sobre ela. Com `titulo_caixa: "alta"`, o título do painel lateral desce pra 58 a 64, pra caber em 378. Se a marca tem moldura (o traço fixo da marca, em `regras.md`), ela entra por cima da foto e do painel nos cards de painel claro, e o texto recua pra dentro dela.
 
 **Variações:**
 
@@ -128,7 +191,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 - **Série com uma imagem diferente por item:** o conjunto de texto se repete e o arranjo gira a cada card (receita `lista-em-serie`).
 - **Pessoa numa metade:** as variações "pessoa de um lado" das receitas que põem o texto sobre cor são este card: o painel lateral leva as peças da receita (as barras da lista, os passos, a pergunta e a resposta), mais estreitas.
 - **Painel em `acento`:** um por carrossel, no card que vira a história ou fecha a série, com o texto na cor que tem contraste com ele.
-- **Imagem que não aguenta corte nenhum** (print, planta baixa, produto fotografado inteiro): não é card partido. A imagem vai inteira numa caixa com a proporção dela, sobre cor (receitas `prova` e `tecnico`).
+- **Imagem que não aguenta corte nenhum** (print, planta baixa, produto fotografado inteiro): não é card partido, é o degrau 1 da escada. A imagem vai inteira numa caixa com a proporção dela, sobre cor (seção `foto-em-janela`).
 
 **Quanto cabe:** 10 a 30 palavras num painel lateral; até 50 palavras na faixa (com mais de 35, pela receita `dado-denso`).
 
@@ -138,7 +201,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 
 **Quando:** é o primeiro card. A copy traz o gancho: uma frase curta que promete, provoca ou pergunta, às vezes com um aparte entre parênteses.
 
-**Peças:** foto no card todo, quase sempre com gente, e pouco texto por cima. Uma palavra ou um número do gancho carrega a capa, de 2 a 4 vezes maior que o resto (regras 3 e 4). Se só uma das fotos do carrossel tem rosto, é ela que vem pra cá (regra 13).
+**Peças:** foto no card todo sempre que existe foto, quase sempre com gente, e pouco texto por cima. Uma palavra ou um número do gancho carrega a capa, de 2 a 4 vezes maior que o resto (regras 3 e 4). Se só uma das fotos do carrossel tem rosto, é ela que vem pra cá (regras 3 e 13), a não ser que a pessoa tenha dito com todas as letras pra não usar.
 
 ```json
 {"papel": "capa", "tipo": "capa",
@@ -152,12 +215,26 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 ```
 
 - *Fixo:* a foto é o `fundo`; são duas escalas de texto e só duas (apoio de 46 a 62, palavra-chave de 110 a 200; um número sozinho pode passar de 260). A palavra-chave é a que faz a pessoa parar de rolar, não a primeira da frase.
-- *Posição:* o título mora em cima ou embaixo, quase nunca no meio. Leve o `rosto` pro card: rosto na parte de cima (centro antes de 45% da altura), bloco no terço de baixo (y de 780 a 1150); rosto embaixo, bloco no terço de cima (y de 140 a 450). Se o gancho tem duas partes e a `calma` tem área em cima e embaixo, parta o título em dois blocos na diagonal, contornando o rosto, como no exemplo: em cima à esquerda, embaixo à direita. A capa é o degrau (c) da escada, porque a foto fica inteira: se ela não tem área calma, entra o modo de legibilidade da marca, com o título inteiro no terço oposto ao rosto.
-- *Marca:* com `titulo_caixa: "alta"` a letra alarga: palavra-chave de 90 a 135 e entrelinha de 0,9 a 1,0. `seco`: sem forma nenhuma; o destaque é o tamanho, e a palavra-chave pode ir em `acento`. `medio`: as palavras de ligação podem ir numa tarja de cantos retos, ou a palavra-chave vai em `acento` (uma das duas coisas). `enfeitado`: tarja inclinada de 3 a 6 graus, selo curto acima do título, palavra-chave em cor.
+- *Posição:* o título mora em cima ou embaixo, quase nunca no meio. Leve o `rosto` pro card: rosto na parte de cima (centro antes de 45% da altura), bloco no terço de baixo (y de 780 a 1150); rosto embaixo, bloco no terço de cima (y de 140 a 450). Se o gancho tem duas partes e a `calma` tem área em cima e embaixo, parta o título em dois blocos na diagonal, contornando o rosto, como no exemplo: em cima à esquerda, embaixo à direita. A capa fica fora da escada, porque é sempre de foto cheia: se a foto não tem área calma, entra o modo de legibilidade da marca, com o título inteiro no terço oposto ao rosto.
+- *Marca:* com `titulo_caixa: "alta"` a letra alarga: palavra-chave de 90 a 135 e entrelinha de 0,9 a 1,0. `seco`: sem forma nenhuma; o destaque é o tamanho, e a palavra-chave pode ir em `acento`. `medio`: as palavras de ligação podem ir numa tarja de cantos retos, ou a palavra-chave vai em `acento` (uma das duas coisas). `enfeitado`: tarja inclinada de 3 a 6 graus, selo curto acima do título, palavra-chave em cor; e, se a marca tem um elemento com variações, ele abre aqui (`conceitos.md`). A moldura dos cards claros (traço fixo da marca) não entra na capa de foto, a menos que a marca diga.
 
 **Variações:**
 
 - **Pessoa de um lado da foto:** o texto todo vira uma coluna no lado oposto (`l` de 430 a 520), alinhada pra borda de fora (`"dir"` se a coluna está à direita), e pode ocupar a altura inteira, porque o rosto não está ali.
+- **Título em dois blocos, contornando a pessoa:** pra foto de pessoa no centro, escura, que dispensa película. A linha que carrega vai enorme no alto (de 150 a 180), de margem a margem, e pode passar atrás da cabeça, com um `recorte` logo depois dela na lista. O resto do título vai embaixo, do lado oposto (de 110 a 130), e o complemento, menor (de 60 a 72, em duas linhas), cola nele, alinhado pela mesma borda. Tudo na mesma voz e no mesmo peso: aqui quem hierarquiza é só o tamanho, e são três tamanhos, o teto. Os dois blocos de baixo ficam fora do rosto, porque o E1 só perdoa o texto que está embaixo do `recorte`.
+
+```json
+{"papel": "capa", "tipo": "capa",
+ "fundo": {"tipo": "foto", "arquivo": "fotos/retrato.jpg", "enq": {"x": 0.5, "y": 0.45, "zoom": 1}},
+ "pecas": [
+  {"tipo": "texto", "x": 108, "y": 110, "l": 864, "tam": 170, "papel": "titulo", "entrelinha": 0.95, "trechos": [{"t": "Dez anos", "voz": "grita", "cor": "texto_claro"}]},
+  {"tipo": "recorte", "x": 0, "y": 0, "l": 1080, "a": 1350, "arquivo": "fotos/retrato.jpg", "enq": {"x": 0.5, "y": 0.45, "zoom": 1}},
+  {"tipo": "texto", "x": 312, "y": 880, "l": 660, "tam": 124, "papel": "titulo", "entrelinha": 0.95, "alinhamento": "dir", "trechos": [{"t": "de ateliê", "voz": "grita", "cor": "texto_claro"}]},
+  {"tipo": "texto", "x": 312, "y": 1010, "l": 660, "tam": 68, "papel": "titulo", "entrelinha": 1.05, "alinhamento": "dir", "trechos": [{"t": "e o que ninguém\nme contou", "voz": "grita", "cor": "texto_claro"}]},
+  {"tipo": "texto", "x": 108, "y": 1245, "l": 400, "tam": 22, "papel": "assinatura", "caixa": "alta", "espaco_letras": 0.08, "trechos": [{"t": "@suamarca", "voz": "conversa", "cor": "texto_claro"}]}
+ ]}
+```
+
 - **Palavra atrás da pessoa:** a palavra-chave gigante passa por trás da cabeça ou do ombro. Depois do texto entra uma peça `recorte` com o mesmo `arquivo` e o mesmo `enq` do fundo, em `x 0, y 0, l 1080, a 1350`. Só vale quando a pessoa cobre menos de um terço das letras e a palavra continua legível. Só use em foto que a análise diz que tem `pessoa`. O motor gera o recorte sozinho na primeira vez que desenha o card, e o recorte sai igual à foto de origem (a primeira peça `foto` do card com o mesmo `arquivo`; se não há, o `fundo` de foto): mesmos ajustes de cor, mesmo `desfoque`, mesmo `escurecer` e mesmo `degrade`, cortados no contorno da pessoa. Por mais escura que a foto esteja, a pessoa casa com o fundo, e a palavra parece mesmo passar por trás dela. Se a foto não tem pessoa, o desenho para com um erro que diz a foto e o card: tire a peça `recorte` e fique com outra variação. Se a foto for trocada por outra com o mesmo nome, o recorte antigo continua lá. O arquivo dele leva o nome inteiro da foto, com a extensão: pra `fotos/capa.jpg` é `fotos/.analise/capa.jpg.recorte.png`. Apague esse arquivo e desenhe de novo. O E1 não acusa texto que está embaixo de um `recorte`.
 - **Número gigante:** quando o gancho começa por número ("5 erros", "3 sinais"), o número vai sozinho de 260 a 390 e o resto do título, de 68 a 105, encosta nele.
 - **Foto sem pessoa** (objeto, ambiente): título na melhor área calma; a zona proibida é o objeto.
@@ -184,7 +261,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 ```
 
 - *Fixo:* um bloco só, os três textos na mesma coluna e no mesmo alinhamento. Com as 30 palavras do exemplo, título de 68 a 72 e corpo de 44 a 46, em linhas de duas a quatro palavras, e fecho de 30; com mais de 30 palavras, título de 60 a 68 e corpo de 38 a 42. O nome ou o dado que importa ganha peso dentro do corpo (regra 6), não cor.
-- *Posição:* pela escada. O exemplo é o degrau (a): a foto é larga, o `enq.x` de 0,6 fica com o pedaço em que a pessoa está à direita, e o bloco é uma coluna (`l` de 420 a 520) na área calma do outro lado, alinhada pra borda de fora e centrada na altura do tronco, sem tratamento nenhum na foto. Meça o bloco (aqui, uns 440 × 700) e procure em `calma` a primeira área em que ele cabe, longe do `rosto`; se a área calma está em cima ou embaixo da pessoa, o bloco deita nela, com `l` de até 700. Sem área desse tamanho é o degrau (b): card partido, com a pessoa inteira numa parte e o bloco no painel.
+- *Posição:* pela escada. O exemplo é o degrau 2: a foto é larga, o `enq.x` de 0,6 fica com o pedaço em que a pessoa está à direita, e o bloco é uma coluna (`l` de 420 a 520) na área calma do outro lado, alinhada pra borda de fora e centrada na altura do tronco, sem tratamento nenhum na foto. Meça o bloco (aqui, uns 440 × 700) e procure em `calma` a primeira área em que ele cabe, longe do `rosto`; se a área calma está em cima ou embaixo da pessoa, o bloco deita nela, com `l` de até 700. Sem área desse tamanho é o degrau 3: card partido, com a pessoa inteira numa parte e o bloco no painel.
 - *Marca:* `seco` e `medio` ficam como no exemplo. `enfeitado`: o nome do personagem pode virar a peça grande (de 110 a 190, na voz que grita) com a descrição colada embaixo, e a pessoa pode ganhar um `recorte` por cima de uma forma de cor. Com `titulo_caixa: "alta"`, título de 58 a 62.
 
 **Variações:**
@@ -201,7 +278,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 
 **Quando:** a copy é uma lista de itens do mesmo peso (dicas, erros, sinais, produtos, lugares) que ocupa vários cards seguidos. É a lista que atravessa cards; a que cabe inteira num card só, no meio de cards de outros tipos, é `lista-no-card`.
 
-**Peças:** um conjunto de texto só, igual em todos os cards da série: as mesmas peças, na mesma ordem, com os mesmos tamanhos, pesos e cores. No exemplo, o número do item, gigante, o título curto do item e uma frase de explicação. De um card pro outro mudam o texto e a foto; a composição se repete ou gira conforme as fotos (linha *Posição*). Quantos itens por card depende do item: se cada um tem foto própria ou pede explicação (mais de umas 12 palavras), é um item por card, como nos exemplos; se os itens são curtos e não têm foto, vão três por card, quatro no máximo (primeira variação). Grave `tipo: "lista"` nesses cards: é assim que o `conferir` sabe que é uma série (o A7 não acusa a repetição e o A8 não conta esses cards).
+**Peças:** um conjunto de texto só, igual em todos os cards da série: as mesmas peças, na mesma ordem, com os mesmos tamanhos e pesos (só a cor de acento pode trocar com o fundo: linha *Fixo*). No exemplo, o número do item, gigante, o título curto do item e uma frase de explicação. De um card pro outro mudam o texto e a foto; a composição se repete ou gira conforme as fotos (linha *Posição*). Quantos itens por card depende do item: se cada um tem foto própria ou pede explicação (mais de umas 12 palavras), é um item por card, como nos exemplos; se os itens são curtos e não têm foto, vão três por card, quatro no máximo (primeira variação). Grave `tipo: "lista"` nesses cards: é assim que o `conferir` sabe que é uma série (o A7 não acusa a repetição e o A8 não conta esses cards).
 
 Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem área calma (foto cheia), o segundo numa foto sem área calma (card partido).
 
@@ -226,13 +303,13 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
  ]}
 ```
 
-- *Fixo:* o conjunto. Quem passa os cards reconhece a série por ele, e não pela posição: por isso nenhuma peça dele muda de tamanho, de peso ou de cor de um card pro outro. No exemplo: o número de 220 a 280 na voz que grita, o título do item de 68 a 76 e a frase de 44 a 48, pras 24 palavras do card. O número e a palavra-chave do título vão em `acento`, e são juntos o único destaque do card (regra 5); dentro da frase, só peso. A numeração é o número gigante, ou vai dentro do título ("2. Troque o suco"), nunca num canto como "2/5".
+- *Fixo:* o conjunto. Quem passa os cards reconhece a série por ele, e não pela posição: por isso nenhuma peça dele muda de tamanho nem de peso de um card pro outro. A cor de acento é a única coisa que pode trocar, e só pra manter o contraste: um acento nos fundos claros, o outro (`acento2`) ou o branco nos escuros. A peça que leva o acento é sempre a mesma, então o conjunto continua inteiro. No exemplo: o número de 220 a 280 na voz que grita, o título do item de 68 a 76 e a frase de 44 a 48, pras 24 palavras do card. O número e a palavra-chave do título vão em `acento`, e são juntos o único destaque do card (regra 5); dentro da frase, só peso. A numeração é o número gigante, ou vai dentro do título ("2. Troque o suco"), nunca num canto como "2/5".
 - *Posição:* depende das fotos da série.
-  - **As fotos têm o mesmo enquadramento** (o mesmo tipo de foto, com o assunto no mesmo lugar: cinco pratos vistos de cima, cinco retratos na mesma parede): a composição se repete. Compare a `calma` de todas as fotos e fique com a zona que aparece em mais delas. Numa foto em que o `rosto` cai ali, mude o `enq` daquela foto antes de mexer na composição; se nem assim, espelhe o bloco naquele card (mesmo y, lado oposto).
-  - **Cada item tem uma imagem com composição própria** (um objeto aqui, um cenário ali, uma textura que enche o quadro): a composição gira a cada card, obedecendo à foto. Passe cada foto pela escada: se tem área calma, foto cheia com o conjunto nela (primeiro exemplo); se não tem, card partido no arranjo que deixa o assunto inteiro (segundo exemplo). E não repita o arranjo do card anterior. Uma série de quatro itens pode sair assim: painel à esquerda; foto em cima com a faixa embaixo e o número atravessando a emenda; painel à direita; foto cheia com o conjunto na área calma.
+  - **As fotos têm o mesmo enquadramento** (o mesmo tipo de foto, com o assunto no mesmo lugar: cinco pratos vistos de cima, cinco retratos na mesma parede): a composição se repete (é assim a série de produto fotografado sempre do mesmo jeito: variação do item enfeitado, abaixo). Compare a `calma` de todas as fotos e fique com a zona que aparece em mais delas. Numa foto em que o `rosto` cai ali, mude o `enq` daquela foto antes de mexer na composição; se nem assim, espelhe o bloco naquele card (mesmo y, lado oposto).
+  - **Cada item tem uma imagem com composição própria** (um objeto aqui, um cenário ali, uma textura que enche o quadro): a composição gira a cada card, obedecendo à foto. Passe cada foto pela escada: se a foto é o próprio item (o produto, o print), janela (seção `foto-em-janela`); se é cena com área calma, foto cheia com o conjunto nela (primeiro exemplo); se não tem área calma, card partido no arranjo que deixa o assunto inteiro (segundo exemplo). E não repita o arranjo do card anterior. Uma série de quatro itens pode sair assim: foto cheia com o conjunto na área calma; painel à esquerda; foto em cima com a faixa embaixo e o número atravessando a emenda; foto cheia de novo, com o conjunto do outro lado. Se todas as fotos pediram card partido, confira de novo: é raro nenhuma ter área calma, e quatro partidos seguidos o `conferir` avisa (A12).
 
-  O que acompanha a composição é só a arrumação do conjunto: empilhado (número, título, frase) num painel lateral ou numa coluna; numa faixa, o número à esquerda (`x` 108, atravessando a emenda) e o título e a frase ao lado dele (`x` 330, `l` 640). O painel fica na cor em que o acento se lê (o E3 acusa quando não se lê). Se é a clara, os cards partidos da série são claros e a foto cheia faz o escuro. Se é a escura, como na marca destes exemplos, a série fica toda escura, e o ritmo vem do arranjo, que muda a cada card.
-- *Marca:* `seco`: como nos exemplos, sem tarja nem caixa. `medio`: o título do item pode ir numa `tarja` em `acento`, com o número dentro dela ("2. Troque o suco") no lugar do número gigante. `enfeitado`: a tarja pode inclinar 2 ou 3 graus e o número pode ir numa etiqueta própria. Com `titulo_caixa: "alta"`, título de 58 a 64 pra caber nas mesmas linhas.
+  O que acompanha a composição é só a arrumação do conjunto: empilhado (número, título, frase) num painel lateral ou numa coluna; numa faixa, o número à esquerda (`x` 108, atravessando a emenda) e o título e a frase ao lado dele (`x` 330, `l` 640). Onde o acento não se lê no fundo do card (o E3 acusa), troque o acento, não o conjunto: `acento2` ou `texto_claro` nos escuros. Marca de um acento só, como a destes exemplos, deixa os cards da série no fundo em que ele se lê (aqui, o escuro), e o ritmo vem do arranjo, que muda a cada card.
+- *Marca:* `seco`: como nos exemplos, sem tarja nem caixa. `medio`: o título do item pode ir numa `tarja` em `acento`, com o número dentro dela ("2. Troque o suco") no lugar do número gigante. `enfeitado`: a tarja pode inclinar 2 ou 3 graus e o número pode ir numa etiqueta própria; e, quando a marca tem um elemento com variações (uma personagem em várias poses, um objeto em vários estados), a série usa uma variação por item (variação do item enfeitado, abaixo). Com `titulo_caixa: "alta"`, título de 58 a 64 pra caber nas mesmas linhas.
 
 **Variações:**
 
@@ -240,6 +317,22 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
 - **Fotos de origens diferentes:** antes de compor, aproxime as fotos da série com os ajustes de cor (seção "Ajuste de cor da foto" de `regras.md`), pra parecerem feitas no mesmo dia. O mesmo ajuste vale pra série inteira; não trate uma foto de cada jeito.
 - **Sem foto:** fundo de cor que alterna a cada card (claro, escuro, acento) com a mesma composição: o número e o título de 76 a 96 no alto, fio fino, explicação de 44 a 48, com o bloco ocupando de metade a dois terços da altura.
 - **Itens de uma palavra só:** a foto no card todo e só a palavra, de 110 a 140, na área calma. A foto explica o resto.
+- **Item enfeitado, com foto de produto** (marca `enfeitado` com elementos): as fotos da série têm o mesmo enquadramento, então o layout se repete igual em todos os itens, e quem muda é a foto, o texto e a variação do elemento da marca. O fundo é a textura da marca, igual em todos os cards. A foto, grande, aparece pelo furo da moldura: a moldura é um `desenho` do tamanho do card (o arquivo da marca que é a própria textura com um furo), posto por cima da foto, e a caixa da foto fica um pouco maior que o furo, sem encostar na borda do card. A etiqueta do item vai enorme (de 130 a 150) numa `tarja` levemente girada (`rot` de −5 a 5), mordendo a borda de cima da foto: é o destaque do card. O nome do item fica numa faixa escura sobre o pé da foto, e essa faixa é uma `forma` com o `texto` por cima, não outra tarja, porque duas tarjas seriam dois destaques (A2). A explicação vai num painel claro embaixo, e a personagem (ou o objeto) da marca entra por cima de tudo, no canto oposto ao texto: uma variação por item, na ordem que conta a história (`conceitos.md`). Nesse card cheio o corpo cede espaço e fica de 34 a 38, mesmo com pouco texto: é a exceção escrita em "Medidas de partida".
+
+```json
+{"papel": "meio", "tipo": "lista", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "foto", "x": 54, "y": 54, "l": 972, "a": 880, "arquivo": "fotos/pao-da-manha.jpg"},
+  {"tipo": "desenho", "x": 0, "y": 0, "l": 1080, "a": 1350, "arquivo": "marca/elementos/moldura.png"},
+  {"tipo": "tarja", "x": 84, "y": 48, "rot": -4, "cor": "acento", "pad": {"x": 30, "y": 6}, "texto": {"tam": 142, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "Manhã", "voz": "grita", "cor": "texto_escuro"}]}},
+  {"tipo": "forma", "forma": "ret", "x": 108, "y": 790, "l": 490, "a": 112, "cor": "fundo_escuro"},
+  {"tipo": "texto", "x": 132, "y": 806, "l": 450, "tam": 71, "papel": "titulo", "entrelinha": 1.1, "trechos": [{"t": "Pão na chapa", "voz": "grita", "cor": "texto_claro"}]},
+  {"tipo": "forma", "forma": "ret", "x": 108, "y": 960, "l": 560, "a": 250, "cor": "fundo_claro"},
+  {"tipo": "texto", "x": 132, "y": 990, "l": 512, "tam": 36, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Fermentação curta, casca\nfina e miolo macio: é o pão\nque aguenta manteiga\ne sai quente às sete.", "voz": "conversa", "cor": "texto_escuro"}]},
+  {"tipo": "desenho", "x": 680, "y": 740, "l": 320, "a": 420, "arquivo": "marca/elementos/mascote-1.png"}
+ ]}
+```
+
 - **Depois da série, quebre:** o card seguinte larga o conjunto e muda de fundo, pra marcar que a lista acabou.
 
 **Quanto cabe:** 12 a 30 palavras por card com um item (título de 2 a 8, explicação de 8 a 22); 30 a 50 palavras por card com três ou quatro itens.
@@ -288,7 +381,7 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
 
 **Quando:** a copy põe dois lados frente a frente: certo e errado, mito e verdade, antes e depois, expectativa e realidade, "acham que é isso, mas é aquilo".
 
-**Peças:** o card dividido ao meio, um lado pra cada coisa, com a mesma estrutura dos dois lados pra comparação ser imediata. Aqui as fotos são o conteúdo e ficam inteiras: é o degrau (c) da escada, e as frases vão por cima delas.
+**Peças:** o card dividido ao meio, um lado pra cada coisa, com a mesma estrutura dos dois lados pra comparação ser imediata. Aqui as fotos são o conteúdo (degrau 1 da escada): cada uma fica cheia na sua metade, e por cima vai só uma frase curta, na borda.
 
 ```json
 {"papel": "meio", "tipo": "comparacao", "fundo": {"tipo": "cor", "cor": "fundo_escuro"},
@@ -300,7 +393,7 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
  ]}
 ```
 
-- *Fixo:* a divisa no meio exato (y 675); as duas frases com o mesmo tamanho (de 64 a 84: são dois blocos dividindo o card, e por isso ficam abaixo da faixa de título), o mesmo alinhamento e a mesma distância da base da sua metade. É a mesma foto nas duas metades: em cima em preto e branco (`saturacao: 0`), que é o lado "errado", e embaixo em cor, o lado "certo". Como a única diferença entre as metades é a cor, a comparação se lê antes do texto. Com duas fotos diferentes vale igual: a do lado errado vai em preto e branco. O ✕ e o ✓ do exemplo são texto, na cor do texto. Emoji também é texto: `saturacao: 0` só mexe na foto, então um ❌ continuaria vermelho em cima da metade cinza. Se a copy veio com emoji, ou você aceita a cor dele ali, ou troca pelo sinal de texto (✕ e ✓; ✔ e ✖ saem como emoji) e conta pra pessoa; confira na prévia. O degradê é o mesmo nas duas e só segura a frase. O `fundo` de cor fica todo coberto pelas fotos: se o A5 reclamar dele por causa do card vizinho, é alarme falso.
+- *Fixo:* a divisa no meio exato (y 675); as duas frases com o mesmo tamanho (de 64 a 84: são dois blocos dividindo o card, e por isso ficam abaixo da faixa de título), o mesmo alinhamento e a mesma distância da base da sua metade. É a mesma foto nas duas metades: em cima em preto e branco (`saturacao: 0`), que é o lado "errado", e embaixo em cor, o lado "certo". Como a única diferença entre as metades é a cor, a comparação se lê antes do texto. Com duas fotos diferentes vale igual: a do lado errado vai em preto e branco. O ✕ e o ✓ do exemplo são texto, na cor do texto. Emoji também é texto: `saturacao: 0` só mexe na foto, então um ❌ continuaria vermelho em cima da metade cinza. Se a copy veio com emoji, ou você aceita a cor dele ali, ou troca pelo sinal de texto (✕ e ✓; ✔ e ✖ saem como emoji) e conta pra pessoa; confira na prévia. O degradê é o mesmo nas duas e só segura a frase.
 - *Posição:* cada frase fica na base da sua metade, que é onde o degradê protege. Com a mesma foto nas duas metades, o `enq` das duas é igual, pra elas mostrarem o mesmo pedaço. Confira o `rosto` e a `calma` da foto dentro de cada metade: se o rosto cai na base, mude o `enq.y` pra ele subir; se as duas fotos têm a área calma no topo, as duas frases sobem juntas. Nunca uma em cima e outra embaixo.
 - *Marca:* `seco`: sem emoji; um rótulo pequeno em caixa alta ("antes", "depois", de 26 a 30, `papel: "detalhe"`) acima de cada frase. `medio`: um sinal no começo de cada frase, como no exemplo (❌ e ✅ quando as duas metades estão em cor). `enfeitado`: cada frase numa tarja, com cores diferentes pros dois lados. Com `titulo_caixa: "alta"`, frases de 56 a 70.
 
@@ -309,7 +402,7 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
 - **Sem foto:** as duas metades em cores da paleta (o `fundo` numa cor e uma `forma` cobrindo a outra metade). As duas frases no mesmo tamanho, de 68 a 88, cada uma centrada na sua metade e ocupando boa parte dela; a metade do lado "certo" fica com a cor mais viva.
 - **Pessoa de um lado da foto:** a divisa vira vertical (x 540). A pessoa ocupa uma metade inteira e os dois lados da comparação empilham na outra, sobre cor, separados por um fio.
 - **Vários pares curtos:** duas colunas (x 108 e x 564, `l` 408 cada) com um cabeçalho em peso forte, três pares de 2 a 5 palavras e a conclusão centralizada embaixo.
-- **Série de comparações:** um par por card, mesmo layout, alternando a dupla de cores a cada card (`tipo: "lista"`).
+- **Série de comparações sem foto:** um par por card, mesmo layout, alternando a dupla de cores a cada card (`tipo: "lista"`). Com foto, o que se repete é o conjunto, e a composição segue as fotos (receita `lista-em-serie`).
 
 **Quanto cabe:** 12 a 20 palavras com fotos (6 a 10 por metade); 25 a 35 palavras sem foto.
 
@@ -474,7 +567,7 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
 
 **Variações:**
 
-- **Série de perguntas:** um par por card, com o mesmo layout e a dupla de cores alternando (claro e escuro, acento e claro). Grave `tipo: "lista"`.
+- **Série de perguntas, sem foto:** um par por card, com o mesmo layout e a dupla de cores alternando (claro e escuro, acento e claro). Grave `tipo: "lista"`.
 - **Tudo no meio, com silêncio:** em marca contemplativa, pergunta (de 72) e resposta (de 44) centralizadas no meio do card, num fundo de uma cor só, com muito vazio em cima e embaixo.
 - **Com foto e pessoa de um lado:** a divisa vira vertical. A pessoa fica numa metade e pergunta e resposta empilham na outra, sobre cor, com a pergunta de 60 a 76.
 
@@ -602,29 +695,52 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
 
 **Quando:** é o último card. A copy fecha a ideia e, quase sempre, termina numa pergunta ou num convite.
 
-**Peças:** o card volta pra foto, com a frase de fecho em tamanho de título e a chamada menor, logo abaixo, em tom de conversa (regra 13). Qual foto: se só uma das fotos do carrossel tem rosto, ela ficou na capa, e o fecho usa a de atmosfera ou a mais ampla (o lugar, a cena de longe, a figura de costas); com duas ou mais, o rosto volta aqui, em outra foto da mesma série.
+**Peças:** o fecho tem três saídas, e quem escolhe é a foto que sobrou e o enfeite da marca:
+
+- **(1) Sobrou uma foto de atmosfera:** foto cheia, com um bloco centrado: o título do fecho e, logo abaixo, a chamada pra ação numa `tarja` na cor de acento, que é o único destaque do card (primeiro exemplo). É a saída padrão: quem chegou ao fim merece uma imagem (regra 13). Qual foto: se só uma das fotos do carrossel tem rosto, ela ficou na capa, e o fecho usa a de atmosfera ou a mais ampla (o lugar, a cena de longe, a figura de costas); com duas ou mais, o rosto volta aqui, em outra foto da mesma série.
+- **(2) Não sobrou foto e a marca é seca:** só a chamada, centrada no meio do card, na cor de acento, com ar em volta (segundo exemplo). É quieto de propósito, e por isso o A9 do `conferir` não mede o fecho. Não repita aqui uma foto do miolo só pra ter imagem.
+- **(3) A marca é enfeitada e tem elementos:** o elemento da marca fecha o conceito (as variações que apareceram uma a uma na série voltam todas juntas, em fila: `conceitos.md`) e a chamada vem embaixo (terceiro exemplo).
 
 ```json
 {"papel": "fecho", "tipo": "fecho",
- "fundo": {"tipo": "foto", "arquivo": "fotos/fecho.jpg", "trat": {"escurecer": 0.35, "degrade": 0, "desfoque": 0}},
+ "fundo": {"tipo": "foto", "arquivo": "fotos/fecho.jpg", "trat": {"escurecer": 0.4, "cor": "fundo_escuro"}},
  "pecas": [
-  {"tipo": "texto", "x": 108, "y": 160, "l": 800, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "Qual desses\nvocê já cometeu?", "voz": "grita", "cor": "texto_claro"}]},
-  {"tipo": "texto", "x": 108, "y": 366, "l": 620, "tam": 44, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Me conta aqui embaixo\nque eu te ajudo a ", "voz": "conversa", "cor": "texto_claro"}, {"t": "salvar\na sua planta", "voz": "conversa", "peso": 700, "cor": "texto_claro"}, {"t": ".", "voz": "conversa", "cor": "texto_claro"}]},
+  {"tipo": "texto", "x": 108, "y": 500, "l": 864, "tam": 92, "papel": "titulo", "entrelinha": 1.0, "alinhamento": "centro", "trechos": [{"t": "Qual desses\nvocê já cometeu?", "voz": "grita", "cor": "texto_claro"}]},
+  {"tipo": "tarja", "x": 540, "y": 724, "ancora": "centro", "cor": "acento", "pad": {"x": 32, "y": 16}, "texto": {"tam": 54, "papel": "corpo", "trechos": [{"t": "Me conta aqui embaixo", "voz": "conversa", "cor": "texto_escuro"}]}},
   {"tipo": "texto", "x": 108, "y": 1245, "l": 400, "tam": 22, "papel": "assinatura", "caixa": "alta", "espaco_letras": 0.08, "trechos": [{"t": "@suamarca", "voz": "conversa", "cor": "texto_claro"}]}
  ]}
 ```
 
-- *Fixo:* dois degraus: o fecho de 68 a 96 em 2 ou 3 linhas, e a chamada de 40 a 48 (com mais de 30 palavras no card, 60 a 68 e 36 a 42). A chamada nunca é o maior texto do card e nunca vira botão; a ação que importa ganha peso dentro da frase. Uma ação só por fecho, e só a que a copy trouxe: não invente "siga" nem "salve".
-- *Posição:* é o degrau (c) da escada, como a capa: a foto fica inteira. Com rosto: rosto em cima, bloco embaixo; rosto embaixo, bloco em cima (o exemplo). Em foto de atmosfera, o bloco vai na maior área de `calma`, longe da figura. Os dois textos ficam juntos. Se a capa pôs o título embaixo, tente fechar com o bloco em cima, e o inverso: os dois cards se respondem.
-- *Marca:* `seco`: como no exemplo. `medio`: a chamada numa tarja de cantos retos, encostada no fecho, com o texto em 55% a 65% do tamanho dele (e `ancora` quando o bloco alinha à direita ou ao centro). `enfeitado`: a tarja pode inclinar. Com `titulo_caixa: "alta"`, fecho de 58 a 82. Em qualquer nível, é aqui que o conceito do carrossel volta (ver `conceitos.md`).
+```json
+{"papel": "fecho", "tipo": "fecho", "fundo": {"tipo": "cor", "cor": "fundo_escuro"},
+ "pecas": [
+  {"tipo": "texto", "x": 108, "y": 596, "l": 864, "tam": 72, "papel": "titulo", "entrelinha": 1.1, "alinhamento": "centro", "trechos": [{"t": "Salva pra consultar\nna próxima rega", "voz": "grita", "cor": "acento"}]},
+  {"tipo": "texto", "x": 108, "y": 1245, "l": 400, "tam": 22, "papel": "assinatura", "caixa": "alta", "espaco_letras": 0.08, "trechos": [{"t": "@suamarca", "voz": "conversa", "cor": "texto_claro"}]}
+ ]}
+```
+
+```json
+{"papel": "fecho", "tipo": "fecho", "fundo": {"tipo": "cor", "cor": "fundo_escuro"},
+ "pecas": [
+  {"tipo": "desenho", "x": 108, "y": 430, "l": 190, "a": 250, "arquivo": "marca/elementos/mascote-1.png"},
+  {"tipo": "desenho", "x": 333, "y": 430, "l": 190, "a": 250, "arquivo": "marca/elementos/mascote-2.png"},
+  {"tipo": "desenho", "x": 558, "y": 430, "l": 190, "a": 250, "arquivo": "marca/elementos/mascote-3.png"},
+  {"tipo": "desenho", "x": 782, "y": 430, "l": 190, "a": 250, "arquivo": "marca/elementos/mascote-4.png"},
+  {"tipo": "texto", "x": 108, "y": 780, "l": 864, "tam": 56, "papel": "corpo", "entrelinha": 1.3, "alinhamento": "centro", "trechos": [{"t": "Qual deles é\no pão da sua casa?\n", "voz": "conversa", "cor": "texto_claro"}, {"t": "Conta pra gente.", "voz": "conversa", "peso": 700, "cor": "acento"}]}
+ ]}
+```
+
+- *Fixo:* uma ação só por fecho, e só a que a copy trouxe: não invente "siga" nem "salve". Na saída 1 são dois degraus: o título do fecho, pela escala (de 90 pra cima com até 15 palavras no card, de 68 a 96 com mais), em 2 ou 3 linhas, e a chamada na tarja, com 55% a 65% do tamanho dele, nunca maior que ele. Se no lugar da chamada curta a copy traz uma frase de conversa mais longa, ela vai solta, em corpo de 40 a 48, logo abaixo do título, com a ação em peso forte. Na saída 2, a chamada sozinha tem o tamanho de título do miolo (de 68 a 76), em duas linhas: não cresce pra encher o card, porque ali o vazio é o recado. Na saída 3, as variações ficam em fila, na ordem da série, alinhadas pelo pé, e a chamada tem de 54 a 60, com um trecho na cor de acento.
+- *Posição:* o fecho fica fora da escada, como a capa: quando tem foto, ela é cheia. Em foto de atmosfera, o bloco vai centrado na maior área de `calma`, longe da figura, e a película na cor da marca dá o contraste que faltar (regra 18). Com rosto: rosto em cima, bloco embaixo; rosto embaixo, bloco em cima, virado pro lado livre. Se a capa pôs o título embaixo, tente fechar com o bloco em cima, e o inverso: os dois cards se respondem. Card partido no fecho só quando a foto que sobrou não tem área calma nenhuma. Nas saídas 2 e 3 o conteúdo fica no meio do card, centrado.
+- *Marca:* `seco`: saída 1 ou 2; a tarja da chamada é reta e é a única forma do card. `medio`: saída 1, e sem foto o mesmo bloco sobre o fundo da capa. `enfeitado`: saída 3 quando a marca tem elementos; sem eles, a saída 1 com a tarja inclinada. A moldura dos cards claros não entra no fecho de foto, a menos que a marca diga. Com `titulo_caixa: "alta"`, título de 58 a 82. Em qualquer nível, é aqui que o conceito do carrossel volta (ver `conceitos.md`).
 
 **Variações:**
 
-- **Pessoa de um lado da foto:** fecho e chamada viram coluna no lado oposto (`l` de 430 a 520), como na capa.
+- **Pessoa de um lado da foto:** título e chamada viram coluna no lado oposto (`l` de 430 a 520), como na capa, com a tarja na mesma `ancora` do alinhamento.
 - **Só a pergunta:** quando o fecho é uma pergunta curta e nada mais, ela vai sozinha, de 110 a 140, sublinhada, na área calma.
 - **O último card ainda é conteúdo:** se a copy termina com o último item da lista e a chamada na última linha, mantenha o layout do miolo e ponha a chamada no fim, destacada (peso forte, `acento` ou tarja). Não crie um card a mais só pra chamada.
-- **Sem foto pra fechar:** card calmo de tipografia, no mesmo fundo da capa ou com o motivo do conceito voltando. O que não pode é fechar num card institucional, com logo grande e "curta e siga" (regra 28).
+- **O que não pode:** fechar num card institucional, com logo grande e "curta e siga" (regra 28). Mesmo quieta, a chamada é a que a copy trouxe, em tom de conversa.
 
-**Quanto cabe:** 15 a 40 palavras.
+**Quanto cabe:** 6 a 40 palavras; quando é só a chamada, de 4 a 12.
 
 **Esquema:** [esquemas/fecho.svg](esquemas/fecho.svg)

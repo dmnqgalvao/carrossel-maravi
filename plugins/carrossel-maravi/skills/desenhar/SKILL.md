@@ -128,8 +128,8 @@ esse que vai na marca). Só siga com uma parecida se ela disser que pode, e diga
 ## 5. Ler a base e decidir
 
 Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/regras.md` (as regras, os
-campos da marca e as medidas), `base/conteudo-para-forma.md` (onde o texto vai num card com foto,
-o card partido e uma receita por tipo de conteúdo, com exemplos pra adaptar) e `base/conceitos.md`
+campos da marca e as medidas), `base/conteudo-para-forma.md` (as três formas de pôr a foto no card
+e uma receita por tipo de conteúdo, com exemplos pra adaptar) e `base/conceitos.md`
 (o conceito visual). Se a marca tem estilo aprendido, leia também: `cm referencia estilo <marca>`.
 Onde o estilo e as regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra.
 
@@ -178,29 +178,36 @@ correção vale dali em diante, as áreas calmas são refeitas, e `--ver` de nov
 `cm fotos "$PRJ" --descartar-correcao <arquivo>` volta à análise automática.
 
 A mesma folha mostra o que cada foto traz (pra ver de perto, abra o arquivo da foto). Case cada
-foto com um card pelo que `conteudo-para-forma.md` ensina: se só uma tem rosto, ela é da capa. Só
-entram as fotos que a pessoa mandou: você não busca em banco nem gera imagem, e card sem foto vira
-tipografia. Fotos de origens diferentes, ou escuras demais: "Ajuste de cor da foto", em `regras.md`.
+foto com um card pelo que `conteudo-para-forma.md` ensina: a capa é de foto cheia sempre que existe
+foto, e se só uma tem rosto, ela é da capa (recado da marca que proíbe gerar ou inventar a pessoa não
+proíbe a foto real que veio: ela só fica fora se a pessoa pediu com todas as letras). Só entram as
+fotos que a pessoa mandou: você não busca em banco nem gera imagem, e card sem foto vira tipografia.
+Fotos de origens diferentes, ou escuras demais: "Ajuste de cor da foto", em `regras.md`.
 
 ## 7. Compor
 
 Escreva os cards num arquivo `"$PRJ/cards.json"`: uma lista, um objeto por card, com `papel`
 (`capa`, `meio` ou `fecho`), `tipo` (o nome da receita), `fundo` e `pecas`, no formato dos
 exemplos de `conteudo-para-forma.md` (todos os campos, com valores e padrões: `base/pecas.md`).
-Parta do exemplo da receita e adapte à foto e à marca. Onde o texto vai sai da escada: área calma;
-se a foto não tem, card partido (foto numa parte, painel liso na outra); foto cheia com tratamento
-só na capa, no fecho e quando a foto é o conteúdo. O acabamento sai da marca, e a assinatura entra
-em todos os cards (regra 20). Duas coisas desde a primeira versão: o tamanho da letra sai da
-quantidade de texto (a escala de "Medidas de partida", em `regras.md`: pouco texto, letra grande), e
-a quebra de linha é feita à mão (`\n`), no sentido da frase, em coluna estreita. O ciclo:
+Parta do exemplo da receita e adapte à foto e à marca. Como a foto entra sai da escada, percorrida
+foto por foto, sem pular degrau: a que é o conteúdo (print, produto) aparece inteira, numa
+foto em janela; a de cena com área calma fica de foto cheia, com o texto nela; só a de cena sem área
+calma vira card partido. Capa e fecho com foto são de foto cheia. Com foto de cena em todo card o
+esperado é mistura: saiu tudo partido, volte às fotos. O acabamento sai da marca, a assinatura entra
+em todos os cards (regra 20), e a película sai preta se você não disser a cor (`trat.cor`, regra 18).
+Duas coisas desde a primeira versão: o tamanho da letra sai da quantidade de texto (a escala de
+"Medidas de partida", em `regras.md`: pouco texto, letra grande), e a quebra de linha é feita à mão
+(`\n`), no sentido da frase, em coluna estreita. O ciclo:
 
 ```bash
-cm compor "$PRJ" "$PRJ/cards.json"   # troca todos os cards do projeto e dá os ids (c1, p1…)
+cm compor "$PRJ" "$PRJ/cards.json"   # troca todos os cards do projeto e imprime os ids que deu
 cm medir "$PRJ"                      # desenha, mede cada texto e grava a altura real dele
 cm conferir "$PRJ"                   # regras de design: erros (E…) e avisos (A…)
 cm previa "$PRJ"                     # imprime o caminho da folha de contato (previa/folha.jpg)
 ```
 
+- **`compor`** imprime uma linha por card, com o id, o papel e as peças: `c3 meio: p1 foto, p2 forma, p3 texto`.
+  É por esses ids que `cm peca` e `cm card` acham as coisas; o `cm resumo` repete quando precisar.
 - **`medir`** existe porque o tamanho de um texto só se sabe depois de desenhado. Use o `a` que
   ele devolve pra encostar uma peça na outra (o `y` da de baixo é o `y` + `a` da de cima; tarja
   alinhada à direita ou ao centro leva `ancora`, sem conta de largura) e
@@ -208,21 +215,27 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   ocupa: em card sem foto, de metade a dois terços; menos que isso, a letra sobe dentro da faixa.
 - **`conferir`** sai com código 1 quando há erro. Erro você corrige sempre. Aviso você corrige
   ou mantém com motivo, e esse motivo vai pra pessoa em uma linha. `regras.md` diz o que cada
-  código olha; `--json` devolve os achados com o card e a peça. Cinco casos:
+  código olha; `--json` devolve os achados com o card e a peça. Os casos que mais aparecem:
   - E1 onde não há rosto é análise errada: volte ao passo 6 e corrija a foto, não o card.
+  - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um. Card com foto (em
+    janela, partido) ele não conta.
   - A8, três cards seguidos com o texto do mesmo lado: troque o lado num deles, ou faça dele um
     card partido com o painel do outro lado (`conteudo-para-forma.md`, "O bloco muda de lugar").
   - A9, card de cor com o conteúdo em menos de 38% da altura: é letra pequena pra pouco texto. Suba o
-    tamanho; não troque o `tipo` pra `texto-literario` pra calar. Só fica em marca de texto pequeno.
+    tamanho; não troque o `tipo` pra `texto-literario` pra calar. Só fica em marca de texto pequeno
+    (o fecho, que pode ser só a chamada, ele não mede).
   - A10, texto sobre parte movimentada da foto: leve o bloco pra área calma ou parta o card.
-    Escurecer mais não adianta, porque ele mede a foto sem tratamento. Só fica num título curto
-    de capa ou de fecho, ou na peça gigante que atravessa a emenda de propósito, e você conta.
+    Escurecer mais não adianta, porque ele mede a foto sem tratamento. Só fica num título de capa ou
+    de fecho com até 6 palavras e `tam` de 90 pra cima (ou na peça gigante que atravessa a emenda de
+    propósito), e você conta. Parágrafo nunca se enquadra.
   - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`;
     num card partido, a assinatura vai pro meio do painel.
+  - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde
+    há área calma do tamanho do texto, foto em janela onde a foto é o conteúdo.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de
   perto, abra `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de
   `regras.md`, card por card: são os defeitos que nenhum código acusa (texto em cima do produto,
-  palavra sozinha na última linha, três blocos seguidos no pé, foto cheia em todos os cards).
+  palavra sozinha na última linha, três blocos seguidos no pé, a mesma forma de foto em todos os cards).
 
 Corrija no `cards.json`, rode `compor` e o ciclo de novo. Repita até o `conferir` não ter erro e
 a folha estar boa pelo seu olho. **Nunca mostre à pessoa um carrossel que você não olhou**: o
@@ -250,6 +263,7 @@ Ache o card e a peça com `cm resumo "$PRJ"` (uma linha por card, com os ids) e 
 cm peca mudar "$PRJ" c1 p2 --json '{"tam": 170}'                    # "título da capa maior"
 cm peca mudar "$PRJ" c3 p1 --json '{"trat": {"saturacao": 0}}'      # "foto do 3 em preto e branco"
 cm card mudar "$PRJ" c1 --json '{"fundo": {"trat": {"brilho": 1.1}}}'                # foto de fundo
+cm card mudar "$PRJ" c1 --json '{"fundo": {"trat": {"cor": "fundo_escuro"}}}'   # película na cor da marca
 cm card mudar "$PRJ" c4 --json '{"fundo": {"tipo": "cor", "cor": "fundo_escuro"}}'   # troca o fundo
 cm peca adicionar "$PRJ" c2 --json '{...}' --posicao 0              # peça nova; 0 é a camada do fundo
 cm peca remover "$PRJ" c2 p4

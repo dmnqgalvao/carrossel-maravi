@@ -72,6 +72,16 @@ Na hora de montar um motivo:
 - **No fecho** o motivo volta **resolvido**: o que estava vazio aparece preenchido, o que estava borrado fica nítido, o marco chega ao fim da linha, a pergunta da capa ganha resposta. É isso que dá a sensação de carrossel terminado. Se o motivo não tem como se resolver, ele pelo menos reaparece como na capa, com uma foto da mesma série.
 - **Entre carrosséis** o conceito não se repete. Se você sabe que o carrossel anterior da marca usou bilhetes (a pessoa contou, ou o projeto está na pasta), este não usa, mesmo que a copy peça outro recado. A marca é reconhecida pela identidade, não pelo motivo.
 
+## Quando o elemento da marca carrega o conceito
+
+Marca `enfeitado` às vezes tem um elemento com variações: uma personagem em várias poses ou idades, um objeto em vários estados (cheio e vazio, aberto e fechado, de manhã e de noite). Aí o conceito já veio com a marca, e o elemento deixa de ser enfeite solto:
+
+- **Na série, uma variação por item,** na ordem que conta a história (a personagem cresce, o objeto enche, o dia passa). Ela entra no mesmo lugar em todos os cards, por cima da foto, no canto oposto ao texto (receita `lista-em-serie`, variação do item enfeitado).
+- **Na capa, o elemento em destaque:** uma variação grande ao lado do título, ou várias espalhadas pelas bordas, sangrando pra fora do card, em volta de um título tipográfico empilhado. Pra sangrar, a caixa do `desenho` passa da borda do card e o que sobra é cortado (`sangra` é só de texto).
+- **No fecho, o elemento reúne todas as variações** em fila, na ordem da série, com a chamada embaixo (receita `fecho`, saída 3). É a volta resolvida: quem viu uma por card vê a história inteira.
+
+Só vale quando as variações existem em `marca/elementos/` (`cm marca mostrar` lista) e dão pra todos os itens. Você não desenha a variação que falta: com três poses e cinco itens, o elemento fica na capa e no fecho, e a série segue sem ele.
+
 ## Um exemplo inteiro
 
 A copy é de uma confeitaria. Capa: "Por que o seu bolo afunda no meio (e não é o fermento)". Quatro cards com uma causa cada. Fecho: uma pergunta sobre o último bolo que afundou. A marca é `seco`.

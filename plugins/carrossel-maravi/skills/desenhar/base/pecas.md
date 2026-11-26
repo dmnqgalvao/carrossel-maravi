@@ -11,11 +11,11 @@ Página de consulta pra hora de escrever o `cards.json`: todo campo que o projet
 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
-| `papel` | `capa`, `meio`, `fecho` | obrigatório | o lugar do card no carrossel; o `conferir` usa (A6 na capa, A7 no meio) |
+| `papel` | `capa`, `meio`, `fecho` | obrigatório | o lugar do card no carrossel; o `conferir` usa (A6 na capa, A7 no meio, e o A9 não mede o fecho) |
 | `tipo` | texto livre | vazio | o nome da receita do conteúdo. Dois valores mudam o `conferir`: `lista` marca um card de série (o A7 e o A8 não o contam) e `texto-literario` dispensa o A9 |
 | `fundo` | objeto (seção seguinte) | cor `fundo_claro` | o que fica atrás de todas as peças |
 | `pecas` | lista de peças | lista vazia | a ordem é a camada: a primeira fica mais ao fundo |
-| `id` | 1 a 40 letras sem acento, números, `-` ou `_` | o `cm compor` dá: `c1`, `c2`… | não escreva. É por ele que `cm card` e `cm peca` acham o card (`folha` é reservado) |
+| `id` | 1 a 40 letras sem acento, números, `-` ou `_` | o `cm compor` dá (`c1`, `c2`…) e imprime, uma linha por card: `c3 meio: p1 foto, p2 forma, p3 texto` | não escreva. É por ele que `cm card` e `cm peca` acham o card (`folha` é reservado) |
 
 O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto do `projeto.json` é o motor que escreve: `versao`, `nome`, `formato` (um objeto com `l` e `a`, 1080 e 1350), `marca` (vem do `cm marca aplicar`), `conceito` (vem do `cm conceito`) e `cards`.
 
@@ -24,12 +24,12 @@ O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
 | `tipo` | `cor` ou `foto` | obrigatório | cor chapada, ou uma foto cobrindo o card inteiro |
-| `cor` | cor | obrigatório no fundo de cor | num card partido, é a cor do painel |
+| `cor` | cor | obrigatório no fundo de cor | num card partido, é a cor do painel; na foto em janela, o fundo liso que a série repete |
 | `arquivo` | caminho dentro do projeto | obrigatório no fundo de foto | `fotos/nome.jpg`, como o `cm fotos` listou |
 | `enq` | objeto | centro, sem zoom | o enquadramento, igual ao da peça foto |
 | `trat` | objeto | sem tratamento | o tratamento, igual ao da peça foto |
 
-Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que ocupa só uma parte do card não é fundo: é peça `foto`.
+Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que ocupa só uma parte do card (card partido, foto em janela) não é fundo: é peça `foto`.
 
 ## Toda peça
 
@@ -73,7 +73,7 @@ Cada trecho:
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
 | `arquivo` | caminho dentro do projeto | obrigatório | `fotos/nome.jpg`; textura da marca: `marca/elementos/nome.png` |
-| `enq` | objeto | `{"x": 0.5, "y": 0.5, "zoom": 1}` | que pedaço da foto aparece. A foto sempre cobre a caixa inteira e o que sobra é cortado |
+| `enq` | objeto | `{"x": 0.5, "y": 0.5, "zoom": 1}` | que pedaço da foto aparece. A foto sempre cobre a caixa inteira e o que sobra é cortado: pra ela aparecer inteira (janela), a caixa tem a proporção da foto |
 | `trat` | objeto | sem tratamento | escreva só o que muda |
 | `raio` | número | 0 | arredonda os cantos da caixa |
 
@@ -86,12 +86,14 @@ Dentro do `trat`, aplicados nesta ordem:
 | `saturacao`, `contraste`, `brilho` | 0 a 2 | 1 | ajustes de cor (seção "Ajuste de cor da foto" de `regras.md`); `saturacao` 0 é preto e branco |
 | `realces`, `sombras` | -1 a 1 | 0 | mexem só na metade clara ou só na metade escura |
 | `desfoque` | px | 0 | borra a foto |
-| `escurecer` | 0 a 1 | 0 | uma película preta por igual sobre a foto |
-| `degrade` | 0 a 1 | 0 | preto que sobe do pé da caixa da foto até 55% da altura dela |
+| `escurecer` | 0 a 1 | 0 | uma película por igual sobre a foto, na cor de `cor` |
+| `degrade` | 0 a 1 | 0 | a cor de `cor` partindo de uma borda da caixa da foto e sumindo a 55% da altura dela (ou da largura, se parte de um lado) |
+| `degrade_de` | `baixo`, `cima`, `esq`, `dir` | `baixo` | a borda de onde o degradê parte: a do lado em que o texto está |
+| `cor` | cor | `#000000` | a cor da película e do degradê. Preto no padrão; `fundo_escuro` na marca que escurece com a cor dela (regra 18) |
 
 ## Recorte
 
-A pessoa recortada da foto, pra ficar por cima de um texto (variação "palavra atrás da pessoa" da receita `capa`). Só `arquivo` e `enq`, iguais aos da foto de origem, e a mesma caixa (`x`, `y`, `l`, `a`). Não tem `trat`: sai com o tratamento da foto de origem. Só em foto que a análise diz que tem `pessoa`.
+A pessoa recortada da foto, pra ficar por cima de um texto (variação "palavra atrás da pessoa" da receita `capa`). Só `arquivo` e `enq`, iguais aos da foto de origem, e a mesma caixa (`x`, `y`, `l`, `a`). Não tem `trat`: sai com o tratamento da foto de origem, na mesma cor e com o degradê do mesmo lado. Só em foto que a análise diz que tem `pessoa`.
 
 ## Forma
 
@@ -126,7 +128,7 @@ Conta como destaque (A2). O texto de dentro não é medido pelo A10.
 | `svg` | o texto de um SVG | um dos dois é obrigatório | um traço simples (seta, check, canto de moldura), com o hex copiado de `marca.cores` |
 | `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>` |
 
-O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`).
+O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto.
 
 ## O que o `cm medir` devolve
 

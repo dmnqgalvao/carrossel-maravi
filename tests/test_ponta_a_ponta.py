@@ -258,7 +258,7 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
         assert "base/" + doc in texto, "o SKILL.md não manda ler base/%s" % doc
     assert "## Se algo der errado" in texto
     assert "instalar.py" in texto and "${CLAUDE_SKILL_DIR}" in texto
-    assert len(texto.splitlines()) <= 310, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
+    assert len(texto.splitlines()) <= 325, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
 
 
 def test_skill_usa_os_comandos_novos_e_nao_os_contornos():
@@ -280,6 +280,34 @@ def test_skill_ensina_o_que_a_primeira_prova_mostrou():
     compor = texto.split("## 7. Compor")[1].split("## 8.")[0]
     assert "base/pecas.md" in compor, "o passo de compor aponta pra página de campos"
     assert "aplique o modo de legibilidade" not in texto
+
+
+def test_skill_ensina_o_que_a_segunda_prova_mostrou():
+    texto = _ler(SKILL_MD)
+    compor = texto.split("## 7. Compor")[1].split("## 8.")[0]
+    for trecho in ("foto em janela", "foto cheia", "card partido", "foto por foto", "A12", "A5", "`trat.cor`"):
+        assert trecho in compor, "o passo de compor não fala de %s" % trecho
+    assert "Cinco casos" not in compor, "a lista de casos do conferir cresceu"
+    fotos = texto.split("## 6. Fotos")[1].split("## 7.")[0]
+    for trecho in ("capa", "foto real", "gerar"):
+        assert trecho in fotos, "o passo das fotos não firma a capa com o único rosto (%s)" % trecho
+
+
+def test_skill_diz_o_que_o_compor_imprime(tmp_path):
+    """A linha de exemplo do SKILL.md é a que o motor imprime de verdade pra um card daqueles."""
+    texto = _ler(SKILL_MD)
+    m = re.search(r"`(c(\d+) (capa|meio|fecho): ((?:p\d+ \w+(?:, )?)+))`", texto)
+    assert m, "o SKILL.md não mostra a linha que o `cm compor` imprime"
+    linha, n, papel, pecas = m.group(1), int(m.group(2)), m.group(3), m.group(4).split(", ")
+    modelos = {"texto": {"tipo": "texto", "x": 0, "y": 0, "l": 10, "tam": 40, "papel": "corpo", "trechos": [{"t": "a", "voz": "conversa"}]},
+               "foto": {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "fotos/a.jpg"},
+               "forma": {"tipo": "forma", "forma": "ret", "x": 0, "y": 0, "l": 10, "a": 10, "cor": "acento"}}
+    cards = [{"papel": "meio", "pecas": []} for _ in range(n - 1)] + [
+        {"papel": papel, "pecas": [dict(modelos[p.split()[1]]) for p in pecas]}]
+    arquivo = tmp_path / "cards.json"
+    arquivo.write_text(json.dumps(cards), encoding="utf-8")
+    prj = projeto.novo(str(tmp_path), "ids")
+    assert _ok(_cm("compor", prj, str(arquivo))).splitlines()[-1] == linha
 
 
 def test_skill_cita_todos_os_comandos():
