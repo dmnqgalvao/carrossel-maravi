@@ -337,6 +337,22 @@ def test_mudar_valida_antes_de_gravar(dados):
         marca.mudar("Nao Existe", {"margem": 90})
 
 
+def test_mudar_aceita_o_nome_atual_em_outra_caixa(dados):
+    """Quem digita o nome da marca em minúsculas (ou sem acento) junto com a mudança não esbarra no erro do nome."""
+    pasta = marca.salvar(marca.completar({"nome": "Café Azul"}))
+    for mesmo in ("café azul", "CAFÉ AZUL", "cafe-azul", "Café Azul"):
+        assert marca.mudar("Café Azul", {"nome": mesmo, "margem": 96}) == pasta
+        m = marca.ler("Café Azul")
+        assert m["nome"] == "Café Azul" and m["margem"] == 96      # o nome guardado fica como estava
+        marca.mudar("Café Azul", {"margem": 108})
+    assert marca.listar() == ["Café Azul"]
+    for outro in ("Café Verde", "", 3, None):
+        with pytest.raises(ErroMarca) as e:
+            marca.mudar("Café Azul", {"nome": outro, "margem": 90})
+        assert "nome" in str(e.value)
+    assert marca.ler("Café Azul")["margem"] == 108 and marca.listar() == ["Café Azul"]
+
+
 def test_mudar_o_tipo_da_assinatura_troca_ela_inteira(dados, tmp_path):
     pasta = _azul()
     logo = tmp_path / "material" / "logo novo.png"

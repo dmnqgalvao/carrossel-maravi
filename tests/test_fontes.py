@@ -180,18 +180,52 @@ def _tres_origens(tmp_path, monkeypatch):
     fontes.adicionar(os.path.join(real, "ArchivoBlack-Regular.ttf"))
 
 
-def test_listar_diz_de_onde_vem_cada_familia(dados, tmp_path, monkeypatch):
+def test_listar_diz_de_onde_vem_cada_familia_e_os_pesos_que_ela_tem(dados, tmp_path, monkeypatch):
     _tres_origens(tmp_path, monkeypatch)
-    assert fontes.listar() == [
-        {"familia": "DM Sans", "origem": "plugin"},
-        {"familia": "Archivo Black", "origem": "adicionada"},   # a cópia da pessoa responde, a do sistema não repete
-        {"familia": "Montserrat", "origem": "sistema"},
+    lista = fontes.listar()
+    assert [(f["familia"], f["origem"]) for f in lista] == [
+        ("DM Sans", "plugin"),
+        ("Archivo Black", "adicionada"),   # a cópia da pessoa responde, a do sistema não repete
+        ("Montserrat", "sistema"),
     ]
-    assert fontes.descrever(fontes.listar()).splitlines() == [
-        "DM Sans: vem com o plugin",
-        "Archivo Black: você adicionou",
-        "Montserrat: instalada no computador",
+    dm, archivo, montserrat = lista
+    assert archivo == {"familia": "Archivo Black", "origem": "adicionada", "pesos": [400], "italico": False}
+    assert dm["italico"] is True and montserrat["italico"] is False
+    (faixa,) = montserrat["pesos"]                        # fonte variável: a faixa do eixo de peso
+    assert faixa == [100, 900]
+    assert fontes.descrever(lista).splitlines() == [
+        "DM Sans · %s · itálico · vem com o plugin" % fontes._pesos_em_texto(dm["pesos"]),
+        "Archivo Black · 400 · você adicionou",
+        "Montserrat · 100 a 900 · instalada no computador",
     ]
+
+
+def test_pesos_de_arquivos_soltos_saem_em_ordem_sem_repetir():
+    faces = [{"peso_min": 700, "peso_max": 700}, {"peso_min": 400, "peso_max": 400},
+             {"peso_min": 400, "peso_max": 400}, {"peso_min": 200, "peso_max": 800}]
+    assert fontes._pesos(faces) == [[200, 800], 400, 700]
+    assert fontes._pesos_em_texto([400, 700]) == "400, 700"
+    assert fontes._pesos_em_texto([[200, 800], 400]) == "200 a 800, 400"
+
+
+def test_resumir_mostra_as_do_plugin_e_as_da_pessoa_e_conta_as_do_sistema(dados, tmp_path, monkeypatch):
+    _tres_origens(tmp_path, monkeypatch)
+    linhas = fontes.resumir(fontes.listar()).splitlines()
+    assert [l.split(" · ")[0] for l in linhas[:-1]] == ["DM Sans", "Archivo Black"]
+    assert "Montserrat" not in "\n".join(linhas)
+    assert "1 família" in linhas[-1] and "--todas" in linhas[-1] and "--busca" in linhas[-1]
+    varias = fontes.listar() + [{"familia": "Outra", "origem": "sistema", "pesos": [400], "italico": False}]
+    assert "2 famílias" in fontes.resumir(varias).splitlines()[-1]
+    sem = [f for f in fontes.listar() if f["origem"] != "sistema"]
+    assert "nenhuma" in fontes.resumir(sem).splitlines()[-1].lower()
+
+
+def test_busca_filtra_pelo_nome_nas_tres_origens(dados, tmp_path, monkeypatch):
+    _tres_origens(tmp_path, monkeypatch)
+    assert [f["familia"] for f in fontes.listar("  SANS ")] == ["DM Sans"]
+    assert [f["familia"] for f in fontes.listar("a")] == ["DM Sans", "Archivo Black", "Montserrat"]
+    assert [(f["familia"], f["origem"]) for f in fontes.listar("montse")] == [("Montserrat", "sistema")]
+    assert fontes.listar("nao tem essa") == []
 
 
 def test_listar_tem_as_que_vem_junto_e_bate_com_achar(dados, tmp_path, monkeypatch):
@@ -203,16 +237,44 @@ def test_listar_tem_as_que_vem_junto_e_bate_com_achar(dados, tmp_path, monkeypat
     assert {"Bricolage Grotesque", "DM Sans", "Montserrat", "Archivo Black"} <= set(familias)
     assert familias == sorted(familias, key=str.casefold) and len(set(familias)) == len(familias)
     assert all(f["origem"] == "plugin" and fontes.achar(f["familia"]) for f in lista)
+    for f in lista:                                       # os pesos são os dos arquivos que o `achar` devolve
+        faces = fontes.achar(f["familia"])
+        assert f["pesos"] == fontes._pesos(faces) and f["italico"] == any(a["italico"] for a in faces)
 
 
-def test_cli_fonte_listar(dados, tmp_path):
-    import json
+def _cm(dados, *args):
     import subprocess
     import sys
     cli = os.path.join(os.path.dirname(BUNDLE), "motor", "cli.py")
-    env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
-    r = subprocess.run([sys.executable, cli, "fonte", "listar"], capture_output=True, text=True, env=env)
+    return subprocess.run([sys.executable, cli, "fonte", "listar"] + list(args), capture_output=True, text=True,
+                          env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
+
+
+def test_cli_fonte_listar_curto(dados):
+    """Sem opção: as do plugin e as da pessoa com os pesos, e uma linha contando as do computador."""
+    import json
+    r = _cm(dados)
     assert r.returncode == 0, r.stderr
-    assert "DM Sans: vem com o plugin" in r.stdout.splitlines()
-    r = subprocess.run([sys.executable, cli, "fonte", "listar", "--json"], capture_output=True, text=True, env=env)
-    assert {"familia": "DM Sans", "origem": "plugin"} in json.loads(r.stdout)
+    linhas = r.stdout.splitlines()
+    do_plugin = [f for f in fontes.listar() if f["origem"] != "sistema"]
+    assert len(linhas) == len(do_plugin) + 1
+    assert "Archivo Black · 400 · vem com o plugin" in linhas
+    assert any(l.startswith("DM Sans · ") and " · itálico · " in l for l in linhas)
+    assert "--todas" in linhas[-1] and "--busca" in linhas[-1] and "instalada" not in "\n".join(linhas[:-1])
+    completa = json.loads(_cm(dados, "--json").stdout)       # o --json continua trazendo tudo
+    assert completa == fontes.listar()
+    assert {"familia": "Archivo Black", "origem": "plugin", "pesos": [400], "italico": False} in completa
+
+
+def test_cli_fonte_listar_todas_e_busca(dados):
+    import json
+    todas = _cm(dados, "--todas")
+    assert todas.returncode == 0, todas.stderr
+    assert len(todas.stdout.splitlines()) == len(fontes.listar()) and "--busca" not in todas.stdout
+    r = _cm(dados, "--busca", "archivo bl")
+    assert r.returncode == 0 and r.stdout.splitlines() == ["Archivo Black · 400 · vem com o plugin"]
+    assert json.loads(_cm(dados, "--busca", "archivo bl", "--json").stdout) == \
+        [{"familia": "Archivo Black", "origem": "plugin", "pesos": [400], "italico": False}]
+    r = _cm(dados, "--busca", "fonte que nao existe")
+    assert r.returncode == 0 and "fonte que nao existe" in r.stdout and len(r.stdout.splitlines()) == 1
+    assert json.loads(_cm(dados, "--busca", "fonte que nao existe", "--json").stdout) == []

@@ -573,6 +573,19 @@ def test_a10_texto_sobre_ruido():
     assert "painel liso" in a["msg"]
 
 
+def test_a10_na_capa_nao_manda_partir():
+    """A capa não parte: a saída é o trecho calmo, outro enquadramento ou a película."""
+    c = card([txt(papel="titulo")], papel="capa", fundo=FOTO)
+    (a,) = _a10([c], [med("p1")], {"fotos/x.jpg": ruido()})
+    assert "card 1 (capa)" in a["msg"] and "movimentada" in a["msg"]
+    assert "partido" not in a["msg"] and "painel" not in a["msg"]
+    for saida in ("trecho calmo", "enquadramento", "película"):
+        assert saida in a["msg"], a["msg"]
+    fecho = card([txt(papel="titulo")], papel="fecho", fundo=FOTO)
+    (b,) = _a10([fecho], [med("p1")], {"fotos/x.jpg": ruido()})
+    assert "card partido" in b["msg"]          # o fecho parte, como o miolo
+
+
 def test_a10_ruido_dispara_mesmo_com_escurecer_forte():
     fundo = dict(FOTO, trat={"escurecer": 0.9, "degrade": 0.8})
     assert _a10([card([txt()], fundo=fundo)], [med("p1")], {"fotos/x.jpg": ruido()})
@@ -805,6 +818,49 @@ def _com_arquivos_da_marca():
 
 def test_so_foto_de_fotos_e_analisada():
     assert conferir._fotos_usadas(prj(_com_arquivos_da_marca())) == ["fotos/a.jpg", "fotos/b.jpg"]
+
+
+@pytest.mark.parametrize("arquivo, isento", [
+    ("marca/elementos/textura.png", True),
+    ("./marca/elementos/textura.png", True),
+    ("marca//elementos/./textura.png", True),
+    ("marca\\elementos\\textura.png", True),
+    ("marca/logo.png", True),
+    ("fotos/a.jpg", False),
+    ("./fotos/a.jpg", False),          # antes ficava sem análise e sem A0, calado
+    ("Fotos/a.jpg", False),
+    ("a.jpg", False),
+    ("outra/a.jpg", False),
+    ("marcas/a.jpg", False),           # só a pasta marca/, não o que começa com as mesmas letras
+    ("fotos/marca/a.jpg", False),
+])
+def test_so_o_que_esta_em_marca_fica_fora_da_analise(arquivo, isento):
+    c = card([txt()], fundo={"tipo": "foto", "arquivo": arquivo})
+    assert conferir._fotos_usadas(prj([c])) == ([] if isento else [arquivo])
+
+
+def test_rodar_avisa_da_foto_escrita_de_outro_jeito(monkeypatch, tmp_path):
+    """`./fotos/x.jpg` e `Fotos/x.jpg` são fotos do material: vão pra análise, e a falha dela sai no A0."""
+    from motor import foto
+    pasta = os.path.join(str(tmp_path), "prj")
+    peca = {"id": "f", "tipo": "foto", "arquivo": "Fotos/b.jpg", "x": 0, "y": 0, "l": 540, "a": 675}
+    projeto.gravar(pasta, prj([card([peca], papel="capa", fundo={"tipo": "foto", "arquivo": "./fotos/a.jpg"})]))
+    pedidas = []
+    def analisar(p, a):
+        pedidas.append(a)
+        raise foto.ErroFoto("sem rede")
+    monkeypatch.setattr(foto, "analisar", analisar)
+    class S:
+        def __init__(s, p): s.projeto = projeto.ler(p)
+        def __enter__(s): return s
+        def __exit__(s, *a): return False
+        def medir(s): return []
+        def fundo_sem_texto(s, i): return liso("#ffffff")
+    import motor.render
+    monkeypatch.setattr(motor.render, "Sessao", S)
+    (a,) = [a for a in conferir.rodar(pasta) if a["regra"] == "A0"]
+    assert pedidas == ["./fotos/a.jpg", "Fotos/b.jpg"]
+    assert "./fotos/a.jpg" in a["msg"] and "Fotos/b.jpg" in a["msg"]
 
 
 def test_rodar_nao_analisa_arquivo_da_marca(monkeypatch, tmp_path):

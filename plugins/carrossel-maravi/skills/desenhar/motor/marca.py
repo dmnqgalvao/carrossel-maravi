@@ -254,13 +254,16 @@ def mudar(nome, mudancas):
 
     Como o `card mudar`: nos campos que são objeto (cores, fontes, texto, assinatura) só o que veio muda, e
     `null` devolve o campo ao padrão. Assinatura que muda de `tipo` é trocada inteira. Observação
-    escrita como `"+ texto"` entra no fim da lista. O nome não muda por aqui (ele dá o nome da pasta)."""
+    escrita como `"+ texto"` entra no fim da lista. O nome não muda por aqui (ele dá o nome da pasta): `nome`
+    nas mudanças só passa se for o da própria marca, em qualquer caixa, e o guardado fica como estava."""
     atual = ler(nome)
     if not isinstance(mudancas, dict):
         raise ErroMarca("mudanças: precisa ser um objeto com os campos da marca que mudam")
     mudancas = {k: v for k, v in mudancas.items() if k != "elementos"}
-    if "nome" in mudancas and mudancas["nome"] != atual["nome"]:
-        raise ErroMarca("não dá pra mudar o nome de uma marca por aqui: crie outra com cm marca criar")
+    if "nome" in mudancas:      # o mesmo nome em outra caixa ou sem acento é a mesma marca (a pasta é o slug)
+        nome_novo = mudancas.pop("nome")
+        if not isinstance(nome_novo, str) or slug(nome_novo) != slug(atual["nome"]):
+            raise ErroMarca("não dá pra mudar o nome de uma marca por aqui: crie outra com cm marca criar")
     if "observacoes" in mudancas:
         mudancas["observacoes"] = _observacoes(atual["observacoes"], mudancas["observacoes"])
     assinatura = mudancas.get("assinatura")

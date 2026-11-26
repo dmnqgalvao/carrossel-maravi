@@ -597,12 +597,13 @@ def mudar_card(pasta, card_id, mudancas):
 
 
 def definir_conceito(pasta, texto):
-    """Grava a frase que diz o conceito visual do carrossel."""
+    """Grava a frase que diz o conceito visual do carrossel e devolve o que ficou gravado."""
     if not isinstance(texto, str):
         raise ErroProjeto("conceito: precisa ser texto")
     dados = ler(pasta)
     dados["conceito"] = texto.strip()
     gravar(pasta, dados)
+    return dados["conceito"]
 
 
 def _pecas_do(card):

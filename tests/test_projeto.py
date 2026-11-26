@@ -419,6 +419,16 @@ def test_conceito_grava_e_le(prj):
         projeto.definir_conceito(prj, 3)
 
 
+def test_cli_conceito_confirma_o_que_gravou(prj, capsys):
+    from motor import cli
+    assert cli.main(["conceito", prj, "  jornal de bairro  "]) == 0
+    assert capsys.readouterr().out == "conceito gravado: jornal de bairro\n"
+    assert cli.main(["conceito", prj]) == 0
+    assert capsys.readouterr().out == "jornal de bairro\n"            # sem frase continua só mostrando
+    assert cli.main(["conceito", prj, ""]) == 0
+    assert capsys.readouterr().out == "conceito apagado\n" and projeto.ler(prj)["conceito"] == ""
+
+
 def test_mudar_card_troca_fundo_e_mantem_pecas(prj):
     projeto.compor(prj, [card(pecas=[texto(), _foto()])])
     antes = projeto.ler(prj)["cards"][0]["pecas"]

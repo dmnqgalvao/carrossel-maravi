@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import buscar, conferir, fontes, foto, marca, previa, projeto, referencia, render  # noqa: E402
+from motor import buscar, conferir, fontes, foto, furo, marca, previa, projeto, referencia, render  # noqa: E402
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -43,8 +43,9 @@ def _arquivo_json(caminho):
 def _conceito(a):
     if a.frase is None:
         print(projeto.ler(a.prj)["conceito"])
-    else:
-        projeto.definir_conceito(a.prj, a.frase)
+        return
+    gravado = projeto.definir_conceito(a.prj, a.frase)
+    print("conceito gravado: %s" % gravado if gravado else "conceito apagado")
 
 
 def _compor(a):
@@ -145,11 +146,15 @@ def _marca_elementos(a):
 
 
 def _fonte_listar(a):
-    lista = fontes.listar()
+    lista = fontes.listar(a.busca)
     if a.json:
         _mostrar(lista)
-    else:
+    elif a.busca:
+        print(fontes.descrever(lista) or "nenhuma família tem “%s” no nome" % a.busca.strip())
+    elif a.todas:
         print(fontes.descrever(lista))
+    else:
+        print(fontes.resumir(lista))
 
 
 def _fonte_conferir(a):
@@ -197,8 +202,10 @@ def registrar_marca(sub):
     p = ft.add_parser("adicionar", help="guarda um .ttf/.otf")
     p.add_argument("arquivo")
     p.set_defaults(func=lambda a: _mostrar(fontes.adicionar(a.arquivo)))
-    p = ft.add_parser("listar", help="as famílias disponíveis e de onde vem cada uma")
-    p.add_argument("--json", action="store_true")
+    p = ft.add_parser("listar", help="as famílias do plugin e as que você adicionou, com os pesos de cada uma")
+    p.add_argument("--todas", action="store_true", help="também as instaladas no computador")
+    p.add_argument("--busca", metavar="trecho", help="só as que têm o trecho no nome, das três origens")
+    p.add_argument("--json", action="store_true", help="em JSON, sempre com as três origens")
     p.set_defaults(func=_fonte_listar)
     p = ft.add_parser("conferir", help="diz se faltam fontes da marca do projeto")
     p.add_argument("prj")
@@ -230,10 +237,14 @@ def _correcao(a):
     return dados["pessoa"], dados["rosto"]
 
 
-def _fotos(a):
-    if not os.path.isfile(os.path.join(a.prj, projeto.ARQUIVO)):
+def _exigir_projeto(prj):
+    if not os.path.isfile(os.path.join(prj, projeto.ARQUIVO)):
         raise ErroProjeto("%s não é a pasta de um projeto (falta o %s). Crie com cm novo ou confira o caminho."
-                          % (a.prj, projeto.ARQUIVO))
+                          % (prj, projeto.ARQUIVO))
+
+
+def _fotos(a):
+    _exigir_projeto(a.prj)
     if a.trazer:
         for origem in a.trazer:
             buscar.trazer(origem, a.prj)
@@ -271,6 +282,23 @@ def registrar_fotos(sub):
     acao.add_argument("--corrigir", metavar="arquivo", help="grava a pessoa e o rosto certos de uma foto de fotos/")
     acao.add_argument("--descartar-correcao", metavar="arquivo", help="volta a foto à análise automática")
     p.set_defaults(func=_fotos)
+
+
+def _furo(a):
+    _exigir_projeto(a.prj)
+    r = furo.medir(a.prj, a.arquivo)
+    if a.json:
+        _mostrar(r)
+    else:
+        print(furo.descrever(r))
+
+
+def registrar_furo(sub):
+    p = sub.add_parser("furo", help="a caixa do furo transparente de um PNG de moldura do projeto, em px do card")
+    p.add_argument("prj")
+    p.add_argument("arquivo", help="caminho dentro do projeto, como marca/elementos/moldura.png")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_furo)
 
 
 def _conferir(a):
@@ -329,9 +357,7 @@ def _referencia_estilo(a):
         print(referencia.gravar_estilo(a.marca, texto))
         return
     texto = referencia.estilo(a.marca)
-    if texto is None:
-        raise ErroReferencia("a marca %s ainda não tem estilo.md. Escreva um e grave com --gravar <arquivo.md>." % a.marca)
-    print(texto)
+    print("a marca não tem estilo aprendido" if texto is None else texto)   # é uma resposta, não um erro: sai com 0
 
 
 def registrar_referencia(sub):
@@ -353,8 +379,8 @@ def registrar_referencia(sub):
     p.set_defaults(func=_referencia_estilo)
 
 
-REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_conferir,
-                 registrar_previa, registrar_referencia]
+REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
+                 registrar_conferir, registrar_previa, registrar_referencia]
 
 
 def main(argv=None):

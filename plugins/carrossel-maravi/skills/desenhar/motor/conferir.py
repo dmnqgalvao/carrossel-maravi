@@ -3,6 +3,7 @@
 `regras` é pura (recebe medidas, análises de foto e fundos prontos); `rodar` junta tudo."""
 
 import os
+import posixpath
 import re
 
 from motor import foto as _foto
@@ -532,10 +533,12 @@ def _a10(ctx):
                 continue
             luz = _luz_da_foto(imagem, f, caixa)
             if luz is not None and luz[1] > _limite_de_movimento(luz[0]):
-                yield _achado("aviso", "A10", card, p,
-                              "%s do %s (%s) está sobre uma parte movimentada da foto: ponha um painel liso atrás "
-                              "(card partido) ou leve o bloco pra área calma."
-                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), p["papel"]))
+                # a capa não parte (a foto dela é o card inteiro): as saídas dela são outras
+                saida = "leve o bloco pro trecho calmo da foto, troque o enquadramento ou a película." \
+                    if card.get("papel") == "capa" else \
+                    "ponha um painel liso atrás (card partido) ou leve o bloco pra área calma."
+                yield _achado("aviso", "A10", card, p, "%s do %s (%s) está sobre uma parte movimentada da foto: %s"
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), p["papel"], saida))
 
 
 def _distancia(a, b):
@@ -628,20 +631,21 @@ def regras(projeto, medidas, analises, fundos, fotos=None):
 
 # ---------------------------------------------------------------- tudo junto
 
-def _de_fotos(arquivo):
-    """O arquivo é uma foto do material (está em fotos/)? Textura e elemento de marca/ não são."""
-    return arquivo.replace("\\", "/").split("/")[0] == "fotos"
+def _da_marca(arquivo):
+    """O arquivo vem de marca/ (textura, elemento, logo)? Vale o caminho normalizado: `./marca/x` também é."""
+    return posixpath.normpath(arquivo.replace("\\", "/")).startswith("marca/")
 
 
 def _fotos_usadas(projeto):
-    """Os arquivos de fotos/ que os cards usam, sem repetir. O que vem de marca/ (textura, elemento) fica de
-    fora: não tem rosto pra proteger nem área calma pra medir, e a análise só sabe abrir o que está em fotos/."""
+    """Os arquivos de foto que os cards usam, sem repetir. Só o que vem de marca/ (textura, elemento) fica de
+    fora: não tem rosto pra proteger nem área calma pra medir. Todo o resto vai pra análise, e o que ela não
+    conseguir abrir sai no A0 (`./fotos/x.jpg` e `Fotos/x.jpg` são fotos escritas de outro jeito, não exceção)."""
     usadas = []
     for card in projeto["cards"]:
         itens = ([card["fundo"]] if card.get("fundo", {}).get("tipo") == "foto" else []) + \
             [p for p in card.get("pecas", []) if p["tipo"] in ("foto", "recorte")]
         for f in itens:
-            if f.get("arquivo") and _de_fotos(f["arquivo"]) and f["arquivo"] not in usadas:
+            if f.get("arquivo") and not _da_marca(f["arquivo"]) and f["arquivo"] not in usadas:
                 usadas.append(f["arquivo"])
     return usadas
 

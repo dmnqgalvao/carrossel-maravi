@@ -224,27 +224,54 @@ def achar(familia):
 ORIGENS = (("plugin", "vem com o plugin"), ("adicionada", "você adicionou"), ("sistema", "instalada no computador"))
 
 
-def listar():
-    """[{"familia", "origem"}] de toda família que o motor enxerga: as que vêm com o plugin, as que a pessoa
-    adicionou e as instaladas no computador, nessa ordem e em ordem alfabética dentro de cada uma.
+def _pesos(faces):
+    """Os pesos que os arquivos de uma família têm, em ordem e sem repetir: um número por peso fixo e
+    [mínimo, máximo] por arquivo de fonte variável."""
+    faixas = sorted({(f["peso_min"], f["peso_max"]) for f in faces})
+    return [a if a == b else [a, b] for a, b in faixas]
+
+
+def _pesos_em_texto(pesos):
+    return ", ".join("%d a %d" % tuple(p) if isinstance(p, list) else str(p) for p in pesos)
+
+
+def listar(busca=None):
+    """[{"familia", "origem", "pesos", "italico"}] de toda família que o motor enxerga: as que vêm com o plugin,
+    as que a pessoa adicionou e as instaladas no computador, nessa ordem e em ordem alfabética dentro de cada uma.
 
     Cada família aparece uma vez, na origem que responde por ela em `achar` (a da pessoa ganha da do plugin,
-    que ganha da do sistema)."""
+    que ganha da do sistema), com os pesos (`_pesos`) e se tem itálico nessa origem. Com `busca`, só as que
+    têm esse trecho no nome, sem olhar caixa nem espaço sobrando."""
     por_origem = {"adicionada": _escanear(_pasta_usuario()), "plugin": _escanear(BUNDLE), "sistema": _indice_sistema()}
     vistas, achadas = set(), {}
     for origem in ("adicionada", "plugin", "sistema"):      # a ordem em que `achar` procura
-        nomes = {}
+        faces = {}
         for e in por_origem[origem]:
-            nomes.setdefault(_chave(e["familia"]), " ".join(e["familia"].split()))
-        achadas[origem] = sorted((n for c, n in nomes.items() if c not in vistas), key=_chave)
-        vistas.update(nomes)
-    return [{"familia": n, "origem": origem} for origem, _ in ORIGENS for n in achadas[origem]]
+            faces.setdefault(_chave(e["familia"]), []).append(e)
+        achadas[origem] = [{"familia": " ".join(fs[0]["familia"].split()), "origem": origem, "pesos": _pesos(fs),
+                            "italico": any(f["italico"] for f in fs)}
+                           for chave, fs in sorted(faces.items()) if chave not in vistas]
+        vistas.update(faces)
+    trecho = _chave(busca or "")
+    return [f for origem, _ in ORIGENS for f in achadas[origem] if trecho in _chave(f["familia"])]
 
 
 def descrever(lista):
-    """Uma linha por família de `listar`: `DM Sans: vem com o plugin`."""
+    """Uma linha por família de `listar`: `DM Sans · 100 a 1000 · itálico · vem com o plugin`."""
     frases = dict(ORIGENS)
-    return "\n".join("%s: %s" % (f["familia"], frases[f["origem"]]) for f in lista)
+    return "\n".join(" · ".join([f["familia"], _pesos_em_texto(f["pesos"])] + (["itálico"] if f["italico"] else [])
+                                 + [frases[f["origem"]]]) for f in lista)
+
+
+def resumir(lista):
+    """A lista curta: as famílias do plugin e as que a pessoa adicionou, linha a linha, e uma última linha
+    dizendo quantas mais existem instaladas no computador e como ver (costumam ser centenas)."""
+    n = sum(1 for f in lista if f["origem"] == "sistema")
+    quantas = "nenhuma outra família instalada" if n == 0 else \
+        "mais 1 família instalada" if n == 1 else "mais %d famílias instaladas" % n
+    linhas = [descrever([f for f in lista if f["origem"] != "sistema"]),
+              "%s no computador: veja todas com --todas, ou procure pelo nome com --busca <trecho>." % quantas]
+    return "\n".join(l for l in linhas if l)
 
 
 def adicionar(arquivo):

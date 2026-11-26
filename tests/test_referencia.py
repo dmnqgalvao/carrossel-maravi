@@ -99,6 +99,20 @@ def test_resumo_conta_fontes_e_palavras(dados, tmp_path):
     assert abs(r["margem_esquerda"] - 108) <= 2
 
 
+def test_resumo_conta_palavras_como_o_resto_do_motor(dados, tmp_path):
+    """Travessão, seta e vírgula soltos não são palavra: é a mesma conta do `resumo` e do A4."""
+    from motor import projeto
+    pdf = fazer_pdf(tmp_path / "a.pdf", [
+        [("Um - dois", 81, 200, 30), ("-", 81, 300, 30), ("... 3 , fim", 81, 400, 30)],
+    ])
+    r = referencia.guardar("m", [pdf])["resumo"]
+    assert r["palavras_por_pagina"] == {"mediana": 4, "min": 4, "max": 4}
+    assert referencia._palavras({"textos": [{"t": "Um - dois"}, {"t": "-"}, {"t": "fim"}]}) == \
+        sum(projeto.contar_palavras([t]) for t in ({"t": "Um - dois"}, {"t": "-"}, {"t": "fim"})) == 3
+    # cada pedaço de texto do PDF é uma caixa: o fim de um não emenda no começo do outro
+    assert referencia._palavras({"textos": [{"t": "fim"}, {"t": "começo"}]}) == 2
+
+
 def test_guardar_imagens(dados, tmp_path):
     pasta = tmp_path / "prints"
     pasta.mkdir()
@@ -228,7 +242,8 @@ def test_cli_guardar_listar_estilo(dados, tmp_path):
     assert d["paginas"] == 1 and d["resumo"]["paginas"] == 1 and d["pasta"].endswith("ref-1")
     r = rodar(dados, "referencia", "listar", "Loja Verde")
     assert r.returncode == 0 and "feed" in r.stdout and "ref-1" in r.stdout
-    assert rodar(dados, "referencia", "estilo", "Loja Verde").returncode == 2
+    r = rodar(dados, "referencia", "estilo", "Loja Verde")          # marca sem estilo é uma resposta, não um erro
+    assert r.returncode == 0 and r.stdout.strip() == "a marca não tem estilo aprendido" and r.stderr == ""
     md = tmp_path / "estilo.md"
     md.write_text("## Identidade\n\nfio fino\n", encoding="utf-8")
     assert rodar(dados, "referencia", "estilo", "Loja Verde", "--gravar", str(md)).returncode == 0

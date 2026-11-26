@@ -18,6 +18,7 @@ from PIL import Image, ImageOps
 
 from motor import foto, marca, previa
 from motor.foto import ErroFoto
+from motor.projeto import contar_palavras
 
 LIMITE_PAGINAS = 600
 LARGURA_PAGINA = 540
@@ -160,6 +161,12 @@ def _pagina_imagem(caminho):
 
 # ---------------------------------------------------------------- resumo
 
+def _palavras(medida):
+    """Palavras de uma página, com a conta do motor. Cada texto medido é uma caixa: conta sozinho, sem emendar
+    no vizinho."""
+    return sum(contar_palavras([t]) for t in medida["textos"])
+
+
 def _resumo(medidas, fundos):
     formatos = Counter("%dx%d" % (m["l"], m["a"]) for m in medidas)
     textos = [t for m in medidas for t in m["textos"]]
@@ -175,7 +182,7 @@ def _resumo(medidas, fundos):
     for t in textos:
         cores[t["cor"]] += len("".join(t["t"].split()))
     com_texto = [m for m in medidas if m["textos"]]
-    palavras = [sum(len(t["t"].split()) for t in m["textos"]) for m in com_texto]
+    palavras = [_palavras(m) for m in com_texto]
     if palavras:
         pal = {"mediana": statistics.median(palavras), "min": min(palavras), "max": max(palavras)}
         pal = {k: int(v) if v == int(v) else v for k, v in pal.items()}
