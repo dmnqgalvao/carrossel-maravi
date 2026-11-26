@@ -30,6 +30,11 @@ FOLGA_ASSINATURA = 12       # px entre um texto e a assinatura
 DENTRO_DA_TARJA = 0.8       # fração do texto que cai dentro da tarja pra valer como "dentro dela"
 COBRE_TEXTO = 0.95          # fração do texto que uma forma cheia cobre pra esconder a foto ali
 MIN_ALTURA_OCUPADA = 0.38   # fração da altura do card que o conteúdo de um card só de tipografia ocupa
+MIN_PARTIDOS_SEGUIDOS = 4   # cards partidos um atrás do outro, daqui pra cima, viram aviso
+PARTIDO_MIN = 0.25          # card partido: a foto cobre desta fração do card…
+PARTIDO_MAX = 0.80          # …até esta
+PARTIDO_BORDAS = 2          # …e encosta em pelo menos tantas bordas dele
+TOL_BORDA = 2               # px de folga pra dizer que a foto encosta na borda
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -311,10 +316,17 @@ def _a4(ctx):
                           % (_nome_card(i, card), n, teto))
 
 
+def _tem_imagem(card):
+    return any(p["tipo"] in ("foto", "recorte") for p in card.get("pecas", []))
+
+
 def _a5(ctx):
     def cor_do(c):
+        """A cor do fundo de um card liso; None se o fundo é foto ou se o card tem foto (em janela, numa parte)."""
         f = _fundo(c)
-        return _marca.cor(ctx.marca, f.get("cor") or "fundo_claro") if f.get("tipo") == "cor" else None
+        if f.get("tipo") != "cor" or _tem_imagem(c):
+            return None
+        return _marca.cor(ctx.marca, f.get("cor") or "fundo_claro")
     for i in range(1, len(ctx.cards)):
         a, b = cor_do(ctx.cards[i - 1]), cor_do(ctx.cards[i])
         if a and a == b:
@@ -396,9 +408,9 @@ def _caixa_no_card(x, y, l, a):
 
 def _a9(ctx):
     for i, card in enumerate(ctx.cards):
-        if card.get("tipo") == "texto-literario" or _fundo(card).get("tipo") != "cor" \
-                or any(p["tipo"] == "foto" for p in card.get("pecas", [])):
-            continue
+        if card.get("tipo") == "texto-literario" or card.get("papel") == "fecho" \
+                or _fundo(card).get("tipo") != "cor" or any(p["tipo"] == "foto" for p in card.get("pecas", [])):
+            continue  # o card quieto de propósito (poema, fecho só com a chamada) e o card com foto não contam
         caixas = [(m["x"], m["y"], m["l"], m["a"]) for p, m in ctx.textos(card) if m and _papel(p) != "assinatura"]
         if not caixas:
             continue  # card sem texto não conta
@@ -529,7 +541,47 @@ def _a11(ctx):
                 yield _achado("aviso", "A11", card, p, msg)
 
 
-REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11]
+def _partido(card):
+    """Card partido: fundo de cor e uma peça `foto` que cobre parte do card encostada em duas bordas ou mais.
+
+    A foto em janela (não encosta em borda) e a foto que cobre quase o card todo ficam de fora."""
+    if _fundo(card).get("tipo") != "cor":
+        return False
+    for p in card.get("pecas", []):
+        if p["tipo"] != "foto" or not all(k in p for k in ("x", "y", "l", "a")):
+            continue
+        caixa = _caixa_no_card(p["x"], p["y"], p["l"], p["a"])
+        if caixa is None:
+            continue
+        x, y, l, a = caixa
+        fracao = l * a / float(CARD_L * CARD_A)
+        bordas = sum((x <= TOL_BORDA, y <= TOL_BORDA, x + l >= CARD_L - TOL_BORDA, y + a >= CARD_A - TOL_BORDA))
+        if PARTIDO_MIN - 1e-9 <= fracao <= PARTIDO_MAX + 1e-9 and bordas >= PARTIDO_BORDAS:
+            return True
+    return False
+
+
+def _a12(ctx):
+    seq = []   # [(i, card)] partidos seguidos
+
+    def fechar():
+        if len(seq) >= MIN_PARTIDOS_SEGUIDOS:
+            yield _achado("aviso", "A12", seq[0][1], None,
+                          "Os cards %s são todos partidos (foto numa parte, painel liso na outra), um atrás do outro: "
+                          "use foto cheia onde a foto tem uma área calma do tamanho do texto, ou foto em janela."
+                          % _lista(i + 1 for i, _ in seq))
+    for i, card in enumerate(ctx.cards):
+        if _partido(card):
+            seq.append((i, card))
+            continue
+        for a in fechar():
+            yield a
+        seq = []
+    for a in fechar():
+        yield a
+
+
+REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12]
 
 
 def regras(projeto, medidas, analises, fundos, fotos=None):

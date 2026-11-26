@@ -247,6 +247,28 @@ def test_cli_compor_invalido_sai_com_2(tmp_path):
     assert "cards[0].papel" in r.stderr
 
 
+def test_compor_devolve_os_cards_com_os_ids(prj):
+    foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "a.jpg"}
+    cards = projeto.compor(prj, [card(pecas=[foto, texto()]), card("meio", pecas=[]), card("fecho", pecas=[texto(id="fim")])])
+    assert [c["id"] for c in cards] == ["c1", "c2", "c3"]
+    assert projeto.ids(cards).splitlines() == ["c1 capa: p1 foto, p2 texto", "c2 meio: sem peças", "c3 fecho: fim texto"]
+    assert projeto.ids([]) == ""
+
+
+def test_cli_compor_imprime_os_ids(tmp_path):
+    pasta = projeto.novo(str(tmp_path), "x")
+    forma = {"tipo": "forma", "forma": "ret", "x": 0, "y": 0, "l": 10, "a": 10, "cor": "acento"}
+    foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "fotos/a.jpg"}
+    arq = tmp_path / "cards.json"
+    arq.write_text(json.dumps([card(), card("meio", pecas=[foto, forma, texto()]), card("fecho", pecas=[])]))
+    r = rodar("compor", pasta, str(arq))
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.splitlines() == ["c1 capa: p1 texto", "c2 meio: p1 foto, p2 forma, p3 texto", "c3 fecho: sem peças"]
+    # as mesmas linhas valem pro que ficou gravado
+    assert [(c["id"], [p["id"] for p in c["pecas"]]) for c in projeto.ler(pasta)["cards"]] == [
+        ("c1", ["p1"]), ("c2", ["p1", "p2", "p3"]), ("c3", [])]
+
+
 def _escrever_sem_id(prj_, tirar):
     d = {"versao": 1, "nome": "x", "cards": [dict(card(), id="c1")]}
     d["cards"][0]["pecas"][0]["id"] = "p1"
@@ -308,6 +330,37 @@ def test_fundo_de_foto_aceita_ajustes():
     ruim = {"tipo": "foto", "arquivo": "a.jpg", "trat": {"sombras": 1.5}}
     erros = projeto.validar({"versao": 1, "nome": "a", "cards": [card(fundo=ruim)]})
     assert any(e.startswith("cards[0].fundo.trat.sombras:") for e in erros)
+
+
+# ---------------------------------------------------------------- cor da película e lado do degradê
+
+def test_trat_cor_e_lado_do_degrade_tem_padrao(prj):
+    foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "a.jpg"}
+    projeto.compor(prj, [card(pecas=[foto], fundo={"tipo": "foto", "arquivo": "b.jpg", "trat": {"degrade": 0.8}})])
+    c = projeto.ler(prj)["cards"][0]
+    for trat in (c["pecas"][0]["trat"], c["fundo"]["trat"]):
+        assert trat["cor"] == "#000000" and trat["degrade_de"] == "baixo"
+
+
+@pytest.mark.parametrize("cor", ["fundo_escuro", "acento", "#102a5c"])
+@pytest.mark.parametrize("lado", ["baixo", "cima", "esq", "dir"])
+def test_trat_aceita_cor_e_lado(cor, lado):
+    trat = {"escurecer": 0.4, "degrade": 0.8, "cor": cor, "degrade_de": lado}
+    foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "a.jpg", "trat": trat}
+    fundo = {"tipo": "foto", "arquivo": "b.jpg", "trat": trat}
+    assert projeto.validar({"versao": 1, "nome": "a", "cards": [card(pecas=[foto], fundo=fundo)]}) == []
+
+
+def test_trat_recusa_cor_e_lado_que_nao_existem():
+    trat = {"cor": "azul", "degrade_de": "meio"}
+    foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "a.jpg", "trat": trat}
+    fundo = {"tipo": "foto", "arquivo": "b.jpg", "trat": {"cor": "#12", "degrade_de": 3}}
+    erros = projeto.validar({"versao": 1, "nome": "a", "cards": [card(pecas=[foto], fundo=fundo)]})
+    for caminho in ("cards[0].pecas[0].trat.cor:", "cards[0].pecas[0].trat.degrade_de:",
+                    "cards[0].fundo.trat.cor:", "cards[0].fundo.trat.degrade_de:"):
+        assert any(e.startswith(caminho) for e in erros), caminho
+    lado, = [e for e in erros if e.startswith("cards[0].pecas[0].trat.degrade_de:")]
+    assert all(v in lado for v in ("baixo", "cima", "esq", "dir"))
 
 
 # ---------------------------------------------------------------- conceito e mudar sem recompor
@@ -377,6 +430,26 @@ def test_mudar_peca_mescla_trat(prj):
     p = projeto.ler(prj)["cards"][0]["pecas"][0]
     assert p["trat"]["saturacao"] == 0 and p["trat"]["escurecer"] == 0.4
     assert p["enq"] == {"x": 0.2, "y": 0.3, "zoom": 1.5}
+
+
+def test_mudar_mescla_a_cor_e_o_lado_do_trat(prj):
+    fundo = {"tipo": "foto", "arquivo": "fotos/b.jpg", "trat": {"degrade": 0.8}}
+    projeto.compor(prj, [card(pecas=[_foto(trat={"escurecer": 0.4})], fundo=fundo)])
+    projeto.mudar_peca(prj, "c1", "p1", {"trat": {"cor": "fundo_escuro"}})
+    projeto.mudar_card(prj, "c1", {"fundo": {"trat": {"degrade_de": "cima", "cor": "#102a5c"}}})
+    c = projeto.ler(prj)["cards"][0]
+    assert c["pecas"][0]["trat"]["cor"] == "fundo_escuro" and c["pecas"][0]["trat"]["escurecer"] == 0.4
+    f = c["fundo"]["trat"]
+    assert (f["degrade_de"], f["cor"], f["degrade"]) == ("cima", "#102a5c", 0.8) and c["fundo"]["arquivo"] == "fotos/b.jpg"
+    # null devolve só aquele campo ao padrão
+    projeto.mudar_peca(prj, "c1", "p1", {"trat": {"cor": None}})
+    projeto.mudar_card(prj, "c1", {"fundo": {"trat": {"degrade_de": None}}})
+    c = projeto.ler(prj)["cards"][0]
+    assert c["pecas"][0]["trat"]["cor"] == "#000000" and c["pecas"][0]["trat"]["escurecer"] == 0.4
+    assert c["fundo"]["trat"]["degrade_de"] == "baixo" and c["fundo"]["trat"]["cor"] == "#102a5c"
+    with pytest.raises(ErroProjeto):
+        projeto.mudar_peca(prj, "c1", "p1", {"trat": {"degrade_de": "centro"}})
+    assert projeto.ler(prj)["cards"][0]["pecas"][0]["trat"]["degrade_de"] == "baixo"
 
 
 def test_mudar_peca_null_volta_ao_padrao(prj):

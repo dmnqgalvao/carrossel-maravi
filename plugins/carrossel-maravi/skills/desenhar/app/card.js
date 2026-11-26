@@ -19,6 +19,8 @@
  *
  * Foto: primeiro os ajustes de cor (brilho, contraste, realces/sombras, saturação), depois o
  * desfoque, e por cima a película de `escurecer` e o `degrade`. No padrão nenhum filtro entra.
+ * A película e o degradê saem na cor `trat.cor` (hex ou nome da paleta; padrão preto), e o degradê
+ * parte da borda `trat.degrade_de` da caixa da foto (baixo, cima, esq ou dir; padrão baixo).
  * Um recorte se desenha igual à sua foto de origem (a primeira peça foto do card com o mesmo
  * arquivo, ou o fundo de foto com ele): a mesma foto com o mesmo tratamento inteiro, recortada
  * na silhueta da pessoa; o degradê fica no lugar em que está na foto de origem.
@@ -31,7 +33,8 @@
   var EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
   var SOMBRA_RAIO = 60;
   var SOMBRA_OPACIDADE = 0.45;
-  var DEGRADE_ALTURA = 55; // % da altura, de baixo pra cima
+  var DEGRADE_ALCANCE = 55; // % da caixa da foto que o degradê cobre, a partir da borda de onde parte
+  var DEGRADE_RUMO = { baixo: "to top", cima: "to bottom", esq: "to right", dir: "to left" };
   var CURVA_TRECHOS = 64; // a curva de tons é uma tabela com 65 pontos
   var CURVA_FORCA = 0.15; // realces ou sombras em ±1 sobem/descem o meio da sua metade em 15% (até 1/2π a curva só sobe)
   var SVG_NS = "http://www.w3.org/2000/svg";
@@ -125,6 +128,16 @@
     var f = marca.fontes[voz] || (voz === "extra" ? marca.fontes.conversa : null);
     if (!f) throw erro("a marca não tem a fonte " + voz);
     return f;
+  }
+
+  // "r,g,b" de uma cor da marca ou hex, pra montar um rgba() com a opacidade da película
+  function canais(marca, valor) {
+    var hex = cor(marca, valor);
+    return [1, 3, 5]
+      .map(function (i) {
+        return parseInt(hex.slice(i, i + 2), 16);
+      })
+      .join(",");
   }
 
   function familiaCss(familia) {
@@ -299,7 +312,8 @@
 
   // A foto `img` enquadrada pela caixa de `p`, com o tratamento `trat` inteiro.
   // `degradeEm` ({x, y, l, a} relativo à caixa de `p`): onde o degradê fica; sem ele, a caixa toda.
-  function pintarFoto(div, p, img, trat, degradeEm) {
+  function pintarFoto(div, p, img, trat, degradeEm, marca) {
+    var rgb = trat.escurecer || trat.degrade ? canais(marca, trat.cor || "#000000") : "";
     var cores = filtroDeCor(trat, div);
     if (trat.desfoque) {
       // o desfoque deixa a borda meio transparente; uma cópia nítida por baixo fecha a caixa
@@ -311,7 +325,7 @@
     if (trat.escurecer) {
       var pel = document.createElement("div");
       pel.className = "pelicula";
-      pel.style.background = "rgba(0,0,0," + trat.escurecer + ")";
+      pel.style.background = "rgba(" + rgb + "," + trat.escurecer + ")";
       div.appendChild(pel);
     }
     if (trat.degrade) {
@@ -326,7 +340,8 @@
         deg.style.bottom = "auto";
       }
       deg.style.background =
-        "linear-gradient(to top, rgba(0,0,0," + trat.degrade + ") 0%, rgba(0,0,0,0) " + DEGRADE_ALTURA + "%)";
+        "linear-gradient(" + (DEGRADE_RUMO[trat.degrade_de] || DEGRADE_RUMO.baixo) + ", rgba(" + rgb + "," +
+        trat.degrade + ") 0%, rgba(" + rgb + ",0) " + DEGRADE_ALCANCE + "%)";
       div.appendChild(deg);
     }
   }
@@ -335,7 +350,7 @@
     var div = novaPeca(p);
     caixa(div, p);
     div.style.borderRadius = (p.raio || 0) + "px";
-    pintarFoto(div, p, ctx.imagens[url(p.arquivo, ctx.base)], p.trat || {}, null);
+    pintarFoto(div, p, ctx.imagens[url(p.arquivo, ctx.base)], p.trat || {}, null, ctx.marca);
     girar(div, p.rot);
     return div;
   }
@@ -388,7 +403,7 @@
       // a foto de origem com o tratamento dela, na silhueta da pessoa (o recorte tem o tamanho da foto)
       mascarar(div, p, recorte, ctx);
       pintarFoto(div, p, ctx.imagens[url(origem.arquivo, ctx.base)], trat,
-                 { x: origem.x - p.x, y: origem.y - p.y, l: origem.l, a: origem.a });
+                 { x: origem.x - p.x, y: origem.y - p.y, l: origem.l, a: origem.a }, ctx.marca);
     } else {
       imagemEnquadrada(div, p, recorte).style.filter = filtroDeCor(trat, div);
     }

@@ -8,7 +8,7 @@ import threading
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageChops
 
 from motor import geometria, projeto
 
@@ -297,6 +297,116 @@ def test_tratamento_da_foto(tmp_path):
         im = im.convert("RGB")
         assert _perto(im.getpixel((540, 1348)), (0, 0, 0), tol=8)  # base: opacidade 1
         assert _perto(im.getpixel((540, 300)), (255, 255, 255), tol=2)  # acima de 55%: sem degradê
+
+
+AZUL = "#1040c0"
+MARCA_AZUL = {"cores": {"fundo_escuro": AZUL}}
+
+
+def _branca(pasta):
+    _imagem(os.path.join(pasta, "fotos", "branca.png"), (1080, 1350), (255, 255, 255))
+
+
+def _fundo_branco(**trat):
+    return {"tipo": "foto", "arquivo": "fotos/branca.png", "trat": trat}
+
+
+@pytest.mark.navegador
+def test_pelicula_na_cor_da_marca(tmp_path):
+    """`trat.cor` pinta a película do escurecer: hex ou nome da paleta, no fundo e na peça foto."""
+    from motor import render
+    peca = {"id": "p1", "tipo": "foto", "x": 100, "y": 100, "l": 400, "a": 400, "arquivo": "fotos/branca.png",
+            "trat": {"escurecer": 1, "cor": "fundo_escuro"}}
+    cards = [_card([], "c1", fundo=_fundo_branco(escurecer=0.5, cor=AZUL)),
+             _card([], "c2", fundo=_fundo_branco(escurecer=0.5, cor="fundo_escuro")),
+             _card([peca], "c3", fundo={"tipo": "cor", "cor": "#ffffff"})]
+    pasta = _prj(tmp_path, cards, marca=MARCA_AZUL)
+    _branca(pasta)
+    (hexa, _), (nome, _), (dentro, fora) = _pixels(render.png(pasta), (300, 300), (800, 800))
+    meio_azul = (136, 160, 224)   # branco e #1040c0, meio a meio
+    assert _perto(hexa, meio_azul, tol=6), hexa
+    assert _perto(nome, meio_azul, tol=6), nome
+    assert _perto(dentro, (0x10, 0x40, 0xc0), tol=6) and _perto(fora, (255, 255, 255), tol=2), (dentro, fora)
+
+
+@pytest.mark.navegador
+def test_degrade_na_cor_da_marca(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([], fundo=_fundo_branco(degrade=1, cor="fundo_escuro"))], marca=MARCA_AZUL)
+    _branca(pasta)
+    ((pe, meio, alto),) = _pixels(render.png(pasta), (540, 1348), (540, 1000), (540, 300))
+    assert _perto(pe, (0x10, 0x40, 0xc0), tol=8), pe
+    assert meio[2] > meio[0] + 30 and meio[0] > 0x10 + 30, meio   # no caminho: azulado, mais claro que a base
+    assert _perto(alto, (255, 255, 255), tol=2), alto
+
+
+@pytest.mark.navegador
+def test_degrade_parte_da_borda_pedida(tmp_path):
+    """`degrade_de` diz a borda de onde a cor parte; ela cobre 55% da dimensão correspondente."""
+    from motor import render
+    lados = ["baixo", "cima", "esq", "dir"]
+    cards = [_card([], "c%d" % i, fundo=_fundo_branco(degrade=1, degrade_de=lado)) for i, lado in enumerate(lados, 1)]
+    cards.append(_card([], "c5", fundo=_fundo_branco(degrade=1)))
+    pasta = _prj(tmp_path, cards)
+    _branca(pasta)
+    # a borda de onde parte, um ponto a 30% do caminho, e o primeiro ponto depois dos 55% (742 px na altura, 594 na largura)
+    pontos = {"baixo": ((540, 1348), (540, 945), (540, 590)), "cima": ((540, 1), (540, 405), (540, 760)),
+              "esq": ((1, 675), (324, 675), (610, 675)), "dir": ((1078, 675), (756, 675), (470, 675))}
+    saidas = render.png(pasta)
+    for saida, lado in zip(saidas, lados):
+        ((borda, caminho, alem),) = _pixels([saida], *pontos[lado])
+        assert _perto(borda, (0, 0, 0), tol=8), (lado, borda)
+        assert 60 < caminho[0] < 200, (lado, caminho)
+        assert _perto(alem, (255, 255, 255), tol=2), (lado, alem)
+        # e a borda oposta fica intacta
+        oposto = {"baixo": "cima", "cima": "baixo", "esq": "dir", "dir": "esq"}[lado]
+        ((longe,),) = _pixels([saida], pontos[oposto][0])
+        assert _perto(longe, (255, 255, 255), tol=2), (lado, longe)
+    # sem `degrade_de` o degradê parte de baixo (cards em lugares diferentes da página: o pontilhado do
+    # degradê muda em 1 nível num ou noutro pixel, então a comparação é por diferença, não byte a byte)
+    with Image.open(saidas[0]) as a, Image.open(saidas[4]) as b:
+        diferenca = ImageChops.difference(a.convert("RGB"), b.convert("RGB"))
+    assert max(maior for _, maior in diferenca.getextrema()) <= 2
+
+
+@pytest.mark.navegador
+def test_degrade_de_lado_na_peca_foto_fica_na_caixa_dela(tmp_path):
+    from motor import render
+    foto = {"id": "p1", "tipo": "foto", "x": 100, "y": 200, "l": 800, "a": 1000, "arquivo": "fotos/branca.png",
+            "trat": {"degrade": 1, "degrade_de": "esq"}}
+    pasta = _prj(tmp_path, [_card([foto], fundo={"tipo": "cor", "cor": "#ffffff"})])
+    _branca(pasta)
+    ((borda, alem, fora),) = _pixels(render.png(pasta), (102, 700), (100 + 460, 700), (50, 700))
+    assert _perto(borda, (0, 0, 0), tol=8), borda          # parte da borda esquerda da caixa da foto
+    assert _perto(alem, (255, 255, 255), tol=2), alem     # 55% de 800 = 440: depois disso, nada
+    assert _perto(fora, (255, 255, 255), tol=2), fora
+
+
+@pytest.mark.navegador
+def test_sem_cor_nem_lado_desenha_igual(tmp_path):
+    """Projeto gravado antes destes campos (trat sem `cor` e sem `degrade_de`) sai igual, pixel a pixel."""
+    from motor import render
+    foto = {"id": "p1", "tipo": "foto", "x": 100, "y": 100, "l": 800, "a": 900, "arquivo": "fotos/f.png"}
+    trat = {"escurecer": 0.35, "degrade": 0.8}
+    com = _prj(tmp_path, [_card([dict(foto, trat=dict(trat, cor="#000000", degrade_de="baixo"))],
+                                fundo=_fundo(cor="#000000", degrade_de="baixo", **trat))], nome="com")
+    sem = _prj(tmp_path, [_card([dict(foto, trat=trat)], fundo=_fundo(**trat))], nome="sem")
+    with open(os.path.join(sem, "projeto.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    for t in (d["cards"][0]["fundo"]["trat"], d["cards"][0]["pecas"][0]["trat"]):
+        assert t.pop("cor") == "#000000" and t.pop("degrade_de") == "baixo"
+    with open(os.path.join(sem, "projeto.json"), "w", encoding="utf-8") as f:
+        json.dump(d, f)
+    for pasta in (com, sem):
+        _colorida(os.path.join(pasta, "fotos", "f.png"))
+    (a,), (b,) = render.png(com), render.png(sem)
+    with Image.open(a) as ia, Image.open(b) as ib:
+        assert ia.tobytes() == ib.tobytes()
+    with render.Sessao(sem) as s:
+        peliculas = s._pagina().evaluate(
+            "() => [...document.querySelectorAll('.card .pelicula')].map(e => e.style.background)")
+    assert len(peliculas) == 4 and all("rgba(0, 0, 0," in p for p in peliculas), peliculas
+    assert sum("to top" in p for p in peliculas) == 2, peliculas
 
 
 # ---------------------------------------------------------------- tipos de peça
@@ -774,6 +884,23 @@ def test_recorte_acompanha_o_degrade(tmp_path):
     assert _iguais(pe, pe_fora, 4), (pe, pe_fora)
     assert _iguais(topo, topo_fora, 4), (topo, topo_fora)
     assert pe_fora[0] < topo_fora[0] - 60  # o degradê está mesmo lá embaixo
+
+
+@pytest.mark.navegador
+def test_recorte_herda_a_cor_e_o_lado(tmp_path):
+    """O recorte desenha a foto tratada: a película na cor pedida e o degradê partindo da mesma borda."""
+    from motor import render
+    cor = (200, 200, 200)
+    azul = _com_recorte(tmp_path, {"escurecer": 0.5, "cor": AZUL}, cor=cor, pecas_meio=[_PRETO], nome="azul")
+    ((dentro, fora),) = _pixels(render.png(azul), (540, 675), (100, 675))
+    assert _iguais(dentro, fora, 3), (dentro, fora)
+    assert fora[2] > fora[0] + 40, fora   # a película é azul, não preta
+    cima = _com_recorte(tmp_path, {"degrade": 0.8, "degrade_de": "cima", "cor": AZUL}, cor=cor, alto=True,
+                        pecas_meio=[_PRETO], nome="cima")
+    ((pe, pe_fora, topo, topo_fora),) = _pixels(render.png(cima), (540, 1330), (100, 1330), (540, 20), (100, 20))
+    assert _iguais(pe, pe_fora, 4), (pe, pe_fora)
+    assert _iguais(topo, topo_fora, 4), (topo, topo_fora)
+    assert topo_fora[0] < pe_fora[0] - 60 and topo_fora[2] > topo_fora[0] + 40, (topo_fora, pe_fora)
 
 
 @pytest.mark.navegador

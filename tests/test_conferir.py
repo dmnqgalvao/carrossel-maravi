@@ -131,6 +131,25 @@ def test_e3_mede_contra_o_apoio_da_imagem():
     assert "E3" in ids(regras_de([c], [med("p1")], fundos={"c1": im}))
 
 
+@pytest.mark.navegador
+def test_e3_segue_a_cor_da_pelicula_e_o_lado_do_degrade(tmp_path, dados):
+    """O E3 mede o fundo desenhado de verdade: película azul e degradê vindo de cima entram na conta sozinhos."""
+    from motor import render
+    pasta = os.path.join(str(tmp_path), "prj")
+    os.makedirs(os.path.join(pasta, "fotos"))
+    liso("#ffffff").save(os.path.join(pasta, "fotos", "branca.png"))
+    azul = {"tipo": "foto", "arquivo": "fotos/branca.png", "trat": {"escurecer": 0.85, "cor": "#102a5c"}}
+    de_cima = {"tipo": "foto", "arquivo": "fotos/branca.png", "trat": {"degrade": 1, "degrade_de": "cima", "cor": "#102a5c"}}
+    cards = [card([txt("claro", cor="texto_claro", y=600), txt("escuro", cor="texto_escuro", y=800)], id="c1", fundo=azul),
+             card([txt("no_alto", cor="texto_claro", y=40), txt("no_pe", cor="texto_claro", y=1150)], id="c2", fundo=de_cima)]
+    projeto.gravar(pasta, prj(cards))
+    with render.Sessao(pasta) as s:
+        medidas = s.medir()
+        fundos = {c["id"]: s.fundo_sem_texto(c["id"]) for c in cards}
+        achados = conferir.regras(s.projeto, medidas, {}, fundos)
+    assert sorted((a["card"], a["peca"]) for a in achados if a["regra"] == "E3") == [("c1", "escuro"), ("c2", "no_pe")]
+
+
 def test_e3_sem_fundo_pula():
     assert "E3" not in ids(regras_de([card([txt(cor="#ffffff")])], [med("p1")]))
 
@@ -226,6 +245,21 @@ def test_a5_fundo_repetido():
     c = card([], id="c2", fundo={"tipo": "cor", "cor": "#ffffff"})
     assert "A5" not in ids(regras_de([a, c]))
     assert "A5" in ids(regras_de([card([], id="c1", fundo={"tipo": "cor", "cor": "#F7F7F7"}), b]))
+
+
+def test_a5_so_vale_pra_card_sem_foto():
+    """Foto em janela sobre o mesmo fundo liso, card atrás de card, é layout de propósito: o A5 não fala."""
+    foto = {"id": "f", "tipo": "foto", "arquivo": "fotos/x.jpg", "x": 108, "y": 200, "l": 400, "a": 700}
+    recorte = dict(foto, tipo="recorte")
+    liso_ = card([txt()], id="c1")
+    assert "A5" in ids(regras_de([liso_, card([txt()], id="c2")]))
+    for com_imagem in (card([foto, txt()], id="c2"), card([txt(), recorte], id="c2")):
+        assert "A5" not in ids(regras_de([liso_, com_imagem]))
+        assert "A5" not in ids(regras_de([dict(com_imagem, id="c0"), liso_]))
+        assert "A5" not in ids(regras_de([dict(com_imagem, id="c0"), com_imagem]))
+    # forma, tarja e desenho não são foto: dois cards assim com o mesmo fundo continuam avisando
+    forma = {"id": "f", "tipo": "forma", "forma": "ret", "x": 0, "y": 0, "l": 540, "a": 1350, "cor": "acento"}
+    assert "A5" in ids(regras_de([card([forma, txt()], id="c1"), card([forma, txt()], id="c2")]))
 
 
 def test_a6_capa_sem_foto():
@@ -383,6 +417,85 @@ def test_a9_forma_conta_na_altura():
     # forma que sai do card é cortada nele
     fora = dict(forma, y=1300, a=900)
     assert _a9([card([fora, txt()], tipo="dica")], [med("p1", y=1000, a=200)])
+
+
+def test_a9_nao_mede_o_fecho():
+    """O fecho só com a chamada, centrada e com ar em volta, é quieto de propósito."""
+    assert not _a9([card([txt()], tipo="fecho", papel="fecho")], [med("p1", y=600, a=170)])
+    assert _a9([card([txt()], tipo="fecho", papel="meio")], [med("p1", y=600, a=170)])
+    assert _a9([card([txt()], tipo="dica", papel="capa")], [med("p1", y=600, a=170)])
+
+
+# ---------------------------------------------------------------- A12
+
+def _foto_em(x, y, l, a, id="f"):
+    return {"id": id, "tipo": "foto", "arquivo": "fotos/x.jpg", "x": x, "y": y, "l": l, "a": a}
+
+
+# os quatro arranjos de card partido: painel à esquerda, à direita, foto em cima, foto embaixo
+ARRANJOS = [(540, 0, 540, 1350), (0, 0, 540, 1350), (0, 0, 1080, 740), (0, 600, 1080, 750)]
+
+
+def _partidos(n, tipo="dica"):
+    return [card([_foto_em(*ARRANJOS[i % 4]), txt()], id="c%d" % (i + 1), tipo=tipo,
+                 fundo={"tipo": "cor", "cor": "#%06x" % ((i + 1) * 4000)}) for i in range(n)]
+
+
+def _a12(cards):
+    return [a for a in regras_de(cards) if a["regra"] == "A12"]
+
+
+def test_a12_quatro_cards_partidos_seguidos():
+    (a,) = _a12(_partidos(4))
+    assert a["nivel"] == "aviso" and a["card"] == "c1" and a["peca"] is None
+    assert "cards 1, 2, 3 e 4" in a["msg"]
+    assert "foto cheia" in a["msg"] and "área calma" in a["msg"] and "foto em janela" in a["msg"]
+    assert not _a12(_partidos(3))
+    # seis seguidos dão um aviso só, com os seis
+    (a,) = _a12(_partidos(6))
+    assert "cards 1, 2, 3, 4, 5 e 6" in a["msg"]
+
+
+def test_a12_nao_isenta_serie():
+    assert _a12(_partidos(4, tipo="lista"))
+
+
+def test_a12_a_sequencia_quebra_em_card_que_nao_e_partido():
+    cheia = card([txt()], id="x", fundo=FOTO)
+    de_cor = card([txt()], id="x", fundo={"tipo": "cor", "cor": "#123456"})
+    janela = card([_foto_em(108, 261, 466, 828), txt()], id="x", fundo={"tipo": "cor", "cor": "#123456"})
+    for outro in (cheia, de_cor, janela):
+        p = _partidos(6)
+        assert not _a12(p[:3] + [outro] + p[3:]), outro
+    # capa de foto cheia, quatro partidos e fecho de foto cheia: os quatro do meio avisam
+    p = _partidos(4)
+    (a,) = _a12([dict(cheia, id="capa", papel="capa")] + p + [dict(cheia, id="fim", papel="fecho")])
+    assert a["card"] == "c1" and "cards 2, 3, 4 e 5" in a["msg"]
+
+
+def _so(foto, fundo=None):
+    """Quatro cards com a mesma peça foto: avisa se ela faz do card um card partido."""
+    return bool(_a12([card([dict(foto), txt()], id="c%d" % i, fundo=fundo or {"tipo": "cor", "cor": "#%06x" % (i * 4000)})
+                      for i in range(1, 5)]))
+
+
+def test_a12_o_que_e_card_partido():
+    assert _so(_foto_em(540, 0, 540, 1350))            # metade, três bordas
+    assert _so(_foto_em(0, 0, 540, 675))               # um quarto num canto: 25%, duas bordas
+    assert _so(_foto_em(0, 0, 1080, 1080))             # 80%
+    assert not _so(_foto_em(0, 0, 1080, 1100))         # mais de 80%: é foto quase cheia
+    assert not _so(_foto_em(0, 0, 500, 600))           # menos de 25%
+    assert not _so(_foto_em(108, 0, 600, 900))         # 37%, mas só encosta numa borda
+    assert not _so(_foto_em(108, 261, 466, 828))       # janela: não encosta em nenhuma
+    assert not _so(_foto_em(0, 0, 1080, 1350))         # a foto cobre o card
+    assert not _so(_foto_em(540, 0, 540, 1350), fundo=FOTO)   # fundo de foto não é card partido
+
+
+def test_a12_tolerancia_de_2px_na_borda():
+    assert _so(_foto_em(542, 2, 536, 1346))            # a 2 px de três bordas
+    assert not _so(_foto_em(543, 3, 534, 1344))        # a 3 px: não encosta
+    # o que sai do card é cortado nele antes da conta
+    assert _so(_foto_em(540, -40, 600, 1500))
 
 
 # ---------------------------------------------------------------- A10

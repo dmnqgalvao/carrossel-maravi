@@ -17,6 +17,7 @@ VOZES = ("grita", "conversa", "extra")
 ALINHAMENTOS = ("esq", "centro", "dir")
 CAIXAS = ("normal", "alta")
 FORMAS = ("ret", "elipse", "linha")
+LADOS_DEGRADE = ("baixo", "cima", "esq", "dir")   # a borda da caixa da foto de onde o degradê parte
 NOMES_PALETA = ("fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "acento", "acento2")
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -152,11 +153,14 @@ def _val_enq(erros, caminho, v):
 
 def _val_trat(erros, caminho, v):
     if not isinstance(v, dict):
-        erros.append("%s: precisa ser objeto {escurecer, degrade, desfoque, saturacao, contraste, brilho, "
-                     "realces, sombras}" % caminho)
+        erros.append("%s: precisa ser objeto {escurecer, degrade, degrade_de, cor, desfoque, saturacao, contraste, "
+                     "brilho, realces, sombras}" % caminho)
         return
     for k in ("escurecer", "degrade", "desfoque"):
         _checar(erros, caminho, v, k, _num, "precisa ser número")
+    _checar(erros, caminho, v, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta")
+    t, m = _enum(*LADOS_DEGRADE)
+    _checar(erros, caminho, v, "degrade_de", t, m)
     for k, (menor, maior, _) in AJUSTES_COR.items():
         _checar(erros, caminho, v, k, lambda x, a=menor, b=maior: _num(x) and a <= x <= b,
                 "precisa ser número de %g a %g" % (menor, maior))
@@ -342,7 +346,8 @@ def _enq(enq=None):
 def _trat(trat=None):
     """O `trat` com os campos que faltam no padrão."""
     t = dict(trat or {})
-    for k, v in (("escurecer", 0), ("degrade", 0), ("desfoque", 0)):
+    # `cor` é a cor da película do escurecer e do degradê; `degrade_de`, a borda de onde o degradê parte
+    for k, v in (("escurecer", 0), ("degrade", 0), ("desfoque", 0), ("cor", "#000000"), ("degrade_de", "baixo")):
         t.setdefault(k, v)
     for k, (_, _, padrao) in AJUSTES_COR.items():
         t.setdefault(k, padrao)
@@ -451,6 +456,7 @@ def _achar_peca(card, peca_id):
 
 
 def compor(pasta, cards):
+    """Troca todos os cards do projeto pelos da lista e devolve os que ficaram, já com os ids."""
     if not isinstance(cards, list):
         raise ErroProjeto("cards: precisa ser lista")
     dados = ler(pasta)
@@ -458,6 +464,12 @@ def compor(pasta, cards):
     _dar_ids(novos)
     dados["cards"] = novos
     gravar(pasta, dados)
+    return novos
+
+
+def ids(cards):
+    """Uma linha por card com o id, o papel e as peças (id e tipo): `c3 meio: p1 foto, p2 forma, p3 texto`."""
+    return "\n".join("%s %s: %s" % (c["id"], c["papel"], _pecas_do(c)) for c in cards)
 
 
 def adicionar_card(pasta, card, posicao=None):
@@ -593,6 +605,10 @@ def definir_conceito(pasta, texto):
     gravar(pasta, dados)
 
 
+def _pecas_do(card):
+    return ", ".join("%s %s" % (p["id"], p["tipo"]) for p in card.get("pecas", [])) or "sem peças"
+
+
 def _palavras(p):
     t = p.get("texto", p) if p["tipo"] == "tarja" else p
     if t.get("papel") == "assinatura":
@@ -605,6 +621,5 @@ def resumo(pasta):
     linhas = ["conceito: " + dados["conceito"]] if dados["conceito"].strip() else []
     for i, c in enumerate(dados["cards"], 1):
         n = sum(_palavras(p) for p in c["pecas"] if p["tipo"] in ("texto", "tarja"))
-        pecas = ", ".join("%s %s" % (p["id"], p["tipo"]) for p in c["pecas"]) or "sem peças"
-        linhas.append("%d. %s  %s  %s  %d palavras  [%s]" % (i, c["id"], c["papel"], c["tipo"] or "-", n, pecas))
+        linhas.append("%d. %s  %s  %s  %d palavras  [%s]" % (i, c["id"], c["papel"], c["tipo"] or "-", n, _pecas_do(c)))
     return "\n".join(linhas)

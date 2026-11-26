@@ -52,10 +52,10 @@ def registrar_projeto(sub):
     p.add_argument("nome")
     p.set_defaults(func=lambda a: print(projeto.novo(os.getcwd(), a.nome)))
 
-    p = sub.add_parser("compor", help="substitui todos os cards por os de um arquivo .json")
+    p = sub.add_parser("compor", help="substitui todos os cards pelos de um arquivo .json e imprime os ids")
     p.add_argument("prj")
     p.add_argument("arquivo")
-    p.set_defaults(func=lambda a: projeto.compor(a.prj, _arquivo_json(a.arquivo)))
+    p.set_defaults(func=lambda a: print(projeto.ids(projeto.compor(a.prj, _arquivo_json(a.arquivo)))))
 
     p = sub.add_parser("ler", help="mostra o projeto.json")
     p.add_argument("prj")
