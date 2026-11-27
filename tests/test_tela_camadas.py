@@ -264,8 +264,10 @@ def test_assinatura_muda_de_camada(tela):
     t = tela(_cards(), antes=_com_recorte)
     _abrir(t, "c2")
     # no centro da caixa medida da assinatura: a largura do texto muda com a fonte de cada sistema
-    cx = t.pagina.evaluate("""() => { const c = CM.caixas(document.getElementById('palco-card')).find(c => c.peca === 'a1');
-        return [c.x + c.l / 2, c.y + c.a / 2]; }""")
+    achar = """() => { const c = (CM.caixas(document.getElementById('palco-card')) || []).find(c => c.peca === 'a1');
+        return c ? [c.x + c.l / 2, c.y + c.a / 2] : null; }"""
+    t.pagina.wait_for_function(achar, timeout=20000)   # o card termina de desenhar (e as fontes carregam) antes de medir
+    cx = t.pagina.evaluate(achar)
     _clicar(t, cx[0], cx[1])
     assert t.pagina.evaluate("() => Tela.palco.selecao") == "a1"
     _botao(t, "tras").click()
