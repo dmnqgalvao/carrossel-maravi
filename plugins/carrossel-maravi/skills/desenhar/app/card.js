@@ -213,6 +213,7 @@
       ctx.fontes.push(
         (tr.italico ? "italic " : "") + peso + " " + t.tam + "px " + familiaCss(f.familia)
       );
+      ctx.familias.push(String(f.familia).replace(/"/g, ""));
     });
     return bloco;
   }
@@ -677,7 +678,7 @@
         return carregarImagem(u, lista[u]);
       })
     ).then(function (carregadas) {
-      var ctx = { marca: projeto.marca, base: base, imagens: {}, fontes: [], esperas: [] };
+      var ctx = { marca: projeto.marca, base: base, imagens: {}, fontes: [], familias: [], esperas: [] };
       carregadas.forEach(function (img) {
         ctx.imagens[img.url] = img;
       });
@@ -706,9 +707,14 @@
           return document.fonts.ready;
         })
         .then(function () {
+          // só as famílias que os cards usam: a página em volta (a tela) tem as fontes dela, que podem
+          // faltar no computador (a de título da tela só existe se estiver instalada) sem estragar o card
           var falhas = [];
           document.fonts.forEach(function (ff) {
-            if (ff.status === "error") falhas.push(ff.family.replace(/"/g, ""));
+            var familia = ff.family.replace(/"/g, "");
+            if (ff.status === "error" && ctx.familias.indexOf(familia) >= 0 && falhas.indexOf(familia) < 0) {
+              falhas.push(familia);
+            }
           });
           if (falhas.length) throw erro("não consegui carregar a fonte " + falhas.join(", "));
         });

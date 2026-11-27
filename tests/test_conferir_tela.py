@@ -212,7 +212,7 @@ def test_mover_texto_pro_rosto_mostra_o_erro(tela, tmp_path, monkeypatch):
     assert t.pagina.locator("#tira .miniatura[data-id=c1] .bolinha:not([hidden])").count() == 0
     # arrasta o título pra cima do rosto (de y 1000 pra y 200)
     x, y = _na_tela(t, 400, 1040)
-    t.pagina.wait_for_function("([x, y]) => Tela.palco.pecaNoPonto(x, y) === 'p1'", arg=[x, y], timeout=5000)
+    t.pagina.wait_for_function("([x, y]) => Tela.palco.pecaNoPonto(x, y) === 'p1'", arg=[x, y], timeout=20000)
     t.pagina.mouse.move(x, y)
     t.pagina.mouse.down()
     _, y2 = _na_tela(t, 400, 240)

@@ -107,6 +107,13 @@ class _Tela:
         return projeto.ler(self.pasta)["cards"]
 
 
+def _tela_css_sem_a_alte_haas(route):
+    """A tela sempre como num computador sem a Alte Haas Grotesk (a fonte de título da tela, que só existe
+    se estiver instalada): o tela.css pede um nome que não existe. Assim o teste é o mesmo em toda máquina."""
+    resposta = route.fetch()
+    route.fulfill(response=resposta, body=resposta.text().replace("Alte Haas Grotesk", "Fonte Que Nao Existe"))
+
+
 @pytest.fixture
 def tela(navegador, tmp_path, dados):
     """tela(cards, marca=None, conferir=False): grava o projeto em tmp_path (com fotos chapadas pras que
@@ -128,6 +135,7 @@ def tela(navegador, tmp_path, dados):
         contexto = navegador.new_context(viewport={"width": 1280, "height": 860})
         abertos.append((srv, contexto))
         pagina = contexto.new_page()
+        pagina.route("**/app/tela.css", _tela_css_sem_a_alte_haas)
         if antes is not None:
             antes(pagina, srv)
         pagina.goto(srv.endereco)

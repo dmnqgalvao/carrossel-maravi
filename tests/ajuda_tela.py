@@ -53,8 +53,9 @@ def criar_fotos(pasta, cards, tam=(1080, 1350)):
         Image.new("RGB", tam, CORES_DAS_FOTOS.get(nome, CINZA)).save(caminho)
 
 
-def esperar(condicao, tempo=5.0, passo=0.05):
-    """Repete `condicao()` até dar verdadeiro; AssertionError se passar do tempo."""
+def esperar(condicao, tempo=20.0, passo=0.05):
+    """Repete `condicao()` até dar verdadeiro; AssertionError se passar do tempo (folgado: o computador do CI
+    é bem mais lento que o de casa)."""
     fim = time.time() + tempo
     while True:
         r = condicao()
@@ -65,11 +66,11 @@ def esperar(condicao, tempo=5.0, passo=0.05):
         time.sleep(passo)
 
 
-def esperar_salvo(pagina, tempo=5000):
+def esperar_salvo(pagina, tempo=20000):
     pagina.wait_for_function("() => document.documentElement.dataset.salvo === '1'", timeout=tempo)
 
 
-def esperar_versao(pagina, versao, tempo=5000):
+def esperar_versao(pagina, versao, tempo=20000):
     pagina.wait_for_function("(v) => document.documentElement.dataset.versao === v", arg=versao, timeout=tempo)
 
 

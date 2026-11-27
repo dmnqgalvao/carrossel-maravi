@@ -190,3 +190,28 @@ def test_card_que_saiu_do_alvo_da_erro_claro(tela):
     p.evaluate("() => document.querySelector('#sumiu section.card').remove()")
     with pytest.raises(Exception, match="não está desenhado aqui"):
         _medidas(p, "sumiu")
+
+
+def test_tela_sem_a_fonte_de_titulo_dela_ainda_desenha_o_card(tela):
+    """A fonte da moldura da tela não é fonte da marca: faltar nela não para o desenho do card (o `tela` do
+    conftest abre sempre sem a Alte Haas Grotesk, a fonte de título da tela)."""
+    p = tela(cards_de_exemplo()).pagina
+    p.evaluate("() => document.fonts.load('700 20px \"Tela Titulo\"').catch(() => null)")
+    p.wait_for_function("() => [...document.fonts].some(f => f.family.replace(/\"/g, '') === 'Tela Titulo'"
+                        " && f.status === 'error')", timeout=10000)
+    _desenhar(p, [{"id": "a1", "papel": "meio", "pecas": [_texto("pa", "sem a fonte da tela")]}], "alvo1")
+    assert [(m["card"], m["peca"]) for m in _medidas(p, "alvo1")] == [("a1", "pa")]
+
+
+def test_fonte_da_marca_que_nao_carrega_ainda_da_erro(tela):
+    p = tela(cards_de_exemplo()).pagina
+    p.evaluate("""() => { const f = new FontFace('Marca Quebrada', 'url(/app/nao-existe.ttf)');
+                          document.fonts.add(f); return f.load().catch(() => null); }""")
+    card = {"id": "q1", "papel": "meio", "pecas": [_texto("pq", "quebrada", trechos=[{"t": "quebrada", "voz": "conversa"}])]}
+    marca = p.evaluate("() => Tela.principal.estado.projeto.marca")
+    marca = dict(marca, fontes=dict(marca.get("fontes") or {}, conversa={"familia": "Marca Quebrada", "peso": 400}))
+    with pytest.raises(Exception, match="não consegui carregar a fonte Marca Quebrada"):
+        p.evaluate("""async ([marca, cards]) => {
+          const alvo = document.createElement('div'); alvo.id = 'q'; document.body.appendChild(alvo);
+          await CM.desenhar({marca, cards}, {base: location.origin + '/p/', cssFontes: Tela.principal.estado.cssFontes, alvo});
+        }""", [marca, [card]])
