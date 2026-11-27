@@ -69,12 +69,12 @@ A tela não cria marca nem troca fonte ou cor da marca, não desenha forma nova 
 
 Na aba **exportar** da tela (ou pedindo no chat):
 
-- **imagens (PNG)**: os cards em 1080 x 1350, numerados na ordem de postar, na pasta `exportados/`. O botão "mostrar na pasta" abre a pasta.
+- **imagens e vídeos (PNG/MP4)**: os cards em 1080 x 1350, numerados na ordem de postar, na pasta `exportados/`; o card com vídeo sai como MP4 (`02.mp4`), os outros como PNG. O botão "mostrar na pasta" abre a pasta.
 - **abrir no Canva**: sai um PDF que o Canva abre como design editável, com os textos como texto. A tela mostra onde ele está e como importar:
   1. No Canva, clique em Criar design → Importar arquivo e escolha este PDF (ou arraste o PDF pra página inicial do Canva).
   2. Ele vira um design editável de 1080 × 1350: confira os textos antes de mexer.
 
-  A tela também diz quais fontes o Canva já tem e quais você precisa subir no Canva antes de importar, e o que conferir em cada card (emoji, marca-texto, sublinhado e pessoa recortada vão como imagem ou forma à parte). Na primeira vez que importar, confira: a página com 1080 × 1350; texto por texto contra a copy (acentos, nada grudado, nenhum espaço comido, nada justificado); as fontes com o nome e o peso certos; o marca-texto e o sublinhado no lugar; as fotos trocáveis; a pessoa recortada por cima do título.
+  A tela também diz quais fontes o Canva já tem e quais você precisa subir no Canva antes de importar, e o que conferir em cada card (emoji, marca-texto, sublinhado e pessoa recortada vão como imagem ou forma à parte). Na primeira vez que importar, confira: a página com 1080 × 1350; texto por texto contra a copy (acentos, nada grudado, nenhum espaço comido, nada justificado); as fontes com o nome e o peso certos; o marca-texto e o sublinhado no lugar; as fotos trocáveis; a pessoa recortada por cima do título. O card com vídeo chega no Canva como imagem (a capa do vídeo): troque pelo MP4 exportado ou suba o vídeo no Canva.
 
 Pra usar o "abrir no Canva" pela primeira vez depois de atualizar o plugin, rode o instalador de novo (peça pro Claude: ele traz a peça que prepara as fontes do PDF).
 
@@ -90,11 +90,11 @@ Pra usar o "abrir no Canva" pela primeira vez depois de atualizar o plugin, rode
 - Ajusta a cor das fotos (preto e branco, contraste, brilho, realces e sombras) e recorta a pessoa pra palavra da capa passar por trás dela.
 - Confere o carrossel contra as regras de design antes de mostrar: texto em cima de rosto, texto em cima da parte movimentada da foto, letra pequena demais, pouco contraste, texto fora do card, blocos que se atropelam, texto sempre do mesmo lado, card com espaço sobrando.
 - Abre uma tela no navegador pra você ajustar com o mouse (seção "A tela de ajuste").
-- Exporta em PNG, 1080 x 1350, na ordem de postar, ou num PDF que abre editável no Canva.
+- Põe vídeo dentro do card (na caixa ou no card todo, com texto por cima), com corte, capa e som, e exporta esse card em MP4.
+- Exporta em PNG (e MP4 o card com vídeo), 1080 x 1350, na ordem de postar, ou num PDF que abre editável no Canva.
 
 ## O que ainda não faz
 
-- **Vídeo dentro do card.**
 - **Peça que atravessa de um card pro outro** (foto panorâmica, elemento na emenda).
 - Os testes automáticos rodam no Mac, no Windows e no Linux. No dia a dia, só foi usado no Mac: no Windows, se algo estranhar, conte.
 - Não escreve a copy, não busca foto em banco de imagens e não gera imagem: trabalha com o texto e as fotos que você mandar.

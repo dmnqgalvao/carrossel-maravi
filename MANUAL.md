@@ -110,6 +110,8 @@ Uma marca é salva uma vez e vale pra todos os carrosséis dela. O que informar:
 
 Se uma foto tem que ir num card específico, diga na copy: "card 3: usar a foto da vitrine". Se sobrarem fotos pros cards que a copy pede, o Claude conta e propõe o que fazer (um mosaico, um card a mais, ou você escolhe), em vez de deixar alguma de fora calado. Print colado direto na conversa às vezes não chega como arquivo: se ele pedir, mande o arquivo ou o link.
 
+**Vídeo também entra.** Mande o vídeo (MP4, MOV, M4V ou WEBM, até 500 MB e 90 segundos) do mesmo jeito que as fotos: arquivo, pasta ou link do Drive. Ele vai pro card como um vídeo de verdade, na caixa que o Claude escolher (ou no card todo), com o texto e os outros elementos por cima ou por baixo. Na hora de exportar, esse card sai como vídeo (MP4); os outros continuam imagem. O Instagram aceita até 60 segundos por card de carrossel: passou disso, o plugin avisa pra cortar.
+
 **Onde cada foto vai:**
 
 - **Foto de rosto:** se o material tem uma só, ela vai pra capa.
@@ -151,6 +153,7 @@ O que dá pra fazer:
 - **Texto:** dois cliques no texto pra escrever ali mesmo; Enter quebra a linha, Esc cancela, clicar fora confirma. Na aba texto você muda tamanho, peso, cor (só as da marca), alinhamento e o destaque (sublinhado, marca-texto, negrito). Selecionando uma palavra, o destaque vale só pra ela. Dois deslizantes mexem no respiro do texto inteiro (também o de dentro da tarja): **espaço entre letras** afasta ou aproxima as letras (de -0,05 a 0,3; 0 é o normal da fonte) e **espaço entre linhas** afasta ou aproxima as linhas (de 0,8 a 2; o normal é 1,2). O card muda enquanto você arrasta, e Cmd+Z desfaz.
 - **Frase dentro de uma caixa de cor (tarja):** na aba texto, **separar caixa e texto** vira duas peças no mesmo lugar, que você move, apaga e muda de camada uma sem a outra; **tirar o fundo** apaga a caixa e deixa só o texto. Cmd+Z volta a tarja inteira.
 - **Foto:** na aba foto você mexe em saturação (zero é preto e branco), contraste, brilho, realces, sombras, escurecer e degradê. "Enquadrar" deixa arrastar a foto dentro da caixa e dar zoom. Pra trocar a foto, arraste um arquivo do computador pra cima dela. "Voltar ao original" desfaz os ajustes.
+- **Vídeo:** ele toca no card aberto, mudo e em loop. Na aba foto valem os mesmos ajustes da foto (saturação, contraste…), o enquadrar e as alças, e aparecem os controles dele: **pausar/tocar**, **cortar** (o início e o fim, ou "marcar início aqui" e "marcar fim aqui" com o vídeo no ponto certo), a **capa** (o quadro parado que vai na prévia e no Canva; "usar o quadro de agora" pega o que está na tela) e o **som** (ligado, o áudio do vídeo vai junto no MP4). Pra trocar o vídeo, arraste outro arquivo pra cima dele; arrastar um vídeo pra cima de uma foto transforma a foto em vídeo.
 - **Estilo:** mostra a identidade da marca, troca o fundo do card por outra cor da marca e troca uma cor da marca por outra no carrossel inteiro.
 - **Conferir:** os avisos de design aparecem enquanto você mexe. Clique num aviso pra ir direto na peça. O botão "rosto", embaixo, mostra onde está o rosto em cada foto.
 - **Desfazer e refazer:** as setinhas lá em cima, ou Cmd+Z e Shift+Cmd+Z (no Windows, Ctrl).
@@ -179,7 +182,7 @@ Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Er
 
 Quando estiver bom, são duas saídas. Dá pra usar a aba **exportar** da tela ou pedir no chat ("exporta", "manda pro Canva").
 
-**Imagens (PNG):** os cards em 1080 × 1350, numerados na ordem de postar, na pasta `exportados/`. Exportar de novo troca as antigas. "Mostrar na pasta" abre a pasta pra você.
+**Imagens e vídeos (PNG/MP4):** os cards em 1080 × 1350, numerados na ordem de postar, na pasta `exportados/`. O card com vídeo sai como MP4 (com o som, se você ligou) e os outros como PNG, na mesma numeração: `01.png`, `02.mp4`, `03.png`… Exportar de novo troca os antigos. "Mostrar na pasta" abre a pasta pra você.
 
 **Abrir no Canva:** sai um PDF que o Canva abre como design editável, com os textos como texto. A tela mostra onde o PDF ficou e como importar:
 
@@ -196,7 +199,8 @@ Na primeira vez que importar, confira:
 - as fontes chegaram com o nome e o peso certos, inclusive uma fonte sua que você subiu no Canva;
 - o marca-texto e o sublinhado estão no lugar (eles vão como formas à parte: se mudar o texto no Canva, ajuste);
 - as fotos dá pra trocar, e a pessoa recortada continua por cima do título;
-- emoji vira imagem ou some no Canva.
+- emoji vira imagem ou some no Canva;
+- card com vídeo chega no Canva como imagem (a capa do vídeo): troque pelo vídeo exportado (o `02.mp4` do card 2, por exemplo) ou suba o vídeo no Canva. A tela avisa qual card é.
 
 Pra usar o "abrir no Canva" pela primeira vez depois de atualizar o plugin, peça pro Claude rodar o instalador de novo: ele traz a peça que prepara as fontes do PDF. As imagens em PNG funcionam sem isso.
 
@@ -219,7 +223,6 @@ Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de ou
 
 ## 11. O que ainda não faz
 
-- **Vídeo dentro do card.**
 - **Peça que atravessa de um card pro outro** (foto panorâmica, elemento na emenda).
 - Não escreve copy, não busca foto em banco de imagens e não gera imagem.
 - Os testes automáticos rodam no Mac, no Windows e no Linux. No dia a dia, só foi usado no Mac: no Windows, se algo estranhar, conte.
@@ -237,6 +240,7 @@ Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de ou
 | a tela diz "perdeu a conexão" | a tela fechou do lado do Claude: peça "abre a tela" de novo |
 | "abrir no Canva" diz que falta uma peça do plugin | peça pro Claude rodar o instalador de novo |
 | uma fonte chegou trocada no Canva | suba a fonte no Canva (a tela diz qual) e importe o PDF de novo |
+| o card com vídeo não exporta e fala em ffmpeg | peça pro Claude rodar o instalador de novo: ele traz a peça que monta o vídeo |
 
 ---
 

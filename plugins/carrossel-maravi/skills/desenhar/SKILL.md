@@ -157,16 +157,16 @@ nas fotos). Se elas já chegaram, faça o passo 6 antes de fechar a classificaç
 ## 6. Fotos
 
 ```bash
-cm fotos "$PRJ" --trazer <arquivo, pasta ou link do Drive> ...   # copia pra fotos/ e analisa
+cm fotos "$PRJ" --trazer <arquivo, pasta ou link do Drive> ...   # foto ou vídeo: copia pra fotos/ e analisa
 cm fotos "$PRJ" --ver                                            # folha de conferência da análise
 cm fotos "$PRJ" --json                                           # os números da análise
 ```
 
-A primeira análise baixa um modelo de 25 MB que acha a pessoa na foto: avise antes. Link do Drive
-precisa estar aberto pra "qualquer pessoa com o link" (se falhar, peça pra ela abrir ou mandar os
-arquivos). As fotos entram em `fotos/` com o nome em minúsculas, e é esse o `arquivo` dos cards
-(`fotos/nome.jpg`). `--trazer` nunca sobrescreve (nome repetido vira `nome-2.jpg`); se você
-trocar um arquivo dentro de `fotos/`, rode com `--refazer`, senão vale a análise da foto antiga.
+A primeira análise baixa um modelo de 25 MB que acha a pessoa na foto: avise antes. Link do Drive precisa estar aberto
+pra "qualquer pessoa com o link" (se falhar, peça pra ela abrir ou mandar os arquivos). As fotos entram em `fotos/` com o
+nome em minúsculas, e é esse o `arquivo` dos cards (`fotos/nome.jpg`). `--trazer` nunca sobrescreve (nome repetido vira
+`nome-2.jpg`); se você trocar um arquivo dentro de `fotos/`, rode com `--refazer`, senão vale a análise da foto antiga.
+Vídeo (mp4, mov, m4v, webm; até 90 s) entra igual e vira peça (ou fundo) `video`: corte, capa e som em `base/pecas.md`.
 
 **Confira a análise antes de compor, sempre.** `--ver` grava `fotos/.analise/conferencia.jpg` e
 imprime o caminho: abra com a sua ferramenta de leitura de imagem. Em cada foto, a caixa ciano é a
@@ -250,8 +250,8 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
     parte (nela o aviso sugere o trecho calmo, outro enquadramento ou a película); o fecho sem área calma parte.
   - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a
     assinatura vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
-  - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde
-    há área calma do tamanho do texto, foto em janela onde a foto é o conteúdo.
+  - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde há área calma.
+  - A13, vídeo com mais de 60 s depois do corte (o Instagram corta): acerte `inicio` e `fim`.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de
   perto, abra `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de
   `regras.md`, card por card: são os defeitos que nenhum código acusa (texto em cima do produto,
@@ -317,14 +317,14 @@ não fica bom e ofereça o mais perto disso que funciona. Se é só aviso, a dec
 ## 10. Exportar
 
 ```bash
-cm exportar "$PRJ" png      # exportados/01.png, 02.png… em 1080x1350; imprime os caminhos
+cm exportar "$PRJ" png      # exportados/01.png, 02.mp4 (card com vídeo), 03.png… em 1080x1350
 cm exportar "$PRJ" canva    # um PDF que abre editável no Canva: o caminho, as fontes e os avisos
 ```
 
-Exporte quando ela pedir ou disser que está bom, só com o `conferir` sem erro e a última folha olhada; diga a pasta
-(os números são a ordem de postar; exportar de novo troca os antigos). Pro Canva: o caminho do PDF, as fontes que ela
-sobe no Canva antes (as do "suba no Canva") e as duas linhas: 1. Criar design → Importar arquivo e escolha o PDF (ou
-arraste pra página inicial); 2. vira um design editável de 1080 × 1350: confira os textos antes de mexer.
+Exporte quando ela pedir ou disser que está bom, só com o `conferir` sem erro e a última folha olhada; diga a pasta (os
+números são a ordem de postar; exportar de novo troca os antigos). Pro Canva: o caminho do PDF, as fontes que ela sobe no
+Canva antes (as do "suba no Canva") e as duas linhas: 1. Criar design → Importar arquivo e escolha o PDF (ou arraste pra
+página inicial); 2. vira design editável de 1080 × 1350: confira os textos. Card com vídeo vai como imagem: troca pelo MP4.
 
 ## Se algo der errado
 
