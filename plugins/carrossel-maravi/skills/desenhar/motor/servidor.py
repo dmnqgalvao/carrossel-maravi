@@ -60,6 +60,15 @@ def _segmentos(caminho):
     return partes
 
 
+def _imagem_que_se_mostra(partes):
+    """Os pedaços (relativos ao projeto) são de uma imagem que a página pode ver: extensão de imagem, e
+    nenhuma pasta ou arquivo escondido, salvo o PNG do recorte em fotos/.analise/."""
+    relativo = "/".join(partes)
+    if any(p.startswith(".") for p in partes) and not _RECORTE.match(relativo):
+        return False
+    return relativo.lower().endswith(EXTENSOES_PROJETO)
+
+
 class _Http(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -174,13 +183,14 @@ class Servidor:
         partes = _segmentos(resto)
         if not partes:
             return None
-        relativo = "/".join(partes)
-        if any(p.startswith(".") for p in partes) and not _RECORTE.match(relativo):
-            return None
-        if not relativo.lower().endswith(EXTENSOES_PROJETO):
+        if not _imagem_que_se_mostra(partes):
             return None
         caminho = os.path.realpath(os.path.join(self.pasta, *partes))
         if not dentro(caminho, self.pasta) or not os.path.isfile(caminho):
+            return None
+        # um atalho dentro do projeto pode apontar pra outro arquivo dele (o projeto.json, uma análise):
+        # as mesmas regras valem pro arquivo de verdade, não só pro nome do atalho
+        if not _imagem_que_se_mostra(os.path.relpath(caminho, self.pasta).split(os.sep)):
             return None
         return caminho
 

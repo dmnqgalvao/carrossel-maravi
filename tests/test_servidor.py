@@ -130,6 +130,26 @@ def test_atalho_pra_fora_e_recusado(srv, prj, tmp_path):
     assert status == 404 and b"segredo" not in corpo
 
 
+@pytest.mark.parametrize("atalho, alvo", [("fotos/pj.png", "projeto.json"),
+                                           ("fotos/oculto.png", "fotos/.analise/outro.json"),
+                                           ("fotos/escondida.jpg", "fotos/.escondida.jpg")])
+def test_atalho_pra_arquivo_do_projeto_que_nao_se_mostra(srv, prj, atalho, alvo):
+    """As regras de extensão e de arquivo escondido valem pro arquivo de verdade, não só pro nome do atalho."""
+    destino = os.path.join(prj, alvo)
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    if not os.path.exists(destino):
+        with open(destino, "w") as f:
+            f.write('{"segredo": 1}')
+    os.symlink(destino, os.path.join(prj, atalho))
+    status, _, corpo = resposta(srv, "/p/" + atalho)
+    assert status == 404 and b"segredo" not in corpo and b"cards" not in corpo
+
+
+def test_atalho_pra_imagem_do_projeto_e_servido(srv, prj):
+    os.symlink(os.path.join(prj, "fotos", "azul.jpg"), os.path.join(prj, "fotos", "outra.jpg"))
+    assert resposta(srv, "/p/fotos/outra.jpg")[0] == 200
+
+
 def test_svg_vai_com_sandbox(srv, prj):
     with open(os.path.join(prj, "fotos", "d.svg"), "w") as f:
         f.write('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')

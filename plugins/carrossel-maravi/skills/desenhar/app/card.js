@@ -813,23 +813,31 @@
     return { alvo: alvo, projeto: guardado.projeto };
   }
 
-  // chama fazer(card, sec, div, p, k) pra cada peça desenhada no alvo, na ordem do projeto
+  // chama fazer(card, sec, div, p, escala) pra cada peça desenhada no alvo, na ordem do projeto; escala()
+  // dá a escala do card e só é medida quando alguém pede (um card sem texto nem tarja não precisa estar à vista)
   function cadaPeca(alvo, fazer) {
     var d = desenhoDe(alvo);
     (d.projeto.cards || []).forEach(function (card) {
+      var pecas = card.pecas || [];
+      if (!pecas.length) return;
       var sec = d.alvo.querySelector('section.card[data-id="' + CSS.escape(card.id) + '"]');
-      var k = escalaDe(sec, card);
-      (card.pecas || []).forEach(function (p) {
-        fazer(card, sec, sec.querySelector('.peca[data-id="' + CSS.escape(p.id) + '"]'), p, k);
+      if (!sec) throw erro("o card " + card.id + " não está desenhado aqui: não dá pra medir");
+      var k = null;
+      function escala() {
+        if (k === null) k = escalaDe(sec, card);
+        return k;
+      }
+      pecas.forEach(function (p) {
+        fazer(card, sec, sec.querySelector('.peca[data-id="' + CSS.escape(p.id) + '"]'), p, escala);
       });
     });
   }
 
   function medidas(alvo) {
     var saida = [];
-    cadaPeca(alvo, function (card, sec, div, p, k) {
+    cadaPeca(alvo, function (card, sec, div, p, escala) {
       if (p.tipo !== "texto" && p.tipo !== "tarja") return;
-      var m = medirPeca(sec, div, p, k);
+      var m = medirPeca(sec, div, p, escala());
       saida.push({
         card: card.id, peca: p.id, x: m.x, y: m.y, l: m.l, a: m.a,
         linhas: m.linhas, estoura: m.estoura, largura: m.largura, altura: m.altura,
@@ -840,12 +848,12 @@
 
   function caixas(alvo) {
     var saida = [];
-    cadaPeca(alvo, function (card, sec, div, p, k) {
+    cadaPeca(alvo, function (card, sec, div, p, escala) {
       var c;
       if (p.tipo === "texto") {
-        c = { x: p.x, y: p.y, l: p.l, a: medirPeca(sec, div, p, k).altura };
+        c = { x: p.x, y: p.y, l: p.l, a: medirPeca(sec, div, p, escala()).altura };
       } else if (p.tipo === "tarja") {
-        var m = medirPeca(sec, div, p, k);
+        var m = medirPeca(sec, div, p, escala());
         c = { x: arred(m.ox), y: arred(m.oy), l: m.largura, a: m.altura };
       } else {
         c = { x: p.x, y: p.y, l: p.l || 0, a: p.a || 0 };

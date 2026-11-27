@@ -168,3 +168,25 @@ def test_medida_na_tela_igual_a_do_cm_medir(tela):
     for a, b in zip(na_tela, json.loads(r.stdout)):
         for k in ("x", "y", "l", "a", "largura", "altura"):
             assert a[k] == pytest.approx(b[k], abs=0.5), (a["peca"], k)
+
+
+def test_medidas_de_card_escondido_sem_texto_nao_reclamam(tela):
+    """Card sem texto nem tarja não precisa estar à vista pra medir: não há o que medir nele."""
+    p = tela(cards_de_exemplo()).pagina
+    forma = {"id": "f", "tipo": "forma", "forma": "ret", "x": 0, "y": 0, "l": 10, "a": 10, "cor": "acento"}
+    _desenhar(p, [{"id": "e1", "papel": "meio", "pecas": [forma]}], "escondido")
+    p.evaluate("() => { document.getElementById('escondido').style.display = 'none'; }")
+    assert _medidas(p, "escondido") == []
+    assert [c["peca"] for c in _caixas(p, "escondido").values()] == ["f"]
+    _desenhar(p, [{"id": "e2", "papel": "meio", "pecas": [_texto("t", "texto")]}], "escondido2")
+    p.evaluate("() => { document.getElementById('escondido2').style.display = 'none'; }")
+    with pytest.raises(Exception, match="não está à vista"):
+        _medidas(p, "escondido2")
+
+
+def test_card_que_saiu_do_alvo_da_erro_claro(tela):
+    p = tela(cards_de_exemplo()).pagina
+    _desenhar(p, [{"id": "s1", "papel": "meio", "pecas": [_texto("t", "texto")]}], "sumiu")
+    p.evaluate("() => document.querySelector('#sumiu section.card').remove()")
+    with pytest.raises(Exception, match="não está desenhado aqui"):
+        _medidas(p, "sumiu")
