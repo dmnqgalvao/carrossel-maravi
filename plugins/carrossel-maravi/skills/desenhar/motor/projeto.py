@@ -13,7 +13,7 @@ import threading
 import time
 import unicodedata
 
-from motor import dentro
+from motor import dentro, sistema, trocar
 
 try:
     import fcntl
@@ -39,7 +39,7 @@ _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 # id de card e de peça: vira nome de arquivo (previa/<id>.jpg) e seletor na página, então só isto
 _ID = re.compile(r"\A[A-Za-z0-9_-]{1,40}\Z")   # \Z e não $: o $ aceitaria uma quebra de linha no fim
 ID_RESERVADO_CARD = "folha"   # previa/folha.jpg é a folha de contato
-MSG_ID = "precisa ter de 1 a 40 letras sem acento, números, - ou _"
+MSG_ID = "precisa ter de 1 a 40 letras sem acento, números, - ou _ (e não ser con, nul, aux, prn, com1… nem lpt1…)"
 
 # ajustes de cor de foto em `trat`: campo -> (menor, maior, padrão); no padrão a foto fica como é
 AJUSTES_COR = {
@@ -91,6 +91,19 @@ def _soltar(fd):
         msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
 
 
+def _abrir_trava_do_windows(caminho):
+    """O arquivo da trava, criado escondido (o Explorer não mostra) na primeira vez."""
+    novo = not os.path.exists(caminho)
+    fd = os.open(caminho, os.O_RDWR | os.O_CREAT, 0o644)
+    if novo:
+        try:
+            import ctypes
+            ctypes.windll.kernel32.SetFileAttributesW(caminho, 0x2)   # FILE_ATTRIBUTE_HIDDEN
+        except (ImportError, AttributeError, OSError):
+            pass
+    return fd
+
+
 @contextlib.contextmanager
 def trava(pasta):
     """Trava exclusiva do projeto (a da pasta; no Windows, `<pasta>/.projeto.trava`): quem lê e grava o
@@ -113,7 +126,7 @@ def trava(pasta):
             abertas[caminho][1] -= 1
         return
     try:
-        fd = os.open(caminho, os.O_RDONLY) if fcntl is not None else os.open(caminho, os.O_RDWR | os.O_CREAT, 0o644)
+        fd = os.open(caminho, os.O_RDONLY) if fcntl is not None else _abrir_trava_do_windows(caminho)
     except (FileNotFoundError, NotADirectoryError):
         fd = None
     if fd is None:
@@ -145,7 +158,7 @@ def _travado(funcao):
 def slug(nome):
     s = unicodedata.normalize("NFKD", nome)
     s = "".join(c for c in s if not unicodedata.combining(c)).lower()
-    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")
+    return sistema.fora_do_reservado(re.sub(r"[^a-z0-9]+", "-", s).strip("-"))   # vira nome de pasta
 
 
 def _caminho(pasta):
@@ -219,7 +232,7 @@ def gravar(pasta, dados):
             f.write(texto)
             f.flush()
             os.fsync(f.fileno())   # o conteúdo chega ao disco antes da troca: queda de energia não deixa o arquivo vazio
-        os.replace(tmp, _caminho(pasta))
+        trocar(tmp, _caminho(pasta))
     except BaseException:
         if os.path.exists(tmp):
             os.remove(tmp)
@@ -251,7 +264,8 @@ def _checar(erros, caminho, obj, campo, teste, msg, obrigatorio=False, nulo=Fals
 
 
 def _id_ok(v):
-    return isinstance(v, str) and bool(_ID.match(v))
+    # o id vira nome de arquivo (previa/<id>.jpg): `con`, `nul`, `aux`… o Windows não deixa criar
+    return isinstance(v, str) and bool(_ID.match(v)) and not sistema.nome_reservado(v)
 
 
 def _arquivo_ok(v):

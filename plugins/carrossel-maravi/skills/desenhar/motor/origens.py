@@ -14,7 +14,7 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 
-from . import buscar, dentro, marca, quadro, referencia, rede
+from . import buscar, dentro, marca, quadro, referencia, rede, trocar
 from .foto import ErroFoto
 from .referencia import ErroReferencia
 
@@ -160,7 +160,7 @@ class _Trazendo:
             raise ErroReferencia("%s. Do Drive só trago PDF e imagem: se é uma apresentação ou documento do Google, "
                                  "baixe em PDF (Arquivo, Fazer download, PDF) e me passe o arquivo." % e)
         final = os.path.join(self.tmp, numero + rede.EXTENSAO[tipo])
-        os.replace(baixado, final)
+        trocar(baixado, final)
         shutil.rmtree(pasta, ignore_errors=True)
         return self._aceitar(final, nome)
 

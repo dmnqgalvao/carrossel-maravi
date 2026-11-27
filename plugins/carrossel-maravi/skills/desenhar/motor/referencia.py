@@ -19,7 +19,7 @@ from collections import Counter
 
 from PIL import Image, ImageOps
 
-from motor import foto, marca, previa
+from motor import foto, marca, previa, trocar
 from motor import medida as medida_imagem
 from motor.foto import ErroFoto
 from motor.projeto import contar_palavras
@@ -305,7 +305,7 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None, proveniencia=None):
         destino = os.path.join(raiz, rotulo)
         if os.path.isdir(destino):
             shutil.rmtree(destino)
-        os.replace(tmp, destino)
+        trocar(tmp, destino)
     except OSError as e:  # disco cheio, sem permissão
         shutil.rmtree(tmp, ignore_errors=True)
         raise ErroReferencia("não consegui gravar a referência em %s (%s)" % (raiz, e.strerror or e))
@@ -403,7 +403,7 @@ def gravar_estilo(nome_marca, texto):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(texto)
-        os.replace(tmp, caminho)
+        trocar(tmp, caminho)
     except BaseException:
         if os.path.exists(tmp):
             os.remove(tmp)

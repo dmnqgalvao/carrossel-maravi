@@ -8,7 +8,7 @@ import shutil
 import tempfile
 from collections import Counter
 
-from motor import dados_dir, dentro, gravar_por_troca
+from motor import dados_dir, dentro, gravar_por_troca, trocar
 from motor.projeto import NOMES_PALETA, _mesclar, slug
 
 CAIXAS = ("normal", "alta", "minusculas")
@@ -227,7 +227,7 @@ def salvar(m):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(json.dumps(m, ensure_ascii=False, indent=2) + "\n")
-        os.replace(tmp, os.path.join(pasta, "marca.json"))
+        trocar(tmp, os.path.join(pasta, "marca.json"))
     except BaseException:
         if os.path.exists(tmp):
             os.remove(tmp)
@@ -426,7 +426,7 @@ def _aplicar(pasta_prj, nome):
             shutil.copyfile(logo, os.path.join(tmp, nome_logo))
             m["assinatura"]["arquivo"] = "marca/" + nome_logo
         _tirar(destino)
-        os.replace(tmp, destino)
+        trocar(tmp, destino)
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise

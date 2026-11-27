@@ -184,7 +184,8 @@ def test_gravacao_atomica(prj):
     with pytest.raises(ErroProjeto):
         projeto.gravar(prj, dados)
     assert open(arq, "rb").read() == antes
-    assert sorted(os.listdir(prj)) == ["exportados", "fotos", "projeto.json"]
+    # no Windows a trava é um arquivo escondido na pasta (no Mac e no Linux, a da própria pasta)
+    assert sorted(n for n in os.listdir(prj) if n != projeto.ARQUIVO_TRAVA) == ["exportados", "fotos", "projeto.json"]
 
 
 def test_arquivo_quebrado(prj):
@@ -240,7 +241,7 @@ def test_resumo_nao_conta_pontuacao_solta(prj):
 
 
 def rodar(*args, cwd=None):
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, cwd=cwd)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8", cwd=cwd)
 
 
 def test_cli_fluxo(tmp_path):

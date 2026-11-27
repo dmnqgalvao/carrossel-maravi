@@ -12,6 +12,29 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "modelo: teste que usa o modelo de recorte (onnxruntime)")
 
 
+_symlink = os.symlink
+
+
+def _symlink_ou_pula(origem, destino, target_is_directory=False, **kw):
+    """No Windows, o atalho pra uma pasta precisa dizer que é pasta; e criar atalho pede o modo de
+    desenvolvedor ou administrador: sem a permissão, o teste que depende dele é pulado (a proteção do motor
+    contra atalhos continua no código)."""
+    if not target_is_directory:
+        target_is_directory = os.path.isdir(origem)
+    try:
+        _symlink(origem, destino, target_is_directory, **kw)
+    except OSError as e:
+        if getattr(e, "winerror", None) == 1314:   # ERROR_PRIVILEGE_NOT_HELD
+            pytest.skip("criar atalho no Windows pede o modo de desenvolvedor ou administrador")
+        raise
+
+
+@pytest.fixture(autouse=True)
+def _atalhos_no_windows(monkeypatch):
+    if os.name == "nt":
+        monkeypatch.setattr(os, "symlink", _symlink_ou_pula)
+
+
 @pytest.fixture
 def dados(tmp_path, monkeypatch):
     """Pasta de dados temporária; o motor nunca escreve na pasta real do usuário."""

@@ -26,11 +26,12 @@ import unicodedata
 import warnings
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from PIL import Image
 
-from motor import canva, conferir, dentro, fontes, foto, marca, projeto
+from motor import canva, conferir, dentro, fontes, foto, marca, projeto, sistema, trocar
 from motor.foto import ErroFoto
 from motor.marca import ErroMarca
 from motor.projeto import ErroProjeto
@@ -62,11 +63,12 @@ TAMANHO_NOME = 60   # letras do nome da foto que a página manda (o resto é cor
 
 def _segmentos(caminho):
     """Os pedaços de um caminho de URL já decodificados, ou None se algum sai do lugar
-    (vazio, `.`, `..`, barra ou contrabarra escondida em %2f, byte nulo)."""
+    (vazio, `.`, `..`, barra ou contrabarra escondida em %2f, byte nulo, ou `:`, que no Windows é letra de
+    disco ou fluxo escondido do arquivo)."""
     partes = []
     for bruto in caminho.split("/"):
         parte = unquote(bruto)
-        if parte in ("", ".", "..") or "/" in parte or "\\" in parte or "\x00" in parte:
+        if parte in ("", ".", "..") or "/" in parte or "\\" in parte or "\x00" in parte or ":" in parte:
             return None
         partes.append(parte)
     return partes
@@ -103,7 +105,7 @@ def nome_limpo(nome):
     nome = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode("ascii")
     nome = re.sub(r"[^A-Za-z0-9._-]+", "-", nome)
     nome = re.sub(r"-{2,}", "-", nome).lstrip(".-")[:TAMANHO_NOME].rstrip(".-")
-    return nome or "foto"
+    return sistema.fora_do_reservado(nome) or "foto"
 
 
 def _grande_demais(caminho):
@@ -162,19 +164,9 @@ MSG_DEMOROU = "o pedido parou de chegar no meio: tente de novo"
 
 
 def _matar_grupo(processo):
-    """Mata o processo e tudo que ele abriu (o `cm conferir` abre um Chromium): o grupo inteiro, no Unix."""
-    if processo.poll() is not None:
-        return
-    try:
-        if os.name == "posix":
-            os.killpg(processo.pid, signal.SIGKILL)
-        else:
-            processo.kill()
-    except (OSError, ProcessLookupError):
-        try:
-            processo.kill()
-        except OSError:
-            pass
+    """Mata o processo e tudo que ele abriu (o `cm conferir` abre um Chromium): o grupo inteiro no Unix, a
+    árvore no Windows."""
+    sistema.matar_arvore(processo)
 
 
 class Conferidor:
@@ -241,7 +233,7 @@ class Conferidor:
             # numa sessão própria: parar mata o grupo inteiro, com o Chromium que o conferir abriu
             self._processo = subprocess.Popen([sys.executable, CLI, "conferir", pasta, "--json"],
                                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                              start_new_session=(os.name == "posix"))
+                                              **sistema.grupo_proprio())
         try:
             saida, erro = self._processo.communicate(timeout=TEMPO_CONFERIR)
         except subprocess.TimeoutExpired:
@@ -382,7 +374,7 @@ class Exportador:
             # numa sessão própria: parar mata o grupo inteiro, com o Chromium que a exportação abriu
             self._processo = subprocess.Popen([sys.executable, CLI, "exportar", pasta, formato, "--json"],
                                               stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                              start_new_session=(os.name == "posix"))
+                                              **sistema.grupo_proprio())
         try:
             saida, erro = self._processo.communicate(timeout=TEMPO_EXPORTAR)
         except subprocess.TimeoutExpired:
@@ -404,7 +396,7 @@ class Exportador:
             return {"arquivos": dados, "pasta": pasta}
         if not isinstance(dados, dict) or not isinstance(dados.get("pdf"), str):
             raise ValueError("pdf")
-        dados["tem_app_do_canva"] = sys.platform == "darwin" and os.path.isdir(canva.APP_DO_CANVA)
+        dados["tem_app_do_canva"] = sistema.mac() and os.path.isdir(canva.APP_DO_CANVA)
         return dados
 
     def _trabalhar(self, tarefa):
@@ -931,8 +923,9 @@ class Servidor:
 
 def abrir_no_navegador(alvo):
     """Abre `alvo` (um arquivo ou um endereço) num navegador de verdade: no Mac, o primeiro destes que existir;
-    senão o padrão do sistema."""
-    if sys.platform == "darwin":
+    no Windows, o arquivo com o programa padrão dele (o navegador padrão, pra um .html); senão o padrão do
+    sistema."""
+    if sistema.mac():
         for app in NAVEGADORES_MAC:
             try:
                 r = subprocess.run(["open", "-a", app, alvo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -941,7 +934,9 @@ def abrir_no_navegador(alvo):
             if r.returncode == 0:
                 return True
     if os.path.isfile(alvo):
-        alvo = "file://" + quote(os.path.abspath(alvo))
+        if sistema.windows() and sistema.abrir_com_o_padrao(alvo):
+            return True
+        alvo = Path(os.path.abspath(alvo)).as_uri()
     return webbrowser.open(alvo)
 
 
@@ -1017,7 +1012,7 @@ def _gravar_tela_json(srv):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"porta": srv.porta, "segredo": srv.segredo, "pid": os.getpid()}, f)
-        os.replace(tmp, os.path.join(srv.pasta, ARQUIVO_TELA))
+        trocar(tmp, os.path.join(srv.pasta, ARQUIVO_TELA))
     except BaseException:
         if os.path.lexists(tmp):
             os.remove(tmp)
@@ -1037,8 +1032,11 @@ def _apagar_tela_json(srv):
 
 
 def _esperar():
-    """Fica parado até Ctrl+C."""
-    threading.Event().wait()
+    """Fica parado até Ctrl+C. Acorda de meio em meio segundo: no Windows uma espera sem prazo não deixa o
+    Ctrl+C nem o Ctrl+Break chegarem."""
+    parado = threading.Event()
+    while not parado.wait(0.5):
+        pass
 
 
 def _sigterm_vira_ctrl_c(*_):
@@ -1046,8 +1044,8 @@ def _sigterm_vira_ctrl_c(*_):
 
 
 def servir(pasta_prj, porta=0, abrir=True):
-    """Liga a tela do projeto e fica rodando até Ctrl+C (ou SIGTERM, que fecha do mesmo jeito: a pasta da página
-    de entrada, que tem o segredo, sai sempre).
+    """Liga a tela do projeto e fica rodando até Ctrl+C (ou SIGTERM, ou Ctrl+Break no Windows, que fecham do
+    mesmo jeito: a pasta da página de entrada, que tem o segredo, sai sempre).
 
     Se a tela desse projeto já está aberta (o `.tela.json` dela, de um processo vivo que responde), só repete o
     endereço e volta, sem subir outra."""
@@ -1057,9 +1055,12 @@ def servir(pasta_prj, porta=0, abrir=True):
         print("a tela deste projeto já estava aberta: é a mesma, não subi outra", flush=True)
         return
     srv = Servidor(pasta_prj, porta=porta).iniciar()
-    antes = None
+    antes = {}
     if threading.current_thread() is threading.main_thread():
-        antes = signal.signal(signal.SIGTERM, _sigterm_vira_ctrl_c)
+        # o SIGBREAK é o Ctrl+Break do Windows (lá o SIGTERM mata na hora, sem passar por aqui)
+        for nome in ("SIGTERM", "SIGBREAK"):
+            if hasattr(signal, nome):
+                antes[nome] = signal.signal(getattr(signal, nome), _sigterm_vira_ctrl_c)
     entrada = None
     try:
         _gravar_tela_json(srv)
@@ -1081,5 +1082,5 @@ def servir(pasta_prj, porta=0, abrir=True):
         finally:
             if entrada:
                 shutil.rmtree(entrada, ignore_errors=True)
-            if antes is not None:
-                signal.signal(signal.SIGTERM, antes)
+            for nome, tratador in antes.items():
+                signal.signal(getattr(signal, nome), tratador)

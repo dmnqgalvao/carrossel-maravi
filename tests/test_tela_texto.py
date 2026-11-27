@@ -131,7 +131,7 @@ def test_dois_cliques_edita_e_grava(tela):
     assert p["a"] > 0
     assert t.pagina.locator("#palco-card [contenteditable]").count() == 0
     esperar_salvo(t.pagina)
-    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, text=True, env=dict(os.environ))
+    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, encoding="utf-8", env=dict(os.environ))
     assert r.returncode == 0, r.stderr
     medida = next(m for m in json.loads(r.stdout) if (m["card"], m["peca"]) == ("c1", "p1"))
     assert abs(p["a"] - medida["altura"]) <= 1
@@ -191,7 +191,7 @@ def test_tamanho_muda_e_grava_a_altura(tela):
     esperar(lambda: _peca(t, "c2", "p1")["tam"] == 80)
     esperar_salvo(t.pagina)
     gravada = _peca(t, "c2", "p1")["a"]
-    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, text=True, env=dict(os.environ))
+    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, encoding="utf-8", env=dict(os.environ))
     assert r.returncode == 0, r.stderr
     medida = next(m for m in json.loads(r.stdout) if (m["card"], m["peca"]) == ("c2", "p1"))
     assert gravada > 0 and abs(gravada - medida["altura"]) <= 1
@@ -293,7 +293,7 @@ def _deslizar(t, id_, valor):
 
 
 def _medida(t, card, peca):
-    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, text=True, env=dict(os.environ))
+    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, encoding="utf-8", env=dict(os.environ))
     assert r.returncode == 0, r.stderr
     return next(m for m in json.loads(r.stdout) if (m["card"], m["peca"]) == (card, peca))
 

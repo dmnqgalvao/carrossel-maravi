@@ -15,7 +15,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from motor import dados_dir
+from motor import dados_dir, trocar
 from motor import marca as _marca
 
 EXTENSOES = (".ttf", ".otf")
@@ -159,7 +159,9 @@ def _pastas_sistema():
                 os.path.join(home, "Library", "Fonts")]
     if sys.platform.startswith("win"):
         local = os.environ.get("LOCALAPPDATA", os.path.join(home, "AppData", "Local"))
-        return ["C:\\Windows\\Fonts", os.path.join(local, "Microsoft", "Windows", "Fonts")]
+        windir = os.environ.get("WINDIR") or os.environ.get("SystemRoot") or "C:\\Windows"
+        # as do sistema e as que a pessoa instalou só pra ela (o "Instalar" do Windows 10 em diante põe lá)
+        return [os.path.join(windir, "Fonts"), os.path.join(local, "Microsoft", "Windows", "Fonts")]
     return ["/usr/share/fonts", "/usr/local/share/fonts", os.path.join(home, ".fonts"),
             os.path.join(home, ".local", "share", "fonts")]
 
@@ -201,7 +203,7 @@ def _indice_sistema():
         fd, tmp = tempfile.mkstemp(prefix=".indice-", suffix=".tmp", dir=_pasta_usuario())
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump({"assinatura": sig, "fontes": fontes_}, f, ensure_ascii=False)
-        os.replace(tmp, arq)
+        trocar(tmp, arq)
     except OSError:
         pass  # sem cache só fica mais lento
     return fontes_

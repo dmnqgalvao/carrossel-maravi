@@ -7,6 +7,9 @@ caminho do Python que o Claude deve usar.
 
   python3 instalar.py          confere e instala o que faltar
   python3 instalar.py --dev    instala também o pytest
+
+No Windows, em vez de `python3`: `py -3` (ou `python`). Lá o caminho do Python sai com barras normais
+(C:/Users/.../Scripts/python.exe), que o Git Bash, o PowerShell e o cmd entendem.
 """
 
 import argparse
@@ -56,6 +59,22 @@ def python_do_venv(pasta):
     return os.path.join(pasta, "bin", "python")
 
 
+def caminho_pra_comando(caminho):
+    """No Windows, com barras normais: a barra invertida some quando o Git Bash lê o caminho sem aspas."""
+    return caminho.replace("\\", "/") if platform.system() == "Windows" else caminho
+
+
+def saida_em_utf8():
+    """A linha JSON em UTF-8 também no Windows (lá a saída viria na página de código do sistema)."""
+    if platform.system() != "Windows":
+        return
+    for fluxo in (sys.stdout, sys.stderr):
+        try:
+            fluxo.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
+
+
 def falhar(erro, codigo):
     print(json.dumps({"ok": False, "erro": erro}, ensure_ascii=False))
     sys.exit(codigo)
@@ -98,7 +117,8 @@ def versao_python():
 def navegador_abre(py):
     """(True, "") se o navegador do venv abre e fecha de verdade; (False, o que ele disse) se não."""
     try:
-        r = subprocess.run([py, "-c", ABRIR_NAVEGADOR], capture_output=True, text=True, timeout=180)
+        r = subprocess.run([py, "-c", ABRIR_NAVEGADOR], capture_output=True, encoding="utf-8", errors="replace",
+                           timeout=180)
     except (OSError, subprocess.SubprocessError) as e:
         return False, str(e)
     if r.returncode == 0:
@@ -128,6 +148,7 @@ def erro_do_navegador(py, motivo):
 
 
 def main():
+    saida_em_utf8()
     ap = argparse.ArgumentParser()
     ap.add_argument("--dev", action="store_true", help="instala também o pytest")
     a = ap.parse_args()
@@ -164,7 +185,7 @@ def main():
             if not ok:
                 falhar(erro_do_navegador(py, motivo), 4)
 
-    print(json.dumps({"ok": True, "python": py}, ensure_ascii=False))
+    print(json.dumps({"ok": True, "python": caminho_pra_comando(py)}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

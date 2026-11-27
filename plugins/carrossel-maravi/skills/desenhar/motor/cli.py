@@ -15,7 +15,7 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from motor import (buscar, canva, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
-                   projeto, prova, referencia, render, repertorio, servidor, versao)
+                   projeto, prova, referencia, render, repertorio, servidor, sistema, versao)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -626,4 +626,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    sistema.saida_em_utf8()
     sys.exit(main())

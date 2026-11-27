@@ -246,7 +246,7 @@ def _cm(dados, *args):
     import subprocess
     import sys
     cli = os.path.join(os.path.dirname(BUNDLE), "motor", "cli.py")
-    return subprocess.run([sys.executable, cli, "fonte", "listar"] + list(args), capture_output=True, text=True,
+    return subprocess.run([sys.executable, cli, "fonte", "listar"] + list(args), capture_output=True, encoding="utf-8",
                           env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
 
 

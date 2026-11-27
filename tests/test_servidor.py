@@ -5,6 +5,7 @@ import re
 
 import pytest
 
+from ajuda_sistema import WINDOWS, grupo_novo, pedir_pra_fechar
 from ajuda_tela import cards_de_exemplo, criar_fotos, pedido, resposta
 from motor import cli, projeto
 from motor.servidor import CSP, Servidor
@@ -246,7 +247,9 @@ def test_servir_abre_um_arquivo_e_o_segredo_nao_vai_no_argv(prj, monkeypatch, ca
     segredo = re.search(r"#s=(\S+)", saida).group(1)          # a linha do terminal continua com o endereço
     assert len(chamadas) == 1 and chamadas[0][:2] == ["open", "-a"]
     assert not any(segredo in parte for parte in chamadas[0])
-    assert vistos["alvo"].endswith(".html") and vistos["modo"] == 0o600 and vistos["pasta"] == 0o700
+    assert vistos["alvo"].endswith(".html")
+    if not WINDOWS:   # no Windows a permissão é a da pasta temporária da pessoa, que já é só dela
+        assert vistos["modo"] == 0o600 and vistos["pasta"] == 0o700
     assert segredo in vistos["conteudo"] and "location.replace" in vistos["conteudo"]
     assert not os.path.exists(vistos["alvo"]) and not os.path.exists(os.path.dirname(vistos["alvo"]))   # apagado
 
@@ -278,13 +281,13 @@ print("fechou", flush=True)
 
 
 def test_sigterm_fecha_como_ctrl_c_e_apaga_a_entrada(prj, dados):
-    import signal
     import subprocess
     import sys
     skill = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                          "plugins", "carrossel-maravi", "skills", "desenhar")
     p = subprocess.Popen([sys.executable, "-c", _SERVIR, skill, prj], stdout=subprocess.PIPE,
-                         stderr=subprocess.PIPE, text=True, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
+                         stderr=subprocess.PIPE, encoding="utf-8", env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados),
+                         **grupo_novo())
     try:
         entrada = None
         for linha in p.stdout:
@@ -292,7 +295,7 @@ def test_sigterm_fecha_como_ctrl_c_e_apaga_a_entrada(prj, dados):
                 entrada = linha.split(" ", 1)[1].strip()
                 break
         assert entrada and os.path.exists(entrada)
-        p.send_signal(signal.SIGTERM)
+        pedir_pra_fechar(p)                  # SIGTERM; no Windows, o Ctrl+Break
         resto, erro = p.communicate(timeout=20)
     finally:
         if p.poll() is None:
@@ -351,7 +354,8 @@ def _ligar(prj, dados):
     import subprocess
     import sys
     p = subprocess.Popen([sys.executable, "-c", _SERVIR_SEM_ABRIR, _SKILL, prj], stdout=subprocess.PIPE,
-                         stderr=subprocess.PIPE, text=True, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
+                         stderr=subprocess.PIPE, encoding="utf-8", env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados),
+                         **grupo_novo())
     for linha in p.stdout:
         if linha.startswith("tela aberta em "):
             return p, linha.split("tela aberta em ", 1)[1].strip()
@@ -360,9 +364,8 @@ def _ligar(prj, dados):
 
 
 def _fechar(p):
-    import signal
     if p.poll() is None:
-        p.send_signal(signal.SIGTERM)
+        pedir_pra_fechar(p)
         try:
             p.communicate(timeout=20)
         finally:
@@ -385,7 +388,7 @@ def test_servir_de_novo_repete_o_endereco(prj, dados):
         t = _tela_json(prj)
         assert t["pid"] == p.pid and endereco == "http://127.0.0.1:%d/#s=%s" % (t["porta"], t["segredo"])
         r = subprocess.run([sys.executable, os.path.join(_SKILL, "motor", "cli.py"), "servir", prj, "--sem-abrir"],
-                           capture_output=True, text=True, timeout=30, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
+                           capture_output=True, encoding="utf-8", timeout=30, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
         assert r.returncode == 0, r.stderr
         assert "tela aberta em %s" % endereco in r.stdout and "já estava aberta" in r.stdout
         assert _tela_json(prj)["pid"] == p.pid          # o arquivo continua o da tela de verdade
@@ -424,6 +427,7 @@ def test_tela_json_de_processo_morto_e_trocado(prj, dados, conteudo):
         _fechar(p)
 
 
+@pytest.mark.skipif(WINDOWS, reason="permissão 0600 é do Unix; no Windows vale a da pasta do projeto")
 def test_tela_json_e_so_da_dona(prj, dados):
     import stat
     p, _ = _ligar(prj, dados)

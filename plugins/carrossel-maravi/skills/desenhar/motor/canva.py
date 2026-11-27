@@ -160,7 +160,7 @@ def _precisa_do_fonttools():
     except ImportError:
         raise render.ErroRender(
             "falta uma peça do plugin pra preparar as fontes do PDF (fontTools). Rode o instalador de novo: "
-            "python3 %s" % render.INSTALADOR)
+            + render.rodar_instalador())
 
 
 def _fonte_da_voz(m, voz):

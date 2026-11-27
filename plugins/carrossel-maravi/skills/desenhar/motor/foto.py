@@ -19,14 +19,13 @@ import os
 import shutil
 import ssl
 import subprocess
-import sys
 import tempfile
 import urllib.error
 import urllib.request
 
 from PIL import Image, ImageOps
 
-from . import dados_dir, dentro, gravar_por_troca
+from . import dados_dir, dentro, gravar_por_troca, sistema, trocar
 
 # revisão fixa do repositório do modelo (o commit, não o "main", que pode mudar) e o SHA-256 do arquivo
 URL_MODELO = ("https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12"
@@ -68,7 +67,10 @@ def _abrir(caminho):
             return img
     except (OSError, ValueError, Image.DecompressionBombError):
         pass
-    if caminho.lower().endswith(".heic") and sys.platform == "darwin" and shutil.which("sips"):
+    if caminho.lower().endswith(".heic") and not sistema.mac():
+        raise ErroFoto("não consegui abrir %s: foto HEIC (do iPhone) só se converte no Mac; exporte em JPG "
+                       "(no iPhone: Ajustes > Câmera > Formatos > Mais Compatível)" % nome)
+    if caminho.lower().endswith(".heic") and shutil.which("sips"):
         with tempfile.TemporaryDirectory() as tmp:
             saida = os.path.join(tmp, "foto.jpg")
             r = subprocess.run(["sips", "-s", "format", "jpeg", caminho, "--out", saida],
@@ -112,7 +114,7 @@ def importar(origem, pasta_prj):
     img = img.convert("RGBA" if png else "RGB")
     pasta = _pasta_do_projeto(pasta_prj, "fotos")
     os.makedirs(pasta, exist_ok=True)
-    stem = os.path.splitext(os.path.basename(origem))[0].lower()
+    stem = sistema.fora_do_reservado(os.path.splitext(os.path.basename(origem))[0].lower())
     nome = _nome_livre(pasta, stem, ".png" if png else ".jpg")
     opcoes = {"icc_profile": icc} if icc else {}
     if png:
@@ -157,7 +159,7 @@ def _baixar_modelo(caminho):
             os.remove(tmp)
             raise ErroFoto("o modelo que acha a pessoa na foto veio diferente do esperado (o conteúdo não é o "
                            "esperado, SHA-256 %s). Não usei o arquivo: tente de novo mais tarde." % soma.hexdigest())
-        os.replace(tmp, caminho)
+        trocar(tmp, caminho)
     except (urllib.error.URLError, OSError) as e:
         if os.path.exists(tmp):
             os.remove(tmp)

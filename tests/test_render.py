@@ -68,7 +68,7 @@ def _medida(medidas, peca):
 
 def _cli(*args):
     env = dict(os.environ)
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8", env=env)
 
 
 # ---------------------------------------------------------------- captura sob carga (sem navegador)
@@ -713,7 +713,7 @@ def test_fundo_sem_texto_tira_so_as_letras(tmp_path):
 def test_sem_chromium_pede_o_instalador(tmp_path):
     pasta = _prj(tmp_path, [_card([_texto("p1", "oi")])])
     env = dict(os.environ, PLAYWRIGHT_BROWSERS_PATH=str(tmp_path / "sem-navegador"))
-    r = subprocess.run([sys.executable, CLI, "medir", pasta], capture_output=True, text=True, env=env)
+    r = subprocess.run([sys.executable, CLI, "medir", pasta], capture_output=True, encoding="utf-8", env=env)
     assert r.returncode == 2
     assert "instalar.py" in r.stderr and "navegador" in r.stderr
 

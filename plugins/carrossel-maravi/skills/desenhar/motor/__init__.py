@@ -2,6 +2,11 @@
 
 import os
 import tempfile
+import time
+
+from motor import sistema
+
+TEMPO_TROCA = 3.0   # s que a troca espera, no Windows, quem está lendo o arquivo largar ele
 
 
 def dados_dir():
@@ -15,11 +20,26 @@ def dentro(caminho, pasta):
     """O caminho real (links resolvidos, sem `..`) está dentro da pasta real, ou é ela?
 
     É a única conferência de contenção do motor: vale pra tudo que grava, apaga ou deixa ler."""
-    caminho, pasta = os.path.realpath(caminho), os.path.realpath(pasta)
+    # normcase: no Windows `C:\Fotos` e `c:\fotos` são a mesma pasta (no Mac e no Linux não muda nada)
+    caminho, pasta = os.path.normcase(os.path.realpath(caminho)), os.path.normcase(os.path.realpath(pasta))
     try:
         return os.path.commonpath([caminho, pasta]) == pasta
     except ValueError:  # discos diferentes no Windows
         return False
+
+
+def trocar(origem, destino):
+    """`os.replace`, que no Windows falha enquanto outro processo lê o destino (a tela lendo o projeto.json
+    enquanto o `cm` grava): lá tenta de novo por alguns segundos antes de desistir."""
+    fim = time.monotonic() + TEMPO_TROCA
+    while True:
+        try:
+            os.replace(origem, destino)
+            return
+        except PermissionError:
+            if not sistema.windows() or time.monotonic() >= fim:
+                raise
+            time.sleep(0.05)
 
 
 def gravar_por_troca(caminho, gravar):
@@ -33,8 +53,8 @@ def gravar_por_troca(caminho, gravar):
         gravar(tmp)
         mascara = os.umask(0)
         os.umask(mascara)
-        os.chmod(tmp, 0o666 & ~mascara)  # o mkstemp cria só pra dona; o arquivo final segue o padrão
-        os.replace(tmp, caminho)
+        os.chmod(tmp, 0o666 & ~mascara)  # o mkstemp cria só pra dona; o arquivo final segue o padrão (no
+        trocar(tmp, caminho)             # Windows o chmod só mexe no "somente leitura", que fica desligado)
     except BaseException:
         if os.path.lexists(tmp):
             os.remove(tmp)

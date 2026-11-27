@@ -28,7 +28,7 @@ def _dados(dados):
 def _cli(*args, **env):
     e = dict(os.environ)
     e.update(env)
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=e)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8", env=e)
 
 
 def _cru(pasta, cards=(), marca_=None):

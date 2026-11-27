@@ -19,7 +19,7 @@ PRETO, BRANCO = (0, 0, 0), (1, 1, 1)
 
 def rodar(dados, *args):
     env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8", env=env)
 
 
 def fazer_pdf(caminho, paginas, largura=810, altura=1012.5):

@@ -11,13 +11,19 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import url2pathname
 
-from motor import dentro, fontes, gravar_por_troca, marca, projeto
+from motor import dentro, fontes, gravar_por_troca, marca, projeto, sistema
 from motor.fontes import ErroFonte
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGINA = os.path.join(SKILL, "app", "render.html")
 PAGINA_PDF = os.path.join(SKILL, "app", "pdf.html")
 INSTALADOR = os.path.join(SKILL, "instalar.py")
+
+
+def rodar_instalador():
+    """A linha de comando que roda o instalador neste sistema (`python3 …` ou, no Windows, `py -3 …`)."""
+    return '%s "%s"' % (sistema.comando_python(), sistema.caminho_pra_comando(INSTALADOR))
+
 CARD_L = 1080
 CARD_A = 1350
 SOMBRA_FOLGA = 200  # px em volta do texto que a mancha da sombra (desfoque de 60 px) pode ocupar
@@ -159,7 +165,7 @@ class Sessao:
             self.__exit__(None, None, None)
             raise ErroRender(
                 "não consegui abrir o navegador invisível que desenha os cards (%s). "
-                "Rode o instalador: python3 %s" % (str(e).splitlines()[0] if str(e) else type(e).__name__, INSTALADOR))
+                "Rode o instalador: %s" % (str(e).splitlines()[0] if str(e) else type(e).__name__, rodar_instalador()))
         return self
 
     def __exit__(self, *exc):

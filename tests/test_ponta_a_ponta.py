@@ -12,6 +12,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 
@@ -123,7 +124,7 @@ def fotos_sinteticas(pasta):
 
 def _cm(*args, **kw):
     """Roda o `cm` como a skill roda: outro processo, com a pasta de dados temporária do teste."""
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True,
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8",
                           env=dict(os.environ), **kw)
 
 
@@ -496,7 +497,7 @@ def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
 def test_ponta_a_ponta_com_a_tela(tmp_path, dados, navegador):
     """O `cm servir` de verdade, noutro processo: a tela abre, um arraste vai pro projeto, um `cm peca mudar`
     aparece na tela, o PDF do Canva sai, e Ctrl+C fecha a tela e tira o `.tela.json`."""
-    import signal
+    from ajuda_sistema import grupo_novo, pedir_pra_fechar
     pytest.importorskip("fontTools")
     prj = _ok(_cm("novo", "Com a tela", cwd=str(tmp_path))).strip()
     fotos_sinteticas(os.path.join(prj, "fotos"))
@@ -513,7 +514,7 @@ def test_ponta_a_ponta_com_a_tela(tmp_path, dados, navegador):
     outra = next(p for p in capa["pecas"] if p["id"] != titulo["id"] and p["tipo"] == "texto")
 
     servir = subprocess.Popen([sys.executable, CLI, "servir", prj, "--sem-abrir"], stdout=subprocess.PIPE,
-                              stderr=subprocess.PIPE, text=True, env=dict(os.environ))
+                              stderr=subprocess.PIPE, encoding="utf-8", env=dict(os.environ), **grupo_novo())
     contexto = None
     try:
         endereco = None
@@ -564,7 +565,7 @@ def test_ponta_a_ponta_com_a_tela(tmp_path, dados, navegador):
         if contexto is not None:
             contexto.close()
         if servir.poll() is None:
-            servir.send_signal(signal.SIGINT)        # o Ctrl+C
+            pedir_pra_fechar(servir, signal.SIGINT)   # o Ctrl+C (no Windows, o Ctrl+Break)
         try:
             servir.communicate(timeout=30)
         finally:

@@ -202,7 +202,7 @@ def test_alca_do_texto_muda_a_largura_e_grava_a_altura_medida(tela):
     depois = t.pagina.evaluate("() => CM.medidas(document.getElementById('palco-card'))[0].linhas")
     assert depois > antes
     gravada = p["a"]
-    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, text=True, env=dict(os.environ))
+    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, encoding="utf-8", env=dict(os.environ))
     assert r.returncode == 0, r.stderr
     medida = next(m for m in json.loads(r.stdout) if (m["card"], m["peca"]) == ("c2", "p1"))
     assert gravada > 0 and abs(gravada - medida["altura"]) <= 1

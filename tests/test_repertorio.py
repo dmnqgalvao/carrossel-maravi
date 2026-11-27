@@ -18,7 +18,7 @@ SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="
 
 def rodar(dados, *args, **kw):
     env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env, **kw)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8", env=env, **kw)
 
 
 def _png(caminho, cor=(200, 40, 40)):

@@ -163,7 +163,7 @@ def test_medida_na_tela_igual_a_do_cm_medir(tela):
     na_tela = t.pagina.evaluate("() => CM.medidas(document.getElementById('palco-card'))")
     cli = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                        "plugins", "carrossel-maravi", "skills", "desenhar", "motor", "cli.py")
-    r = subprocess.run([sys.executable, cli, "medir", t.pasta], capture_output=True, text=True, env=dict(os.environ))
+    r = subprocess.run([sys.executable, cli, "medir", t.pasta], capture_output=True, encoding="utf-8", env=dict(os.environ))
     assert r.returncode == 0, r.stderr
     for a, b in zip(na_tela, json.loads(r.stdout)):
         for k in ("x", "y", "l", "a", "largura", "altura"):

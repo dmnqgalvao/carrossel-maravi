@@ -8,7 +8,7 @@ import time
 import pytest
 
 from ajuda_tela import cards_de_exemplo, criar_fotos, esperar, esperar_salvo, pedido
-from motor import canva, projeto
+from motor import canva, projeto, sistema
 from motor.servidor import Servidor
 
 PAINEL = "#painel-exportar"
@@ -191,7 +191,7 @@ def test_parar_mata_a_exportacao(prj, monkeypatch):
     srv.parar()
     p, kw = abertos[0]
     assert p.wait(timeout=10) is not None and time.time() - inicio < 10
-    assert kw.get("start_new_session") is True
+    assert sistema.grupo_proprio().items() <= kw.items()     # num grupo próprio, pra morrer com o que abriu
 
 
 # ---------------------------------------------------------------- com navegador (exportação de verdade)

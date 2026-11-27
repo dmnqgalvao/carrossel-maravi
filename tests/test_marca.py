@@ -16,7 +16,7 @@ CLI = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 
 def rodar(dados, *args):
     env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8", env=env)
 
 
 def test_completar_preenche_padroes():

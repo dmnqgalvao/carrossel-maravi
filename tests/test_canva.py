@@ -337,7 +337,7 @@ def test_aviso_do_canva_contrai_de_o_e_de_a():
 
 def _cm(dados, *args):
     env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
-    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env, timeout=300)
+    return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, encoding="utf-8", env=env, timeout=300)
 
 
 def test_cli_exportar_canva(dados, tmp_path):
