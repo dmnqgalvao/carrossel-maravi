@@ -13,7 +13,7 @@ import threading
 import time
 import unicodedata
 
-from motor import dentro, sistema, trocar
+from motor import dentro, ler_bytes, sistema, trocar
 
 try:
     import fcntl
@@ -185,8 +185,7 @@ def novo(pasta_base, nome):
 def ler(pasta):
     arq = _caminho(pasta)
     try:
-        with open(arq, encoding="utf-8") as f:
-            dados = json.load(f)
+        dados = json.loads(ler_bytes(arq)[0].decode("utf-8"))
     except FileNotFoundError:
         raise ErroProjeto("não achei %s" % arq)
     except ValueError as e:
@@ -214,10 +213,9 @@ def versao(pasta):
         guardada = _versoes.get(arq)
         if guardada and guardada[0] == chave:
             return guardada[1]
-        with open(arq, "rb") as f:
-            st = os.fstat(f.fileno())   # a chave é a do arquivo que foi lido, mesmo se trocaram no meio
-            chave = (st.st_mtime_ns, st.st_size, st.st_ino)
-            v = hashlib.sha256(f.read()).hexdigest()[:16]
+        bruto, st = ler_bytes(arq)   # a chave é a do arquivo que foi lido, mesmo se trocaram no meio
+        chave = (st.st_mtime_ns, st.st_size, st.st_ino)
+        v = hashlib.sha256(bruto).hexdigest()[:16]
     except FileNotFoundError:
         raise ErroProjeto("não achei %s" % arq)
     _versoes[arq] = (chave, v)

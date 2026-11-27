@@ -308,3 +308,33 @@ def test_trava_do_windows_fica_escondida(prj):
     caminho = os.path.join(os.path.realpath(prj), projeto.ARQUIVO_TRAVA)
     atributos = ctypes.windll.kernel32.GetFileAttributesW(caminho)
     assert atributos != -1 and atributos & 0x2
+
+
+def test_ler_o_projeto_espera_quem_troca_no_windows(no_windows, monkeypatch, tmp_path):
+    """No Windows, abrir o projeto.json no instante em que outro processo o troca dá PermissionError: a leitura
+    (do projeto e da versão) tenta de novo em vez de quebrar."""
+    import builtins
+    from motor import projeto
+    pasta = str(tmp_path / "prj")
+    projeto.gravar(pasta, {"versao": 1, "nome": "teste", "cards": []})
+    abrir, falhas = builtins.open, []
+
+    def abrir_ocupado(caminho, *a, **k):
+        if str(caminho).endswith(projeto.ARQUIVO) and len(falhas) < 2:
+            falhas.append(1)
+            raise PermissionError(13, "o arquivo está sendo trocado por outro processo")
+        return abrir(caminho, *a, **k)
+    monkeypatch.setattr(builtins, "open", abrir_ocupado)
+    assert projeto.ler(pasta)["nome"] == "teste" and len(falhas) == 2
+    falhas.clear()
+    projeto._versoes.clear()
+    assert len(projeto.versao(pasta)) == 16 and len(falhas) == 2
+
+
+def test_ler_fora_do_windows_nao_insiste(monkeypatch, tmp_path):
+    import builtins
+    from motor import ler_bytes
+    monkeypatch.setattr(sistema, "windows", lambda: False)
+    monkeypatch.setattr(builtins, "open", lambda *a, **k: (_ for _ in ()).throw(PermissionError(13, "não")))
+    with pytest.raises(PermissionError):
+        ler_bytes(str(tmp_path / "a"))

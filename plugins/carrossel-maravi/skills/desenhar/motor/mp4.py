@@ -186,7 +186,7 @@ def montar(sessao, card, destino):
     try:
         dados = []
         for v in videos:
-            caminho = os.path.realpath(os.path.join(pasta, v["arquivo"]))
+            caminho = os.path.realpath(os.path.join(pasta, *v["arquivo"].replace("\\", "/").split("/")))
             if not dentro(caminho, os.path.join(pasta, "fotos")) or not os.path.isfile(caminho):
                 raise video.ErroVideo("o vídeo %s não está em fotos/ do projeto (ou é um atalho pra fora dele)"
                                       % v["arquivo"])

@@ -249,7 +249,7 @@ def garantir_quadro(pasta_prj, arquivo, segundos):
     video = os.path.join(pasta_prj, "fotos", nome)
     if not eh_video(nome) or not os.path.isfile(video) or not dentro(video, pasta_prj):
         raise ErroVideo("não achei o vídeo %s em fotos/ do projeto" % arquivo)
-    destino = os.path.join(pasta_prj, arquivo_do_quadro("fotos/" + nome, segundos))
+    destino = os.path.join(pasta_prj, *arquivo_do_quadro("fotos/" + nome, segundos).split("/"))
     if os.path.isfile(destino) and os.path.getmtime(destino) >= os.path.getmtime(video):
         return destino
     analise = os.path.dirname(destino)

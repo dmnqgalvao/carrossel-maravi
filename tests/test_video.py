@@ -225,7 +225,8 @@ def test_rodar_estourou_o_tempo_mata_o_ffmpeg(monkeypatch):
 
     def popen(*a, **k):
         p = original(*a, **k)
-        abertos.append(p)
+        if os.path.basename(str(a[0][0])).lower() != "taskkill":    # no Windows, matar a árvore chama o taskkill
+            abertos.append(p)
         return p
     matar = sistema.matar_arvore
     monkeypatch.setattr(subprocess, "Popen", popen)

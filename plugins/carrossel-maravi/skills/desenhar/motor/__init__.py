@@ -42,6 +42,21 @@ def trocar(origem, destino):
             time.sleep(0.05)
 
 
+def ler_bytes(caminho):
+    """Os bytes do arquivo. No Windows, abrir falha com PermissionError no instante em que outro processo troca
+    o arquivo (o `trocar` de quem grava): lá tenta de novo por alguns segundos antes de desistir.
+    Devolve (bytes, os.stat do arquivo lido)."""
+    fim = time.monotonic() + TEMPO_TROCA
+    while True:
+        try:
+            with open(caminho, "rb") as f:
+                return f.read(), os.fstat(f.fileno())
+        except PermissionError:
+            if not sistema.windows() or time.monotonic() >= fim:
+                raise
+            time.sleep(0.05)
+
+
 def gravar_por_troca(caminho, gravar):
     """Grava num temporário da mesma pasta e troca no lugar: um link no caminho é trocado, nunca seguido.
 

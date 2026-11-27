@@ -509,7 +509,7 @@ class Servidor:
                 arquivo = v.get("arquivo")
                 if not isinstance(arquivo, str) or arquivo in saida:
                     continue
-                caminho = os.path.join(self.pasta, arquivo)
+                caminho = os.path.join(self.pasta, *arquivo.split("/"))
                 try:
                     st = os.stat(caminho)
                 except OSError:
@@ -688,7 +688,7 @@ class Servidor:
 
     def _info_agora(self, arquivo):
         """O info do vídeo (lido agora se não está guardado), ou None."""
-        caminho = os.path.join(self.pasta, arquivo)
+        caminho = os.path.join(self.pasta, *arquivo.split("/"))
         if not dentro(caminho, self.pasta) or not os.path.isfile(caminho):
             return None
         st = os.stat(caminho)

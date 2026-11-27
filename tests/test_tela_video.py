@@ -76,23 +76,33 @@ def test_video_no_palco_toca_por_cima_do_quadro(tela):
     assert t.pagina.locator("#tira video").count() == 0
 
 
+def _deslizar(t, seletor, valor):
+    """Põe o valor no deslizante como a pessoa soltando ele ali (input e change), sem o `fill` do Playwright, que
+    recusa valor fora do `max`/`step` de um range de jeitos diferentes em cada sistema."""
+    t.pagina.evaluate("""([s, v]) => { const e = document.querySelector(s); e.value = String(v);
+      e.dispatchEvent(new Event('input', {bubbles: true})); e.dispatchEvent(new Event('change', {bubbles: true})); }""",
+                      [seletor, valor])
+
+
 def test_painel_do_video_corta_capa_som_e_pausa(tela):
     t = _abrir_tela(tela)
     _selecionar(t, "c2", 540, 800, "v1")
     t.pagina.wait_for_selector("#painel-foto:not([hidden]) #painel-video", timeout=5000)
+    # a duração vem do servidor, que lê o vídeo em segundo plano ("lendo" até ter: a tela pergunta de novo)
+    t.pagina.wait_for_function("() => typeof Tela.principal.estado.videos['fotos/clip.webm'] === 'object'",
+                               timeout=30000)
+    t.pagina.wait_for_function("() => /vídeo de/.test(document.getElementById('video-info').textContent)",
+                               timeout=10000)
     info = t.pagina.locator("#video-info").text_content()
     assert "vídeo de 2 s" in info and "sem som" in info and "MP4" in info
     assert t.pagina.locator("#foto-saturacao").count() == 1        # os ajustes da foto valem pro vídeo
-    t.pagina.fill("#video-inicio", "0.5")
-    t.pagina.dispatch_event("#video-inicio", "change")
+    _deslizar(t, "#video-inicio", 0.5)
     esperar(lambda: _peca(t, "c2", "v1").get("inicio") == 0.5)
-    t.pagina.fill("#video-fim", "1.5")
-    t.pagina.dispatch_event("#video-fim", "change")
+    _deslizar(t, "#video-fim", 1.5)
     esperar(lambda: _peca(t, "c2", "v1").get("fim") == 1.5)
     t.pagina.wait_for_function("() => /cortado: 1 s/.test(document.getElementById('video-info').textContent)",
                                timeout=5000)
-    t.pagina.fill("#video-quadro", "1.2")
-    t.pagina.dispatch_event("#video-quadro", "change")
+    _deslizar(t, "#video-quadro", 1.2)
     esperar(lambda: _peca(t, "c2", "v1").get("quadro") == 1.2)
     assert t.pagina.evaluate("() => Tela.video.tocando") is False      # mexer na capa pausa no quadro
     t.pagina.click("#video-som")

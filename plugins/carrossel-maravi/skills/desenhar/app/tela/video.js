@@ -16,6 +16,7 @@
   "use strict";
 
   var LIMITE_INSTAGRAM = 60;
+  var LIMITE_ENTRADA = 90;
   var tocando = true;
 
   function el(id) {
@@ -71,11 +72,16 @@
     }, 700);
   }
 
+  // a duração do vídeo: a do servidor, senão a do <video> do palco, senão a última que se soube dele (o palco
+  // recria o <video> a cada desenho, e ele fica sem duração até carregar de novo)
+  var duracoes = {};
+
   function duracaoDe(alvo) {
     var i = infoDe(alvo);
-    if (i && i.duracao) return i.duracao;
     var v = elementos()[0];
-    return v && isFinite(v.duration) && v.duration > 0 ? v.duration : null;
+    var d = i && i.duracao ? i.duracao : v && isFinite(v.duration) && v.duration > 0 ? v.duration : null;
+    if (d) duracoes[alvo.obj.arquivo] = d;
+    return d || duracoes[alvo.obj.arquivo] || null;
   }
 
   function corte(alvo) {
@@ -256,7 +262,8 @@
     var p = el("video-info");
     p.textContent = partes.join(" · ");
     p.classList.toggle("video-aviso", aviso || S().temFfmpeg === false);
-    var max = d != null ? arred(d, 2) : Math.max(c.inicio, alvo.obj.quadro || 0, c.fim || 0, 1);
+    // sem a duração ainda, o deslizante vai até o limite de entrada (90 s): nunca corta o que a pessoa escolheu
+    var max = d != null ? arred(d, 2) : Math.max(c.inicio, alvo.obj.quadro || 0, c.fim || 0, LIMITE_ENTRADA);
     [["video-inicio", c.inicio], ["video-fim", c.fim != null ? c.fim : max], ["video-quadro",
       alvo.obj.quadro != null ? alvo.obj.quadro : c.inicio]].forEach(function (x) {
       var faixa = el(x[0]);
