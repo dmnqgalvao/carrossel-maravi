@@ -22,7 +22,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import quote, unquote, urlsplit
 
-from motor import dentro, fontes, marca, projeto
+from motor import conferir, dentro, fontes, marca, projeto
 from motor.marca import ErroMarca
 from motor.projeto import ErroProjeto
 
@@ -129,7 +129,7 @@ class Servidor:
         css = fontes.css(m, url_de=self._url_da_fonte(tabela))
         self._fontes = tabela
         return {"projeto": dados, "versao": antes, "css_fontes": css, "fontes": {},
-                "falta_fonte": fontes.faltando(m), "guias": {}}
+                "falta_fonte": fontes.faltando(m), "guias": conferir.guias(dados)}
 
     def _com_marca(self, dados):
         dados["marca"] = marca.conferir_do_projeto(dados["marca"])
@@ -140,14 +140,15 @@ class Servidor:
         Só os cards: marca, conceito e nome do projeto a tela nunca muda."""
         try:
             dados, v = projeto.gravar_cards_se(self.pasta, cards, base)
-            return 200, {"versao": v, "projeto": self._com_marca(dados)}
+            dados = self._com_marca(dados)
+            return 200, {"versao": v, "projeto": dados, "guias": conferir.guias(dados)}
         except projeto.ErroConflito as e:
             try:
                 atual = self._com_marca(e.dados)
             except ErroMarca as em:
                 return 500, {"erro": "projeto", "msg": str(em)}
             return 409, {"erro": "conflito", "msg": "o projeto mudou enquanto a tela gravava",
-                         "projeto": atual, "versao": e.versao}
+                         "projeto": atual, "versao": e.versao, "guias": conferir.guias(atual)}
         except ErroMarca as e:
             return 500, {"erro": "projeto", "msg": str(e)}
         except ErroProjeto as e:

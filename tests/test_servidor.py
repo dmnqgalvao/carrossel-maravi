@@ -70,7 +70,10 @@ def test_api_projeto_traz_marca_completa_e_versao(srv, prj):
     m = dados["projeto"]["marca"]
     assert m["cores"]["acento"] and m["fontes"]["grita"]["familia"] and m["margem"]
     assert [c["id"] for c in dados["projeto"]["cards"]] == ["c1", "c2", "c3"]
-    assert dados["falta_fonte"] == [] and dados["guias"] == {}
+    assert dados["falta_fonte"] == []
+    assert dados["guias"] == {"c1": {"margens": [108] * 4, "assinatura": None},
+                              "c2": {"margens": [108] * 4, "assinatura": None},
+                              "c3": {"margens": [108] * 4, "assinatura": 1136}}
     assert "@font-face" in dados["css_fontes"]
     _, cab, _ = resposta(srv, "/api/projeto")
     assert cab["cache-control"] == "no-store" and cab["referrer-policy"] == "no-referrer"

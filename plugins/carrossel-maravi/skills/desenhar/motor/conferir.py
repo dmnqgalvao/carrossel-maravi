@@ -459,6 +459,20 @@ def _a3(ctx):
             yield achado
 
 
+def guias(projeto, medidas=None):
+    """{card_id: {"margens": [esq, cima, dir, baixo], "assinatura": y | None}}: as linhas que a tela desenha por
+    cima do card. A mesma conta do A3: as margens da marca (ou de dentro da moldura) e, se há assinatura no pé,
+    o y até onde um texto pode descer (o topo dela menos RESPIRO_DA_ASSINATURA)."""
+    ctx = _Ctx(projeto, medidas, {}, {})
+    saida = {}
+    for card in ctx.cards:
+        margens, _ = _margens(ctx, card)
+        topo = _topo_da_assinatura_do_pe(ctx, card)
+        saida[card["id"]] = {"margens": list(margens),
+                             "assinatura": None if topo is None else topo - RESPIRO_DA_ASSINATURA}
+    return saida
+
+
 def _palavras(peca):
     return contar_palavras(_trechos(peca))
 

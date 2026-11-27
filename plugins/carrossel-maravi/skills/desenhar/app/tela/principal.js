@@ -10,7 +10,10 @@
  *   Tela.principal.mudou(op, chave)     um gesto: aplica, redesenha e grava 400 ms depois do último
  *   Tela.principal.gravarAgora()        grava já (ao soltar um arraste, antes de exportar)
  *   Tela.principal.desfazer() / refazer()
+ *   Tela.principal.mudouMedindo(op, chave) -> Promise   o mesmo, mas antes mede a altura dos textos e tarjas
+ *                                       que a operação mexe e junta o `a` medido nela (como o `cm medir` gravaria)
  *   Tela.principal.abrir(id)            abre o card no palco
+ *   Tela.principal.redesenharAberto()   desenha de novo só o card aberto (um gesto cancelado no meio)
  *   Tela.principal.segurar(bool)        SÓ PARA TESTE: com true a fila não grava (pra simular duas mãos
  *                                       ao mesmo tempo); com false grava o que ficou
  *
@@ -138,6 +141,7 @@
     moldura.style.width = CARD_L * escala + "px";
     moldura.style.height = CARD_A * escala + "px";
     el("palco-card").style.transform = "scale(" + escala + ")";
+    if (S.atual) window.Tela.palco.desenhou();
   }
 
   function desenharAberto() {
@@ -146,10 +150,82 @@
     marcarAberto();
     if (!card) {
       alvo.textContent = "";
+      window.Tela.palco.desenhou();
       return Promise.resolve();
     }
     ajustarPalco();
-    return desenharEm(card, alvo);
+    return desenharEm(card, alvo).then(function () {
+      window.Tela.palco.desenhou();
+    });
+  }
+
+  function redesenharAberto() {
+    return emFila(desenharAberto);
+  }
+
+  // ---------------------------------------------------------------- altura dos textos
+
+  // as peças (card, peca) que uma operação mexe
+  function pecasDa(op, lista) {
+    lista = lista || [];
+    if (op.op === "peca") lista.push([op.card, op.peca]);
+    else if (op.op === "lote") op.ops.forEach(function (sub) {
+      pecasDa(sub, lista);
+    });
+    return lista;
+  }
+
+  function medidor() {
+    var m = el("medidor");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "medidor";
+      m.className = "medidor";
+      m.setAttribute("aria-hidden", "true");
+      document.body.appendChild(m);
+    }
+    return m;
+  }
+
+  // a operação com o `a` medido de cada texto e tarja de largura fixa que ela mexe: desenha o card como vai
+  // ficar num alvo escondido, em escala 1, e mede como o `cm medir`
+  function comAltura(op) {
+    var E = window.Tela.estado;
+    var depois = E.aplicar(S.atual, op);
+    var alvos = pecasDa(op).filter(function (cp) {
+      var p = E.acharPeca(depois, cp[0], cp[1]);
+      return p && (p.tipo === "texto" || (p.tipo === "tarja" && p.l));
+    });
+    var cards = alvos.map(function (cp) {
+      return cp[0];
+    }).filter(function (c, i, todos) {
+      return todos.indexOf(c) === i;
+    });
+    if (!cards.length) return Promise.resolve(op);
+    var alturas = {};
+    var alvo = medidor();
+    return cards
+      .reduce(function (antes, id) {
+        return antes.then(function () {
+          return desenharEm(E.acharCard(depois, id), alvo).then(function () {
+            window.CM.medidas(alvo).forEach(function (m) {
+              alturas[m.card + "/" + m.peca] = Math.round(m.altura * 100) / 100;
+            });
+          });
+        });
+      }, Promise.resolve())
+      .then(function () {
+        alvo.textContent = "";
+        var nova = JSON.parse(JSON.stringify(op));
+        (function juntar(o) {
+          if (o.op === "lote") return o.ops.forEach(juntar);
+          var a = alturas[o.card + "/" + o.peca];
+          if (o.op === "peca" && a != null && alvos.some(function (cp) {
+            return cp[0] === o.card && cp[1] === o.peca;
+          })) o.campos.a = a;
+        })(nova);
+        return nova;
+      });
   }
 
   function emFila(trabalho) {
@@ -246,6 +322,7 @@
     gravacao.frase = "";
     S.base = dados.projeto;
     S.versao = dados.versao;
+    if (dados.guias) S.guias = dados.guias;
     S.pendentes.splice(0, enviados);
     S.atual = S.pendentes.reduce(window.Tela.estado.aplicar, S.base);
     raiz.dataset.versao = S.versao;
@@ -263,6 +340,7 @@
     novo.pendentes = r.pendentes;
     novo.atual = r.pendentes.reduce(E.aplicar, deles);
     reiniciar(novo);
+    if (dados.guias) S.guias = dados.guias;
     raiz.dataset.versao = S.versao;
     gravacao.frase = "";
     if (r.descartados.length) {
@@ -306,6 +384,20 @@
   }
 
   // ---------------------------------------------------------------- gestos
+
+  function mudouMedindo(op, chave) {
+    if (!S.atual) return Promise.resolve();
+    S.medindo = (S.medindo || 0) + 1;
+    return comAltura(op)
+      .then(function (nova) {
+        S.medindo--;
+        mudou(nova, chave);
+      }, function (e) {
+        S.medindo--;
+        mostrarAviso(String((e && e.message) || e).replace(/^CM: /, ""));
+        mudou(op, chave);
+      });
+  }
 
   function mudou(op, chave) {
     if (!S.atual) return;
@@ -360,6 +452,7 @@
     reiniciar(window.Tela.estado.criar(dados.projeto, dados.versao));
     S.cssFontes = dados.css_fontes || "";
     S.faltaFonte = dados.falta_fonte || [];
+    S.guias = dados.guias || {};
     el("nome-projeto").textContent = S.atual.nome || "";
     document.title = "carrossel maravi · " + (S.atual.nome || "");
     raiz.dataset.versao = S.versao;
@@ -388,7 +481,8 @@
   // ---------------------------------------------------------------- vigia do arquivo
 
   function ocupado() {
-    return gravacao.viajando || (S.pendentes && S.pendentes.length > 0);
+    // um gesto no meio (arraste, texto sendo editado) ou uma medida por fazer também seguram a releitura
+    return gravacao.viajando || (S.pendentes && S.pendentes.length > 0) || !!S.gesto || S.medindo > 0;
   }
 
   function vigiar() {
@@ -433,6 +527,8 @@
     iniciar: iniciar,
     abrir: abrir,
     mudou: mudou,
+    mudouMedindo: mudouMedindo,
+    redesenharAberto: redesenharAberto,
     gravarAgora: gravarAgora,
     desfazer: desfazer,
     refazer: refazer,

@@ -392,8 +392,7 @@ button {
 
 .palco-moldura {
   position: relative;
-  overflow: hidden;
-  border-radius: 6px;
+  border-radius: 2px;
   box-shadow: 0 10px 40px rgba(43, 43, 43, 0.12);
   background: var(--branco);
 }
@@ -401,8 +400,115 @@ button {
 .rodape {
   flex: none;
   display: flex;
-  gap: 16px;
+  gap: 8px;
   align-items: center;
+}
+
+.guia-botao {
+  padding: 4px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--grafite);
+  font: inherit;
+  font-size: 12px;
+}
+
+.guia-botao[aria-pressed="true"] {
+  border-color: var(--rosa);
+  color: var(--rosa-forte);
+}
+
+.guia-botao:disabled {
+  opacity: 0.45;
+}
+
+/* camadas por cima do card aberto: guias e seleção (px de tela, nunca dentro da section) */
+.palco-guias,
+.palco-camada {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.palco-guias[hidden] {
+  display: none;
+}
+
+.guia {
+  position: absolute;
+}
+
+.guia-v {
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--rosa);
+}
+
+.guia-h {
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed var(--rosa);
+}
+
+.guia[data-guia="assinatura"] {
+  border-top-color: var(--rosa-forte);
+}
+
+.guia-rotulo {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--rosa-forte);
+  color: var(--branco);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.selecao {
+  position: absolute;
+  box-sizing: border-box;
+  outline: 2px solid var(--rosa-forte);
+  outline-offset: 0;
+  transform-origin: center center;
+}
+
+.selecao-fundo {
+  outline-offset: -2px;
+}
+
+.alca {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 1.5px solid var(--rosa-forte);
+  border-radius: 2px;
+  background: var(--branco);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.alca-n, .alca-s { cursor: ns-resize; }
+.alca-e, .alca-w { cursor: ew-resize; }
+.alca-nw, .alca-se { cursor: nwse-resize; }
+.alca-ne, .alca-sw { cursor: nesw-resize; }
+
+/* onde a tela mede a altura de um texto antes de gravar: em escala 1, sem aparecer */
+.medidor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1350px;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: -1;
 }
 
 /* ---------------------------------------------------------------- coluna da direita */
@@ -464,6 +570,14 @@ button {
 
 .tela-palco .peca-recorte {
   pointer-events: none;
+}
+
+.palco-moldura {
+  touch-action: none;
+}
+
+.tela-palco .peca:not(.fundo) {
+  cursor: move;
 }
 
 /* o card não herda nada da tela: a entrelinha do bloco de texto depende da fonte herdada, e a medida

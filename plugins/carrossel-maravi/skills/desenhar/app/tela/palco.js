@@ -1,0 +1,408 @@
+/* carrossel maravi: o card aberto da tela (selecionar, arrastar, redimensionar, setas) e as guias.
+ *
+ * O card é desenhado pelo card.js em #palco-card, escalado por CSS. Seleção, alças e guias ficam em camadas
+ * próprias por cima (#palco-guias, #palco-camada), nunca dentro da `section` do card.
+ *
+ *   Tela.palco.abrir(card_id)          abre o card no palco (a seleção some se o card é outro)
+ *   Tela.palco.escala                  px de tela por px do card
+ *   Tela.palco.card                    o card que o palco mostra
+ *   Tela.palco.selecionar(id | "fundo" | null)
+ *   Tela.palco.selecao                 o id selecionado ("fundo", ou null)
+ *   Tela.palco.desenhou()              o principal chama depois de desenhar o card aberto (ou mudar a escala)
+ *   Tela.palco.redimensionar(caixa, alca, dx, dy, opcoes) -> {x, y, l, a}   a conta das alças, pura
+ *
+ * A cada troca de seleção sai o evento `tela:selecao` no document, com {detail: {card, selecao}}.
+ *
+ * Clique: a peça de cima no ponto (document.elementsFromPoint, que já respeita a rotação); o recorte não recebe
+ * clique (tela.css), então o texto atrás da pessoa continua clicável; fora de peça, o fundo. Arrastar mais de
+ * 3 px move a peça ao vivo e, ao soltar, grava {"op":"peca","campos":{x,y}} com inteiros; a foto leva junto o
+ * recorte dela (mesmo arquivo, mesma caixa), num lote. Setas movem 1 px (Shift: 10), juntando no desfazer.
+ * Alças: texto e tarja de largura fixa só as laterais (o `a` vem medido); tarja automática nenhuma; foto,
+ * forma e desenho os quatro cantos e as quatro laterais (Shift mantém a proporção). A borda oposta fica
+ * parada; peça girada redimensiona em volta do centro. Mínimo 20 px. O fundo não move nem redimensiona.
+ */
+(function () {
+  "use strict";
+
+  var CARD_L = 1080;
+  var CARD_A = 1350;
+  var LIMIAR_PX = 3;
+  var MINIMO = 20;
+  var TODAS = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
+  var LATERAIS = ["w", "e"];
+  var POSICAO = { nw: [0, 0], n: [50, 0], ne: [100, 0], e: [100, 50], se: [100, 100], s: [50, 100], sw: [0, 100], w: [0, 50] };
+  var ANCORA = { centro: 0.5, dir: 1 };
+  var SETAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+  var palco = { card: null, selecao: null, margem: true };
+  var gesto = null;
+
+  function el(id) {
+    return document.getElementById(id);
+  }
+
+  function P() {
+    return window.Tela.principal;
+  }
+
+  function S() {
+    return P().estado;
+  }
+
+  function E() {
+    return window.Tela.estado;
+  }
+
+  function copia(v) {
+    return JSON.parse(JSON.stringify(v));
+  }
+
+  function escala() {
+    var r = el("palco-card").getBoundingClientRect();
+    return r.width / CARD_L || 0;
+  }
+
+  // ---------------------------------------------------------------- a conta das alças (pura)
+
+  /* A caixa {x, y, l, a, rot} (px do card, sem rotação) puxada pela alça `alca` (n, ne, e… ) em (dx, dy) px do
+   * card. opcoes: {proporcao, minimo}. Reta: a borda oposta fica parada. Girada: o centro fica parado e o
+   * movimento conta nos eixos da peça. */
+  function redimensionar(c, alca, dx, dy, opcoes) {
+    var o = opcoes || {};
+    var minimo = o.minimo == null ? MINIMO : o.minimo;
+    var rot = c.rot || 0;
+    var r = (rot * Math.PI) / 180;
+    var du = dx * Math.cos(r) + dy * Math.sin(r);
+    var dv = -dx * Math.sin(r) + dy * Math.cos(r);
+    var sx = alca.indexOf("e") >= 0 ? 1 : alca.indexOf("w") >= 0 ? -1 : 0;
+    var sy = alca.indexOf("s") >= 0 ? 1 : alca.indexOf("n") >= 0 ? -1 : 0;
+    var vezes = rot ? 2 : 1;
+    var l = c.l + sx * du * vezes;
+    var a = c.a + sy * dv * vezes;
+    if (o.proporcao && c.l > 0 && c.a > 0) {
+      var fl = l / c.l;
+      var fa = a / c.a;
+      var f = sx && sy ? (Math.abs(fl - 1) >= Math.abs(fa - 1) ? fl : fa) : sx ? fl : fa;
+      f = Math.max(f, minimo / c.l, minimo / c.a);
+      l = c.l * f;
+      a = c.a * f;
+    } else {
+      if (sx) l = Math.max(l, minimo);
+      if (sy) a = Math.max(a, minimo);
+    }
+    if (rot) return { x: c.x + c.l / 2 - l / 2, y: c.y + c.a / 2 - a / 2, l: l, a: a };
+    return { x: sx < 0 ? c.x + c.l - l : c.x, y: sy < 0 ? c.y + c.a - a : c.y, l: l, a: a };
+  }
+
+  // ---------------------------------------------------------------- o que está no palco
+
+  function alvo() {
+    return el("palco-card");
+  }
+
+  function pecaDe(id) {
+    return S().atual ? E().acharPeca(S().atual, palco.card, id) : null;
+  }
+
+  function divDe(id) {
+    return alvo().querySelector('.peca[data-id="' + CSS.escape(id) + '"]');
+  }
+
+  function caixaDe(id) {
+    var lista;
+    try {
+      lista = window.CM.caixas(alvo());
+    } catch (e) {
+      return null;
+    }
+    for (var i = 0; i < lista.length; i++) if (lista[i].card === palco.card && lista[i].peca === id) return lista[i];
+    return null;
+  }
+
+  function alcasDe(p) {
+    if (!p) return [];
+    if (p.tipo === "texto") return LATERAIS;
+    if (p.tipo === "tarja") return p.l ? LATERAIS : [];
+    if (p.tipo === "foto" || p.tipo === "forma" || p.tipo === "desenho") return TODAS;
+    return [];
+  }
+
+  // os recortes que andam com a foto: o mesmo arquivo e a mesma caixa
+  function recortesDa(p) {
+    if (!p || p.tipo !== "foto") return [];
+    var card = E().acharCard(S().atual, palco.card);
+    return (card.pecas || []).filter(function (q) {
+      return q.tipo === "recorte" && q.arquivo === p.arquivo && q.x === p.x && q.y === p.y && q.l === p.l && q.a === p.a;
+    });
+  }
+
+  function pecaNoPonto(cx, cy) {
+    var raiz = alvo();
+    var lista = document.elementsFromPoint(cx, cy);
+    for (var i = 0; i < lista.length; i++) {
+      if (!raiz.contains(lista[i])) continue;
+      var p = lista[i].closest(".peca");
+      if (p && raiz.contains(p) && p.dataset.id && !p.classList.contains("fundo")) return p.dataset.id;
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- camadas de cima
+
+  function pintarGuias() {
+    var camada = el("palco-guias");
+    camada.textContent = "";
+    var g = (S().guias || {})[palco.card];
+    camada.hidden = !palco.margem || !g;
+    if (camada.hidden) return;
+    var k = escala();
+    var m = g.margens;
+    function linha(nome, vertical, pos, rotulo) {
+      var d = document.createElement("div");
+      d.className = "guia " + (vertical ? "guia-v" : "guia-h");
+      d.dataset.guia = nome;
+      if (vertical) d.style.left = pos * k + "px";
+      else d.style.top = pos * k + "px";
+      if (rotulo) {
+        var r = document.createElement("span");
+        r.className = "guia-rotulo";
+        r.textContent = rotulo;
+        d.appendChild(r);
+      }
+      camada.appendChild(d);
+    }
+    linha("esq", true, m[0]);
+    linha("dir", true, CARD_L - m[2]);
+    linha("cima", false, m[1]);
+    linha("baixo", false, CARD_A - m[3]);
+    if (g.assinatura != null) linha("assinatura", false, g.assinatura, "64 px da assinatura");
+  }
+
+  function porNaCaixa(d, c, k) {
+    d.style.left = c.x * k + "px";
+    d.style.top = c.y * k + "px";
+    d.style.width = c.l * k + "px";
+    d.style.height = c.a * k + "px";
+  }
+
+  function pintarSelecao() {
+    var camada = el("palco-camada");
+    camada.textContent = "";
+    if (!palco.selecao) return null;
+    var k = escala();
+    var d = document.createElement("div");
+    d.className = "selecao";
+    if (palco.selecao === "fundo") {
+      d.classList.add("selecao-fundo");
+      porNaCaixa(d, { x: 0, y: 0, l: CARD_L, a: CARD_A }, k);
+      camada.appendChild(d);
+      return d;
+    }
+    var c = caixaDe(palco.selecao);
+    if (!c) return null;
+    porNaCaixa(d, c, k);
+    if (c.rot) d.style.transform = "rotate(" + c.rot + "deg)";
+    alcasDe(pecaDe(palco.selecao)).forEach(function (nome) {
+      var a = document.createElement("div");
+      a.className = "alca alca-" + nome;
+      a.dataset.alca = nome;
+      a.style.left = POSICAO[nome][0] + "%";
+      a.style.top = POSICAO[nome][1] + "%";
+      d.appendChild(a);
+    });
+    camada.appendChild(d);
+    return d;
+  }
+
+  function pintar() {
+    if (!S().atual) return;
+    pintarGuias();
+    pintarSelecao();
+  }
+
+  function avisar() {
+    document.dispatchEvent(new CustomEvent("tela:selecao", { detail: { card: palco.card, selecao: palco.selecao } }));
+  }
+
+  function selecionar(id) {
+    if (id && id !== "fundo" && !pecaDe(id)) id = null;
+    var mudou = id !== palco.selecao;
+    palco.selecao = id || null;
+    pintarSelecao();
+    if (mudou) avisar();
+  }
+
+  function desenhou() {
+    var aberto = S().aberto;
+    if (aberto !== palco.card) {
+      palco.card = aberto;
+      palco.selecao = null;
+      avisar();
+    } else if (palco.selecao && palco.selecao !== "fundo" && !pecaDe(palco.selecao)) {
+      palco.selecao = null;
+      avisar();
+    }
+    pintar();
+  }
+
+  function abrir(id) {
+    return P().abrir(id);
+  }
+
+  // ---------------------------------------------------------------- gestos
+
+  function editando(no) {
+    return !!(no && no.closest && no.closest('[contenteditable="plaintext-only"], [contenteditable="true"]'));
+  }
+
+  function aoApertar(e) {
+    if (e.button !== 0 || !S().atual || editando(e.target)) return;
+    var alca = e.target.closest && e.target.closest(".alca");
+    if (alca) {
+      var c = caixaDe(palco.selecao);
+      var p = pecaDe(palco.selecao);
+      if (!c || !p) return;
+      e.preventDefault();
+      gesto = { tipo: "alca", alca: alca.dataset.alca, id: p.id, peca: copia(p), caixa: c, recortes: recortesDa(p),
+                x0: e.clientX, y0: e.clientY, k: escala(), andou: false };
+      return;
+    }
+    var id = pecaNoPonto(e.clientX, e.clientY);
+    selecionar(id || "fundo");
+    if (!id) return;
+    e.preventDefault();
+    var q = pecaDe(id);
+    gesto = { tipo: "mover", id: id, peca: copia(q), caixa: caixaDe(id), recortes: recortesDa(q),
+              x0: e.clientX, y0: e.clientY, k: escala(), andou: false };
+  }
+
+  // a nova caixa da peça (px do card) no meio de um gesto
+  function caixaNova(g, dx, dy, proporcao) {
+    if (g.tipo === "mover") return { x: g.caixa.x + dx, y: g.caixa.y + dy, l: g.caixa.l, a: g.caixa.a };
+    var c = { x: g.caixa.x, y: g.caixa.y, l: g.caixa.l, a: g.caixa.a, rot: g.caixa.rot };
+    return redimensionar(c, g.alca, dx, dy, { proporcao: proporcao && alcasDe(g.peca) === TODAS });
+  }
+
+  // os campos novos de uma peça, a partir de quanto a caixa andou (a peça guarda x da âncora e l sem a folga)
+  function camposNovos(g, p, n) {
+    var c = g.caixa;
+    var dl = n.l - c.l;
+    var campos = { x: Math.round(p.x + (n.x - c.x) + dl * (p.tipo === "tarja" ? ANCORA[p.ancora] || 0 : 0)) };
+    if (g.tipo === "mover" || (p.tipo !== "texto" && p.tipo !== "tarja")) campos.y = Math.round(p.y + (n.y - c.y));
+    if (g.tipo === "alca") {
+      campos.l = Math.round(p.l + dl);
+      if (p.tipo !== "texto" && p.tipo !== "tarja") campos.a = Math.round(p.a + (n.a - c.a));
+    }
+    return campos;
+  }
+
+  function aoMover(e) {
+    var g = gesto;
+    if (!g) return;
+    var dxt = e.clientX - g.x0;
+    var dyt = e.clientY - g.y0;
+    if (!g.andou && Math.sqrt(dxt * dxt + dyt * dyt) < LIMIAR_PX) return;
+    if (!g.andou) {
+      g.andou = true;
+      S().gesto = true;
+    }
+    var n = caixaNova(g, dxt / g.k, dyt / g.k, e.shiftKey);
+    g.ultima = n;
+    [g.peca].concat(g.recortes).forEach(function (p) {
+      var div = divDe(p.id);
+      if (!div) return;
+      var campos = camposNovos(g, p, n);
+      div.style.left = (campos.x != null ? campos.x : p.x) + "px";
+      if (campos.y != null) div.style.top = campos.y + "px";
+      if (campos.l != null) div.style.width = campos.l + "px";
+      if (campos.a != null) div.style.height = campos.a + "px";
+    });
+    var sel = el("palco-camada").querySelector(".selecao");
+    if (sel && g.caixa) porNaCaixa(sel, n, g.k);
+  }
+
+  function aoSoltar() {
+    var g = gesto;
+    gesto = null;
+    if (!g) return;
+    if (!g.andou || !g.ultima) return;
+    S().gesto = false;
+    var ops = [g.peca].concat(g.recortes).map(function (p) {
+      return { op: "peca", card: palco.card, peca: p.id, campos: camposNovos(g, p, g.ultima) };
+    });
+    var op = ops.length > 1 ? { op: "lote", ops: ops } : ops[0];
+    if (g.tipo === "alca" && (g.peca.tipo === "texto" || g.peca.tipo === "tarja")) {
+      P().mudouMedindo(op).then(P().gravarAgora);
+      return;
+    }
+    P().mudou(op);
+    P().gravarAgora();
+  }
+
+  function aoCancelar() {
+    if (gesto && gesto.andou) S().gesto = false;
+    gesto = null;
+    P().redesenharAberto();
+  }
+
+  function escrevendo(no) {
+    return no && (no.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(no.tagName));
+  }
+
+  function teclas(e) {
+    if (escrevendo(e.target) || !S().atual) return;
+    if (e.key === "Escape") {
+      if (palco.selecao) selecionar(null);
+      return;
+    }
+    var seta = SETAS[e.key];
+    if (!seta || e.metaKey || e.ctrlKey || e.altKey || !palco.selecao || palco.selecao === "fundo") return;
+    var p = pecaDe(palco.selecao);
+    if (!p) return;
+    e.preventDefault();
+    var passo = e.shiftKey ? 10 : 1;
+    var ops = [p].concat(recortesDa(p)).map(function (q) {
+      return { op: "peca", card: palco.card, peca: q.id, campos: { x: q.x + seta[0] * passo, y: q.y + seta[1] * passo } };
+    });
+    P().mudou(ops.length > 1 ? { op: "lote", ops: ops } : ops[0], palco.card + "/" + p.id + "/setas");
+  }
+
+  function iniciar() {
+    el("palco-moldura").addEventListener("pointerdown", aoApertar);
+    document.addEventListener("pointermove", aoMover);
+    document.addEventListener("pointerup", aoSoltar);
+    document.addEventListener("pointercancel", aoCancelar);
+    document.addEventListener("keydown", teclas);
+    // clicar no palco fora do card tira a seleção
+    el("palco").addEventListener("pointerdown", function (e) {
+      if (!el("palco-moldura").contains(e.target)) selecionar(null);
+    });
+    el("guia-margem").addEventListener("click", function () {
+      palco.margem = !palco.margem;
+      el("guia-margem").setAttribute("aria-pressed", palco.margem ? "true" : "false");
+      pintarGuias();
+    });
+  }
+
+  window.Tela = window.Tela || {};
+  window.Tela.palco = {
+    abrir: abrir,
+    selecionar: selecionar,
+    desenhou: desenhou,
+    redimensionar: redimensionar,
+  };
+  Object.defineProperty(window.Tela.palco, "escala", { get: escala });
+  Object.defineProperty(window.Tela.palco, "selecao", {
+    get: function () {
+      return palco.selecao;
+    },
+  });
+  Object.defineProperty(window.Tela.palco, "card", {
+    get: function () {
+      return palco.card;
+    },
+  });
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
+  else iniciar();
+})();

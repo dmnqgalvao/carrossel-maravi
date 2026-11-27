@@ -53,6 +53,7 @@ def test_put_grava_e_devolve_versao(srv, prj):
     assert projeto.ler(prj)["cards"][1]["pecas"][0]["x"] == 300
     assert dados["projeto"]["cards"] == projeto.ler(prj)["cards"]
     assert "cores" in dados["projeto"]["marca"]   # a marca completa, como no GET
+    assert dados["guias"]["c3"] == {"margens": [108] * 4, "assinatura": 1136}   # as guias do que ficou gravado
 
 
 def test_put_sem_segredo_403_e_nada_gravado(srv, prj):

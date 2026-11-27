@@ -391,6 +391,34 @@ def test_a3_em_card_com_moldura_a_margem_conta_de_dentro_do_traco():
     assert _a3([recuada], []) == []
 
 
+# ---------------------------------------------------------------- guias da tela (a mesma conta do A3)
+
+def test_guias_margem_da_marca():
+    g = conferir.guias(prj([card([txt()], id="c1"), card([], id="c2")], marca={"margem": 80}))
+    assert g == {"c1": {"margens": [80, 80, 80, 80], "assinatura": None},
+                 "c2": {"margens": [80, 80, 80, 80], "assinatura": None}}
+    assert conferir.guias(prj([card([txt()])]))["c1"]["margens"] == [108] * 4
+
+
+def test_guias_com_moldura():
+    # as mesmas do A3: traço de 60 dá 132 nos quatro lados; recuada 6 px dá 138; traço de 24 fica com a da marca
+    assert conferir.guias(prj([card([_moldura(60), txt()])]))["c1"]["margens"] == [132] * 4
+    recuada = _moldura(60, x=6, y=6, l=1068, a=1338)
+    assert conferir.guias(prj([card([recuada])]))["c1"]["margens"] == [138] * 4
+    assert conferir.guias(prj([card([_moldura(24)])]))["c1"]["margens"] == [108] * 4
+    assert conferir.guias(prj([card([_moldura(60, x=8, y=8, l=1064, a=1334)])]))["c1"]["margens"] == [108] * 4
+
+
+def test_guias_assinatura_64_acima():
+    assinatura = txt("p2", t="@suamarca", papel="assinatura", y=1200, tam=32)
+    assert conferir.guias(prj([card([txt(), assinatura])]))["c1"]["assinatura"] == 1136
+    # a medida, quando vem, manda (como no A3)
+    assert conferir.guias(prj([card([txt(), assinatura])]), [med("p2", y=1190)])["c1"]["assinatura"] == 1126
+    no_alto = dict(assinatura, y=300)
+    assert conferir.guias(prj([card([txt(), no_alto])]))["c1"]["assinatura"] is None
+    assert conferir.guias(prj([card([txt()])]))["c1"]["assinatura"] is None
+
+
 def _foto(id="f1", x=108, y=108, l=400, a=500, **kw):
     f = {"id": id, "tipo": "foto", "arquivo": "fotos/x.jpg", "x": x, "y": y, "l": l, "a": a}
     f.update(kw)
