@@ -1,14 +1,33 @@
-"""Traz fotos de um arquivo, de uma pasta ou de um link do Google Drive para o projeto."""
+"""Traz fotos e vídeos de um arquivo, de uma pasta ou de um link do Google Drive para o projeto."""
 
 import os
 import tempfile
 from urllib.parse import urlsplit
 
-from . import foto
+from . import foto, video
 from .foto import ErroFoto
 
 HOSTS_DRIVE = ("drive.google.com", "docs.google.com")
 MAXIMO_DA_PASTA = 50   # o gdown não lista mais que isso de uma pasta do Drive
+
+
+FORMATOS = "jpg, png, webp, heic; vídeo em mp4, mov, m4v ou webm"
+
+
+def _serve(nome):
+    return foto.eh_foto(nome) or video.eh_video(nome)
+
+
+def _importar(caminho, pasta_prj):
+    """Vídeo (pelo nome ou pelo conteúdo) vai pelo `video.importar`; o resto, pelo da foto."""
+    try:
+        with open(caminho, "rb") as f:
+            e_video = video.tipo_do_video(f.read(16)) is not None
+    except OSError:
+        e_video = False
+    if e_video or video.eh_video(os.path.basename(caminho)):
+        return video.importar(caminho, pasta_prj)
+    return foto.importar(caminho, pasta_prj)
 
 
 def _do_google_drive(url):
@@ -68,10 +87,10 @@ def _baixar_do_drive(id_ou_url, pasta):
 def _do_drive(url, pasta_prj):
     with tempfile.TemporaryDirectory() as tmp:
         if "/folders/" in urlsplit(url).path:
-            # lista primeiro e só baixa o que é foto: uma pasta com vídeo não puxa gigabytes à toa
-            fotos = [(i, c) for i, c in _listar_drive(url) if foto.eh_foto(os.path.basename(c))]
+            # lista primeiro e só baixa o que é foto ou vídeo
+            fotos = [(i, c) for i, c in _listar_drive(url) if _serve(os.path.basename(c))]
             if not fotos:
-                raise ErroFoto("a pasta do Drive não tem nenhuma foto (jpg, png, webp, heic)")
+                raise ErroFoto("a pasta do Drive não tem nenhuma foto nem vídeo (%s)" % FORMATOS)
             baixadas = []
             for n, (id_, _) in enumerate(fotos):
                 destino = os.path.join(tmp, str(n))
@@ -79,23 +98,23 @@ def _do_drive(url, pasta_prj):
                 baixadas.append(_baixar_do_drive(id_, destino))
         else:
             baixadas = [_baixar_do_drive(url, tmp)]
-        achadas = [b for b in baixadas if foto.eh_foto(os.path.basename(b))]
+        achadas = [b for b in baixadas if _serve(os.path.basename(b))]
         if not achadas:
-            raise ErroFoto("o link do Drive não trouxe nenhuma foto (jpg, png, webp, heic)")
-        return [foto.importar(a, pasta_prj) for a in achadas]
+            raise ErroFoto("o link do Drive não trouxe nenhuma foto nem vídeo (%s)" % FORMATOS)
+        return [_importar(a, pasta_prj) for a in achadas]
 
 
 def trazer(origem, pasta_prj):
-    """Importa um arquivo, as fotos de uma pasta (sem entrar nas subpastas) ou as de um link do Drive."""
+    """Importa um arquivo, as fotos e os vídeos de uma pasta (sem entrar nas subpastas) ou os de um link do Drive."""
     if origem.startswith(("http://", "https://")) or "://" in origem:
         if not _do_google_drive(origem):
             raise ErroFoto("só consigo baixar links do Google Drive: %s" % origem)
         return _do_drive(origem, pasta_prj)
     if os.path.isdir(origem):
-        nomes = sorted(n for n in os.listdir(origem) if foto.eh_foto(n) and os.path.isfile(os.path.join(origem, n)))
+        nomes = sorted(n for n in os.listdir(origem) if _serve(n) and os.path.isfile(os.path.join(origem, n)))
         if not nomes:
-            raise ErroFoto("não achei fotos (jpg, png, webp, heic) em %s" % origem)
-        return [foto.importar(os.path.join(origem, n), pasta_prj) for n in nomes]
+            raise ErroFoto("não achei fotos nem vídeos (%s) em %s" % (FORMATOS, origem))
+        return [_importar(os.path.join(origem, n), pasta_prj) for n in nomes]
     if os.path.isfile(origem):
-        return [foto.importar(origem, pasta_prj)]
+        return [_importar(origem, pasta_prj)]
     raise ErroFoto("não achei %s" % origem)

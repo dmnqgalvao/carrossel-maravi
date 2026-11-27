@@ -427,7 +427,7 @@ def test_trazer_arquivo_pasta_e_drive(tmp_path, prj, monkeypatch):
     def baixador(id_, destino):
         assert id_ == "n1"
         return _jpg(os.path.join(destino, "nuvem.jpg"))
-    monkeypatch.setattr(buscar, "_listar_drive", lambda url: [("n1", "nuvem.jpg"), ("v1", "video.mp4")])
+    monkeypatch.setattr(buscar, "_listar_drive", lambda url: [("n1", "nuvem.jpg"), ("z1", "notas.zip")])
     monkeypatch.setattr(buscar, "_baixar_do_drive", baixador)
     assert buscar.trazer("https://drive.google.com/drive/folders/abc", prj) == ["fotos/nuvem.jpg"]
 

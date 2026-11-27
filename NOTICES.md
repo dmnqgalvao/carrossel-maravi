@@ -27,6 +27,9 @@ baixadas no primeiro uso, peças de terceiros, cada uma com a sua licença:
   - gdown (MIT) e o que ele usa (requests, Apache 2.0; Beautiful Soup, MIT; filelock, Unlicense;
     tqdm, MPL 2.0 e MIT);
   - certifi (MPL 2.0);
+  - imageio-ffmpeg (BSD-2-Clause), que traz um **binário do FFmpeg** pro sistema (licença GPL-3.0 nas
+    versões que vêm com libx264, ou LGPL-2.1; o código-fonte do FFmpeg está em ffmpeg.org). É ele que lê
+    o vídeo e monta o MP4 do card com vídeo; sem ele, o plugin usa o ffmpeg do sistema, se houver;
   - pytest (MIT), só pra quem desenvolve.
 
 Nenhuma dessas peças é alterada pelo plugin.

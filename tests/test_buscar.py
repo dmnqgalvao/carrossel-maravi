@@ -1,4 +1,4 @@
-"""Fotos do Google Drive: só links do Drive de verdade, lista antes de baixar, só baixa foto.
+"""Fotos do Google Drive: só links do Drive de verdade, lista antes de baixar, só baixa foto e vídeo.
 
 Sem rede: o lister e o downloader do Drive são dublês."""
 
@@ -7,7 +7,7 @@ import os
 import pytest
 from PIL import Image
 
-from motor import buscar, projeto
+from motor import buscar, projeto, video
 from motor.foto import ErroFoto
 
 
@@ -34,9 +34,14 @@ def drive(monkeypatch):
         nome = dict(estado["pasta"]).get(id_ou_url, "arquivo.jpg") if isinstance(estado["pasta"], list) \
             else "arquivo.jpg"
         caminho = os.path.join(pasta, os.path.basename(nome))
+        if video.eh_video(os.path.basename(caminho)):
+            with open(caminho, "wb") as f:      # só o começo de um MP4: sem ffmpeg, o vídeo entra pelo conteúdo
+                f.write(b"\x00\x00\x00\x18ftypisom" + b"\x00" * 100)
+            return caminho
         Image.new("RGB", (30, 40), (200, 10, 10)).save(caminho, "PNG" if caminho.lower().endswith("png") else "JPEG")
         return caminho
 
+    monkeypatch.setattr(video, "ffmpeg", lambda: None)
     monkeypatch.setattr(buscar, "_listar_drive", listar)
     monkeypatch.setattr(buscar, "_baixar_do_drive", baixar)
     return estado
@@ -53,19 +58,19 @@ def test_so_link_do_drive_de_verdade(prj, drive, url):
     assert drive["baixados"] == [] and drive["listados"] == []
 
 
-def test_pasta_lista_antes_e_baixa_so_as_fotos(prj, drive):
+def test_pasta_lista_antes_e_baixa_so_fotos_e_videos(prj, drive):
     drive["pasta"] = [("a", "a.jpg"), ("v", "video da festa.mp4"), ("n", "sub/nota.txt"), ("b", "sub/b.PNG"),
                       ("z", "projeto.zip")]
     r = buscar.trazer("https://drive.google.com/drive/folders/abc?usp=sharing", prj)
-    assert r == ["fotos/a.jpg", "fotos/b.jpg"]
-    assert drive["baixados"] == ["a", "b"]
+    assert r == ["fotos/a.jpg", "fotos/video da festa.mp4", "fotos/b.jpg"]
+    assert drive["baixados"] == ["a", "v", "b"]
 
 
 def test_pasta_sem_fotos(prj, drive):
-    drive["pasta"] = [("v", "video.mov")]
+    drive["pasta"] = [("z", "projeto.zip"), ("n", "nota.txt")]
     with pytest.raises(ErroFoto) as e:
         buscar.trazer("https://drive.google.com/drive/folders/abc", prj)
-    assert "nenhuma foto" in str(e.value) and drive["baixados"] == []
+    assert "nenhuma foto nem vídeo" in str(e.value) and drive["baixados"] == []
 
 
 def test_pasta_com_arquivos_demais_tem_mensagem_propria(monkeypatch):

@@ -53,6 +53,11 @@ class ErroFoto(Exception):
 
 # ---------- importar ----------
 
+def _e_video(nome):
+    from motor.projeto import EXTENSOES_VIDEO
+    return nome.lower().endswith(EXTENSOES_VIDEO)
+
+
 def eh_foto(nome):
     return not nome.startswith(".") and nome.lower().endswith(EXTENSOES)
 
@@ -462,8 +467,17 @@ def analisar(pasta_prj, arquivo, refazer=False):
     if not refazer and guardada is not None and os.path.exists(caminho) \
             and os.path.getmtime(cache) >= os.path.getmtime(caminho):
         return _publica(guardada)
-    img = _abrir_da_pasta(caminho, nome)
+    if _e_video(nome):
+        from motor import video
+        if not os.path.exists(caminho):
+            raise ErroFoto("não achei o vídeo %s em fotos/" % nome)
+        img = video.imagem_do_meio(pasta_prj, nome)   # a análise do vídeo é a do quadro do meio
+    else:
+        img = _abrir_da_pasta(caminho, nome)
     resultado = _analise_automatica(img)
+    if _e_video(nome):
+        dados = video.info(caminho)
+        resultado.update({"video": True, "duracao": dados["duracao"], "som": dados["som"]})
     correcao = (guardada or {}).get("correcao")
     if isinstance(correcao, dict) and "pessoa" in correcao and "rosto" in correcao:
         resultado = _com_correcao(img, resultado, correcao)
@@ -671,5 +685,8 @@ def descrever(nome, analise):
         partes.append("melhor área calma: %s, %s" % (lugar, _luz(a["lum"])))
     else:
         partes.append("sem área calma")
+    if analise.get("video"):
+        partes.insert(1, "vídeo de %.1f s %s" % (analise.get("duracao") or 0, "com som" if analise.get("som")
+                                                 else "sem som"))
     linha = " · ".join(partes)
     return linha + " (corrigida à mão)" if analise.get("manual") else linha

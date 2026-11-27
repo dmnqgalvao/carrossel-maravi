@@ -32,9 +32,11 @@ PACOTES = [
     "fonttools>=4.47,<5",
     "gdown>=5,<6",
     "certifi>=2024",
+    # o ffmpeg que lê o vídeo e monta o MP4 do card com vídeo (binário estático por sistema, Windows incluso)
+    "imageio-ffmpeg>=0.4.9,<1",
 ]
 PACOTES_DEV = ["pytest>=8,<9"]
-IMPORTS = "playwright, onnxruntime, numpy, PIL, pymupdf, fontTools, gdown, certifi"
+IMPORTS = "playwright, onnxruntime, numpy, PIL, pymupdf, fontTools, gdown, certifi, imageio_ffmpeg"
 # combinações em que a suíte inteira rodou
 TESTADO = ("Python 3.9 (playwright 1.60, onnxruntime 1.19, numpy 2.0, pillow 11.3, pymupdf 1.26, fonttools 4.60, gdown 5.2) "
            "e Python 3.12 (playwright 1.65, onnxruntime 1.32, numpy 2.5, pillow 11.3, pymupdf 1.28, gdown 5.2)")

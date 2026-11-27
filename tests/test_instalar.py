@@ -154,7 +154,8 @@ def test_pacotes_tem_teto_e_certifi(instalar):
     for p in instalar.PACOTES:
         nome = p.split(">")[0].split("<")[0]
         nomes[nome] = p
-    assert {"playwright", "onnxruntime", "numpy", "pillow", "pymupdf", "fonttools", "gdown", "certifi"} == set(nomes)
+    assert {"playwright", "onnxruntime", "numpy", "pillow", "pymupdf", "fonttools", "gdown", "certifi",
+            "imageio-ffmpeg"} == set(nomes)
     for nome, p in nomes.items():
         if nome != "certifi":                # a versão do certifi é a data dos certificados
             assert "<" in p, p

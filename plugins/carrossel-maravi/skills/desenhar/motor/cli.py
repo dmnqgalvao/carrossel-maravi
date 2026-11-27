@@ -15,7 +15,7 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from motor import (buscar, canva, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
-                   projeto, prova, referencia, render, repertorio, servidor, sistema, versao)
+                   projeto, prova, referencia, render, repertorio, servidor, sistema, versao, video)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -287,7 +287,11 @@ def _fotos(a):
         print(os.path.normpath(os.path.join(os.path.abspath(a.prj), foto.conferencia(a.prj))))
         return
     pasta = os.path.join(a.prj, "fotos")
-    nomes = sorted(n for n in os.listdir(pasta) if foto.eh_foto(n)) if os.path.isdir(pasta) else []
+    nomes = sorted(n for n in os.listdir(pasta) if foto.eh_foto(n) or video.eh_video(n)) \
+        if os.path.isdir(pasta) else []
+    if not video.ffmpeg() and any(video.eh_video(n) for n in nomes):
+        print("os vídeos ficam sem análise: " + video.SEM_FFMPEG, file=sys.stderr)
+        nomes = [n for n in nomes if not video.eh_video(n)]
     resultados = [(n, foto.analisar(a.prj, n, refazer=a.refazer)) for n in nomes]
     if a.json:
         _mostrar([dict({"arquivo": "fotos/" + n}, **r) for n, r in resultados])
@@ -297,9 +301,10 @@ def _fotos(a):
 
 
 def registrar_fotos(sub):
-    p = sub.add_parser("fotos", help="traz e analisa as fotos do projeto (pessoa, rosto, área calma, luz)")
+    p = sub.add_parser("fotos", help="traz e analisa as fotos e vídeos do projeto (pessoa, rosto, área calma, luz)")
     p.add_argument("prj")
-    p.add_argument("--trazer", nargs="+", metavar="origem", help="arquivo, pasta ou link do Google Drive")
+    p.add_argument("--trazer", nargs="+", metavar="origem",
+                   help="arquivo, pasta ou link do Google Drive (foto ou vídeo: mp4, mov, m4v, webm)")
     p.add_argument("--refazer", action="store_true", help="ignora a análise guardada (a correção manual fica)")
     p.add_argument("--json", nargs="?", const=True, default=False, metavar="correção",
                    help="saída em JSON; com --corrigir, a correção {\"pessoa\": …, \"rosto\": …}")

@@ -115,3 +115,20 @@ def resposta(srv, rota, cabecalhos=None, metodo="GET"):
         return r.status, {k.lower(): v for k, v in r.getheaders()}, r.read()
     finally:
         con.close()
+
+
+def criar_video(caminho, segundos=2, tam="640x360", som=False, formato="mp4"):
+    """Um vídeo sintético de barras coloridas (com o tempo escrito) feito com o ffmpeg do plugin; mp4 (H.264) ou
+    webm (VP8, que o Chromium dos testes toca). Com `som`, um apito de 440 Hz."""
+    from motor import video
+    os.makedirs(os.path.dirname(caminho) or ".", exist_ok=True)
+    args = ["-y", "-f", "lavfi", "-i", "testsrc2=size=%s:rate=30:duration=%g" % (tam, segundos)]
+    if som:
+        args += ["-f", "lavfi", "-i", "sine=frequency=440:duration=%g" % segundos]
+    if formato == "webm":
+        args += ["-c:v", "libvpx", "-b:v", "1M", "-pix_fmt", "yuv420p"] + (["-c:a", "libopus"] if som else [])
+    else:
+        args += ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"] + (["-c:a", "aac"] if som else [])
+    codigo, texto = video.rodar(args + ["-shortest", caminho], 120)
+    assert codigo == 0, texto
+    return caminho

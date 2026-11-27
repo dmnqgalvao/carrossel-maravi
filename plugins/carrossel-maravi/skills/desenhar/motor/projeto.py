@@ -26,7 +26,8 @@ ARQUIVO = "projeto.json"
 ARQUIVO_TRAVA = ".projeto.trava"   # só no Windows
 
 PAPEIS_CARD = ("capa", "meio", "fecho")
-TIPOS_PECA = ("texto", "foto", "recorte", "forma", "tarja", "desenho")
+TIPOS_PECA = ("texto", "foto", "recorte", "forma", "tarja", "desenho", "video")
+EXTENSOES_VIDEO = (".mp4", ".mov", ".m4v", ".webm")   # as mesmas de motor/video.py
 PAPEIS_TEXTO = ("titulo", "corpo", "detalhe", "assinatura")
 VOZES = ("grita", "conversa", "extra")
 ALINHAMENTOS = ("esq", "centro", "dir")
@@ -282,6 +283,35 @@ MSG_ARQUIVO = ("precisa ser um caminho dentro da pasta do projeto, como fotos/no
                "(sem começar em / nem C:, sem endereço de internet e sem ..)")
 
 
+def _video_ok(v):
+    return _arquivo_ok(v) and v.lower().endswith(EXTENSOES_VIDEO)
+
+
+MSG_VIDEO = "precisa ser um vídeo dentro da pasta do projeto (mp4, mov, m4v ou webm), como fotos/nome.mp4"
+
+
+def _nao_e_video(erros, c, v):
+    if _video_ok(v.get("arquivo")):
+        erros.append('%s.arquivo: é um vídeo: use o tipo "video"' % c)
+
+
+def _val_video(erros, c, v):
+    """Os campos próprios do vídeo (peça ou fundo): arquivo, corte (inicio, fim), quadro parado e som."""
+    _checar(erros, c, v, "arquivo", _video_ok, MSG_VIDEO, obrigatorio=True)
+    positivo = lambda x: _num(x) and x >= 0
+    _checar(erros, c, v, "inicio", positivo, "precisa ser número de segundos (0 ou mais)")
+    _checar(erros, c, v, "fim", positivo, "precisa ser null ou número de segundos", nulo=True)
+    _checar(erros, c, v, "quadro", positivo, "precisa ser null ou número de segundos", nulo=True)
+    _checar(erros, c, v, "som", lambda x: isinstance(x, bool), "precisa ser verdadeiro ou falso")
+    ini = v.get("inicio") or 0
+    if positivo(ini) and positivo(v.get("fim")) and v["fim"] <= ini:
+        erros.append("%s.fim: precisa ser depois do inicio (%g s)" % (c, ini))
+    if "enq" in v:
+        _val_enq(erros, c + ".enq", v["enq"])
+    if "trat" in v:
+        _val_trat(erros, c + ".trat", v["trat"])
+
+
 def _enum(*opcoes):
     return (lambda v: v in opcoes and isinstance(v, str)), "precisa ser um de: " + ", ".join(opcoes)
 
@@ -361,6 +391,7 @@ def _val_peca(erros, c, p, exigir_ids=False):
         _val_campos_texto(erros, c, p)
     elif tipo in ("foto", "recorte"):
         _checar(erros, c, p, "arquivo", _arquivo_ok, MSG_ARQUIVO, obrigatorio=True)
+        _nao_e_video(erros, c, p)
         if "enq" in p:
             _val_enq(erros, c + ".enq", p["enq"])
         if tipo == "foto":
@@ -399,6 +430,9 @@ def _val_peca(erros, c, p, exigir_ids=False):
             erros.append("%s.svg: precisa de svg ou arquivo" % c)
         _checar(erros, c, p, "svg", texto_, "precisa ser texto")
         _checar(erros, c, p, "arquivo", _arquivo_ok, MSG_ARQUIVO)
+    elif tipo == "video":
+        _val_video(erros, c, p)
+        _checar(erros, c, p, "raio", _num, "precisa ser número")
 
 
 def _val_fundo(erros, c, f):
@@ -409,12 +443,15 @@ def _val_fundo(erros, c, f):
         _checar(erros, c, f, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", obrigatorio=True)
     elif f.get("tipo") == "foto":
         _checar(erros, c, f, "arquivo", _arquivo_ok, MSG_ARQUIVO, obrigatorio=True)
+        _nao_e_video(erros, c, f)
         if "enq" in f:
             _val_enq(erros, c + ".enq", f["enq"])
         if "trat" in f:
             _val_trat(erros, c + ".trat", f["trat"])
+    elif f.get("tipo") == "video":
+        _val_video(erros, c, f)
     else:
-        erros.append('%s.tipo: precisa ser "cor" ou "foto"' % c)
+        erros.append('%s.tipo: precisa ser "cor", "foto" ou "video"' % c)
 
 
 def _val_card(erros, c, card, vistos, exigir_ids=False):
@@ -513,6 +550,13 @@ def _padroes_texto(o):
         tr.setdefault("marca_texto", None)
 
 
+def _padroes_video(v):
+    v.setdefault("inicio", 0)
+    v.setdefault("fim", None)
+    v.setdefault("quadro", None)
+    v.setdefault("som", False)
+
+
 def _preencher(dados):
     """Cópia com os padrões do esquema preenchidos (supõe dados válidos)."""
     d = copy.deepcopy(dados)
@@ -526,9 +570,11 @@ def _preencher(dados):
         card.setdefault("fundo", {"tipo": "cor", "cor": "fundo_claro"})
         card.setdefault("pecas", [])
         f = card["fundo"]
-        if f["tipo"] == "foto":
+        if f["tipo"] in ("foto", "video"):
             f["enq"] = _enq(f.get("enq"))
             f["trat"] = _trat(f.get("trat"))
+        if f["tipo"] == "video":
+            _padroes_video(f)
         for p in card["pecas"]:
             p.setdefault("rot", 0)
             t = p["tipo"]
@@ -539,6 +585,11 @@ def _preencher(dados):
                 p["enq"] = _enq(p.get("enq"))
                 p["trat"] = _trat(p.get("trat"))
                 p.setdefault("raio", 0)
+            elif t == "video":
+                p["enq"] = _enq(p.get("enq"))
+                p["trat"] = _trat(p.get("trat"))
+                p.setdefault("raio", 0)
+                _padroes_video(p)
             elif t == "recorte":
                 p["enq"] = _enq(p.get("enq"))
             elif t == "forma":
@@ -765,7 +816,9 @@ def _arquivos_do_card(card):
     fundo = card.get("fundo")
     if isinstance(fundo, dict) and fundo.get("tipo") == "foto":
         yield fundo.get("arquivo"), "a foto de fundo"
-    nomes = {"foto": "a foto", "recorte": "o recorte", "desenho": "o desenho"}
+    if isinstance(fundo, dict) and fundo.get("tipo") == "video":
+        yield fundo.get("arquivo"), "o vídeo de fundo"
+    nomes = {"foto": "a foto", "recorte": "o recorte", "desenho": "o desenho", "video": "o vídeo"}
     for p in card.get("pecas") or []:
         if isinstance(p, dict) and p.get("tipo") in nomes and "arquivo" in p:
             yield p["arquivo"], nomes[p["tipo"]]

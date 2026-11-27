@@ -23,11 +23,13 @@ O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto
 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
-| `tipo` | `cor` ou `foto` | obrigatório | cor chapada, ou uma foto cobrindo o card inteiro |
+| `tipo` | `cor`, `foto` ou `video` | obrigatório | cor chapada, ou uma foto (ou um vídeo) cobrindo o card inteiro |
 | `cor` | cor | obrigatório no fundo de cor | num card partido, é a cor do painel; na foto em janela, o fundo liso que a série repete |
 | `arquivo` | caminho dentro do projeto | obrigatório no fundo de foto | `fotos/nome.jpg`, como o `cm fotos` listou; ou a textura da marca, `marca/elementos/nome.png` (essa o `conferir` não analisa) |
 | `enq` | objeto | centro, sem zoom | o enquadramento, igual ao da peça foto |
 | `trat` | objeto | sem tratamento | o tratamento, igual ao da peça foto |
+
+O fundo de vídeo (`tipo: "video"`) leva os campos da peça `video` (`arquivo`, `enq`, `trat`, `inicio`, `fim`, `quadro`, `som`) e cobre o card inteiro.
 
 Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que ocupa só uma parte do card (card partido, foto em janela) não é fundo: é peça `foto`.
 
@@ -35,10 +37,10 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
-| `tipo` | `texto`, `foto`, `recorte`, `forma`, `tarja`, `desenho` | obrigatório | não muda depois: pra trocar, remova a peça e adicione outra |
+| `tipo` | `texto`, `foto`, `recorte`, `forma`, `tarja`, `desenho`, `video` | obrigatório | não muda depois: pra trocar, remova a peça e adicione outra |
 | `x`, `y` | número | obrigatórios | o canto de cima à esquerda da caixa (na tarja, o `x` depende da `ancora`) |
 | `l` | número | obrigatório; na tarja, 0 | a largura da caixa. No texto, é a largura da coluna: a linha quebra nela |
-| `a` | número | obrigatório em foto, recorte, forma e desenho | a altura da caixa. Em texto e tarja, deixe de fora: o `cm medir` grava a altura real |
+| `a` | número | obrigatório em foto, vídeo, recorte, forma e desenho | a altura da caixa. Em texto e tarja, deixe de fora: o `cm medir` grava a altura real |
 | `rot` | graus, no sentido horário | 0 | gira a peça em volta do centro dela |
 | `id` | como o do card | o `cm compor` dá: `p1`, `p2`… | não escreva |
 
@@ -90,6 +92,20 @@ Dentro do `trat`, que vale igual na peça `foto` e no `fundo` de foto, aplicados
 | `degrade` | 0 a 1 | 0 | a cor de `cor` partindo de uma borda da caixa da foto e sumindo a 55% da altura dela (ou da largura, se parte de um lado) |
 | `degrade_de` | `baixo`, `cima`, `esq`, `dir` | `baixo` | a borda de onde o degradê parte: a do lado em que o texto está |
 | `cor` | cor | `#000000` | a cor da película e do degradê. Preto no padrão; `fundo_escuro` na marca que escurece com a cor dela (regra 18) |
+
+## Vídeo
+
+Um vídeo (`mp4`, `mov`, `m4v` ou `webm`, trazido com `cm fotos --trazer`, que o põe em `fotos/`) numa caixa do card. Tem os campos da foto (`arquivo`, `enq`, `trat`, `raio`) e mais o corte, o quadro parado e o som:
+
+| campo | valores | padrão | pra que serve |
+|---|---|---|---|
+| `arquivo` | caminho de um vídeo dentro do projeto | obrigatório | `fotos/nome.mp4`, como o `cm fotos` listou |
+| `inicio` | segundos (0 ou mais) | 0 | onde o vídeo começa no card |
+| `fim` | segundos, ou `null` | `null` (até o fim do vídeo) | onde ele acaba; depois do `inicio` |
+| `quadro` | segundos, ou `null` | `null` (o `inicio`) | o quadro parado que aparece na prévia, no PNG e no Canva |
+| `som` | `true` ou `false` | `false` | leva o áudio do vídeo pro MP4 exportado |
+
+O card com vídeo sai como MP4 (1080 × 1350) no `cm exportar png`; o resto do card fica igual, por cima e por baixo do vídeo, na ordem das peças. A análise (pessoa, rosto, área calma) é a do quadro do meio do vídeo. O Instagram corta o vídeo de um card de carrossel em 60 s: o corte (`fim` menos `inicio`) cabe nisso. Vídeo não tem `recorte`.
 
 ## Recorte
 
