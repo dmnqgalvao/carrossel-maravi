@@ -262,6 +262,26 @@ def test_metadados_na_ordem_de_preferencia():
     assert rede.imagem_dos_metadados("", base) is None
 
 
+def test_html_que_trava_o_parser_e_lido_rapido():
+    """O HTMLParser do 3.9 é quadrático em tag que nunca fecha: só a cabeça, e só as tags de metadado, chegam
+    a ele."""
+    import time
+    base = "https://exemplo.com/post"
+    inicio = time.monotonic()
+    assert rede.imagem_dos_metadados("<a" * 50000, base) is None
+    assert rede.imagem_dos_metadados("<html><head>" + "<a" * 200000, base) is None
+    capa = '<meta property="og:image" content="https://exemplo.com/a.jpg">'
+    assert rede.imagem_dos_metadados("<html><head>" + capa + "<a" * 50000, base) == "https://exemplo.com/a.jpg"
+    assert time.monotonic() - inicio < 2
+    # depois do </head>, ou do <body> quando não há </head>, não vale; nem depois de 256 KB
+    assert rede.imagem_dos_metadados("<html><head></head><body>" + capa, base) is None
+    assert rede.imagem_dos_metadados("<html><body>" + capa, base) is None
+    assert rede.imagem_dos_metadados("<html><head>" + " " * rede.LIMITE_CABECA + capa, base) is None
+    assert rede.imagem_dos_metadados("<head><!-- " + capa + " -->" + capa.replace("a.jpg", "b.jpg"), base) == \
+        "https://exemplo.com/b.jpg"
+    assert rede.imagem_dos_metadados("<head>" + "<!--" * 60000, base) is None
+
+
 def test_metadado_relativo_vira_absoluto():
     base = "https://exemplo.com/blog/post/"
     assert rede.imagem_dos_metadados(_pagina('<meta property="og:image" content="capa.png">'), base) == \

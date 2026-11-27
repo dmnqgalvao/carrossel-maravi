@@ -272,3 +272,71 @@ def test_erro_cita_o_arquivo(tmp_path):
     with pytest.raises(ErroQuadro) as e:
         quadro.recortar([a], str(destino))
     assert "03.png" in str(e.value) and "--caixa" in str(e.value)
+
+
+# ---------------------------------------------------------------- recorte duvidoso vira pedido de caixa
+
+def _post_legenda_e_bloco(interface, altura_bloco, foto):
+    """O caso da revisão: celular 1170 × 2527, post 739 × 985 em (215, 348), uma barra de legenda curta e,
+    no pé, um bloco liso da largura do post (o começo do post seguinte)."""
+    x, y, l, a = 215, 348, 739, 985
+    im = Image.new("RGB", (1170, 2527), interface)
+    d = ImageDraw.Draw(im)
+    tinta = (38, 38, 38) if sum(interface) > 380 else (245, 245, 245)
+    if foto:
+        im.paste(ruido(l, a), (x, y))
+    else:
+        d.rectangle([x, y, x + l - 1, y + a - 1], fill=ACENTO)
+    d.rectangle([x, y + a + 40, x + 300, y + a + 66], fill=tinta)
+    d.rectangle([x, 2527 - altura_bloco, x + l - 1, 2526], fill=(120, 140, 160))
+    return im
+
+
+@pytest.mark.parametrize("interface", [CLARO, ESCURO])
+@pytest.mark.parametrize("foto", [True, False], ids=["foto", "liso"])
+def test_post_com_legenda_e_bloco_no_pe_pede_a_caixa(interface, foto):
+    for altura in range(100, 1001, 100):
+        with pytest.raises(ErroQuadro) as e:
+            quadro.achar(_post_legenda_e_bloco(interface, altura, foto))
+        assert "--caixa=" in str(e.value), altura
+
+
+def test_post_com_legenda_colada_pede_a_caixa():
+    """Post 4:5 com a legenda logo embaixo, quase da largura dele: post + vão + legenda dá quase 3:4, e o vão
+    da cor da interface atravessando a caixa denuncia."""
+    im = Image.new("RGB", (1170, 2527), CLARO)
+    d = ImageDraw.Draw(im)
+    im.paste(ruido(737, 921), (284, 523))
+    d.rectangle([284, 523 + 921 + 40, 284 + 730, 523 + 921 + 66], fill=(38, 38, 38))
+    with pytest.raises(ErroQuadro, match="vão"):
+        quadro.achar(im)
+
+
+def test_caixa_achada_alta_demais_e_erro():
+    """Print de região (folga lisa) de uma imagem 1:2: mesmo de região, alto demais não é quadro de post."""
+    im = Image.new("RGB", (640, 1240), CLARO)
+    im.paste(ruido(600, 1200), (20, 20))
+    with pytest.raises(ErroQuadro, match="alto demais"):
+        quadro.achar(im)
+
+
+def test_print_de_regiao_de_proporcao_livre_ainda_passa():
+    im = Image.new("RGB", (1040, 840), CLARO)       # um post 5:4 deitado, recortado de perto
+    im.paste(ruido(1000, 800), (20, 20))
+    r = quadro.achar(im)
+    assert r["como"] == "achado" and r["proporcao"] == "livre"
+    perto(r["caixa"], (20, 20, 1000, 800), im)
+
+
+def test_recortar_respeita_a_rotacao_do_exif(tmp_path):
+    """Print de celular gravado deitado com a etiqueta de girar: o recorte vê a imagem em pé."""
+    im = ruido(1350, 1080)                          # deitado; com Orientation 6 é exibido 1080 × 1350
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    arquivo = str(tmp_path / "girado.jpg")
+    im.save(arquivo, "JPEG", exif=exif.tobytes())
+    (tmp_path / "saida").mkdir()
+    r = quadro.recortar([arquivo], str(tmp_path / "saida"))
+    assert r[0]["como"] == "inteiro" and r[0]["proporcao"] == "4:5"
+    with Image.open(r[0]["arquivo"]) as feito:
+        assert feito.size == (1080, 1350)

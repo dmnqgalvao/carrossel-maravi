@@ -12,7 +12,7 @@ import math
 import os
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 from . import foto
 
@@ -27,7 +27,9 @@ _MINIMO = 0.10       # caixa menor que isto do print não é post
 _AJUSTE = 0.06       # o quanto a proporção pedida pode cortar
 _FOLGA_NOME = 0.03   # folga pra dar nome à proporção da caixa achada
 _COBRE = 0.90        # print que já tem a proporção: a caixa achada só vale se cobrir isto de cada lado (é folga)
-_EXEMPLO = "--caixa x,y,l,a, em fração do print (ex. --caixa 0.05,0.12,0.90,0.70)"
+_VAZIA = 0.02        # linha ou coluna da caixa com menos que isto fora da cor da interface: é vão, não post
+_ALTA = 1.5          # caixa achada mais alta que isto vezes a largura não é quadro de post (juntou o que vem embaixo)
+_EXEMPLO = "--caixa=x,y,l,a, em fração do print (ex. --caixa=0.05,0.12,0.90,0.70)"
 
 
 class ErroQuadro(Exception):
@@ -46,7 +48,7 @@ def proporcao_de(l, a, folga=0.02):
 def caixa_de_fracao(texto, largura, altura):
     """(x, y, l, a) em px a partir de "x,y,l,a" em fração do print (0 a 1)."""
     erro = ErroQuadro("a caixa precisa de quatro números de 0 a 1, separados por vírgula: x,y,largura,altura "
-                      "(ex. --caixa 0.05,0.12,0.90,0.70); recebi %r" % texto)
+                      "(ex. --caixa=0.05,0.12,0.90,0.70); recebi %r" % texto)
     partes = (texto or "").split(",")
     if len(partes) != 4:
         raise erro
@@ -131,6 +133,11 @@ def _detectar(img):
             x1 -= 1
     if (x1 - x0) * (y1 - y0) < _MINIMO * w * h:
         raise pequeno
+    dentro = mascara[y0 + 1:y1 - 1, x0 + 1:x1 - 1]
+    if dentro.size and (dentro.mean(axis=1).min() <= _VAZIA or dentro.mean(axis=0).min() <= _VAZIA):
+        raise ErroQuadro("o quadro achado tem um vão da cor da interface atravessando de ponta a ponta: deve ter "
+                         "juntado o post com a legenda ou com o post seguinte. Passe a caixa à mão com %s"
+                         % _EXEMPLO)
     if x1 - x0 > 4 and y1 - y0 > 4:   # a linha da emenda mistura post e interface: fica de fora
         x0, y0, x1, y1 = x0 + 1, y0 + 1, x1 - 1, y1 - 1
     l, a = img.size
@@ -156,13 +163,34 @@ def _resultado(caixa, como, proporcao):
             "proporcao": proporcao or proporcao_de(caixa[2], caixa[3], _FOLGA_NOME) or "livre"}
 
 
+def _de_regiao(img, caixa):
+    """O print é só a região do quadro, com uma folga lisa em volta (a caixa cobre 90% de cada lado)?"""
+    l, a = img.size
+    return caixa[2] >= _COBRE * l and caixa[3] >= _COBRE * a and _borda_neutra(img)
+
+
+def _conferir_achado(img, caixa, proporcao):
+    """Recusa a caixa achada que não parece o quadro de um post: mais alta que 1,5 vez a largura, ou, num
+    print de tela inteira (não de região) e sem `proporcao` pedida, fora de 4:5, 3:4 e 1:1. É o caso do
+    descascar que juntou a legenda ou o post seguinte: melhor pedir a caixa do que recortar errado."""
+    l, a = caixa[2], caixa[3]
+    if a > _ALTA * l:
+        raise ErroQuadro("o quadro achado (%d × %d) é alto demais pra um post: deve ter juntado a legenda ou o "
+                         "post seguinte. Passe a caixa à mão com %s" % (l, a, _EXEMPLO))
+    if proporcao is None and proporcao_de(l, a, _FOLGA_NOME) is None and not _de_regiao(img, caixa):
+        raise ErroQuadro("o quadro achado (%d × %d) não tem a proporção de um post (4:5, 3:4 ou 1:1): pode ter "
+                         "juntado a legenda, ícones ou o post seguinte. Passe a caixa à mão com %s, ou a "
+                         "proporção com --proporcao" % (l, a, _EXEMPLO))
+
+
 def achar(img, proporcao=None):
     """{"caixa": (x, y, l, a) em px, "como": "inteiro" | "achado", "proporcao": "4:5" | "3:4" | "1:1" | "livre"}.
 
     Imagem que já tem a proporção de um post fica inteira, a menos que tenha em volta uma borda lisa branca ou
     quase preta (a folga de um print de região) e o quadro achado dentro cubra 90% de cada lado: moldura de
     cor da marca e foto em janela num card branco ficam. `proporcao` ("4:5", "3:4" ou "1:1") ajusta a caixa,
-    cortando até 6%."""
+    cortando até 6%. Quadro achado sem proporção de post só passa (como "livre") num print de região; num
+    print de tela inteira é erro pedindo a caixa (`_conferir_achado`)."""
     img = img.convert("RGB")
     l, a = img.size
     if proporcao_de(l, a) is not None:
@@ -174,7 +202,9 @@ def achar(img, proporcao=None):
             if c is not None and proporcao_de(c[2], c[3], _FOLGA_NOME) and c[2] >= _COBRE * l and c[3] >= _COBRE * a:
                 return _resultado(c, "achado", proporcao)
         return _resultado((0, 0, l, a), "inteiro", proporcao)
-    return _resultado(_detectar(img), "achado", proporcao)
+    caixa = _detectar(img)
+    _conferir_achado(img, caixa, proporcao)
+    return _resultado(caixa, "achado", proporcao)
 
 
 def recortar(arquivos, destino, caixa=None, proporcao=None, nomes=None):
@@ -189,7 +219,7 @@ def recortar(arquivos, destino, caixa=None, proporcao=None, nomes=None):
         for i, origem in enumerate(arquivos, 1):
             nome = (nomes or {}).get(origem) or os.path.basename(origem)
             try:
-                img = foto._abrir(origem).convert("RGB")
+                img = ImageOps.exif_transpose(foto._abrir(origem)).convert("RGB")   # print de celular girado
             except foto.ErroFoto as e:
                 raise ErroQuadro(str(e))
             try:

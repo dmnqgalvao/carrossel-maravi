@@ -595,3 +595,21 @@ def test_frases_citam_o_recortar():
         assert "--recortar" in origens.PASSES[tipo], tipo
     assert "Pelo navegador da pessoa" in origens.PASSES["instagram_post"]
     assert "--de <link>" in origens.PASSES["instagram_post"]
+
+
+def test_cli_recorte_duvidoso_sai_com_2_sem_resto(dados, tmp_path, capsys):
+    """O print com legenda e o post seguinte no pé: código 2 pedindo a caixa, nunca 0 com a caixa errada."""
+    from test_quadro import _post_legenda_e_bloco
+    pasta = tmp_path / "prints"
+    pasta.mkdir()
+    _post_legenda_e_bloco((255, 255, 255), 600, True).save(str(pasta / "01.png"))
+    assert cli.main(["referencia", "trazer", "m", str(pasta), "--recortar"]) == 2
+    saida = capsys.readouterr()
+    assert "01.png" in saida.err and "--caixa=" in saida.err and saida.out == ""
+    assert referencias(dados) == []
+    # caixa com número negativo, escrita com `=`, chega ao motor e é recusada com a frase da caixa
+    assert cli.main(["referencia", "trazer", "m", str(pasta), "--caixa=-0.1,0,0.5,0.5"]) == 2
+    assert "x,y,largura,altura" in capsys.readouterr().err
+    # e a caixa certa resolve
+    assert cli.main(["referencia", "trazer", "m", str(pasta), "--caixa=0.1838,0.1377,0.6316,0.3898"]) == 0
+    assert "caixa dada, 3:4" in capsys.readouterr().out

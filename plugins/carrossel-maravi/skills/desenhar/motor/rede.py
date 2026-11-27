@@ -10,6 +10,7 @@ baixa do mesmo jeito.
 
 import ipaddress
 import os
+import re
 import socket
 import urllib.error
 import urllib.request
@@ -28,6 +29,7 @@ LIMITE_IMAGEM = 30 * MB
 LIMITE_PDF = 200 * MB
 LIMITE_HTML = 3 * MB
 LIMITE_ROBOTS = 512 * 1024
+LIMITE_CABECA = 256 * 1024     # do HTML, só o começo (até o </head>) é lido atrás dos metadados
 LIMITE_PIXELS = 60_000_000
 MAX_SALTOS = 5
 TEMPO = 30
@@ -380,13 +382,40 @@ def _absoluto(valor, url_base):
     return url if esquema in ("http", "https") and host else None
 
 
+_FIM_DA_CABECA = re.compile(r"</head|<body", re.IGNORECASE)
+_TAG_DE_METADADO = re.compile(r"<(?:meta|link)\b[^<>]*>", re.IGNORECASE)
+
+
+def _cabeca(html):
+    """Só as tags <meta> e <link> do começo do HTML, fora de comentário: até o primeiro </head> ou <body>,
+    no máximo LIMITE_CABECA. O HTMLParser do 3.9 é quadrático em tag que nunca fecha ('<a<a<a…'), então ele
+    nunca vê o resto da página; e a expressão acima anda sempre pra frente (nada de `<` nem `>` dentro dela)."""
+    html = (html or "")[:LIMITE_CABECA]
+    sem_comentario, i = [], 0
+    while True:                    # comentário não vale; o que nunca fecha vai até o fim
+        j = html.find("<!--", i)
+        sem_comentario.append(html[i:] if j < 0 else html[i:j])
+        if j < 0:
+            break
+        k = html.find("-->", j + 4)
+        if k < 0:
+            break
+        i = k + 3
+    html = "".join(sem_comentario)
+    fim = _FIM_DA_CABECA.search(html)
+    if fim:
+        html = html[:fim.start()]
+    return "".join(_TAG_DE_METADADO.findall(html))
+
+
 def imagem_dos_metadados(html, url_base):
     """O endereço da imagem de capa que a página declara, ou None. Ordem: og:image:secure_url, og:image
     (property ou name), twitter:image, <link rel="image_src">; dentro de um campo vale o primeiro. Relativo
-    vira absoluto a partir de `url_base`; só sai http ou https com site. HTML quebrado não derruba."""
+    vira absoluto a partir de `url_base`; só sai http ou https com site. HTML quebrado não derruba. Só a
+    cabeça da página conta (até o </head>, no máximo 256 KB)."""
     leitor = _Metadados()
     try:
-        leitor.feed(html or "")
+        leitor.feed(_cabeca(html))
         leitor.close()
     except Exception:   # o HTMLParser é tolerante, mas não promete nada com lixo: fica o que já leu
         pass
