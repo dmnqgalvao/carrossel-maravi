@@ -4,6 +4,7 @@ Quem desenha é `app/card.js`; aqui só se abre a página, entrega o projeto e l
 """
 
 import io
+import math
 import os
 import re
 from pathlib import Path
@@ -15,9 +16,11 @@ from motor.fontes import ErroFonte
 
 SKILL = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGINA = os.path.join(SKILL, "app", "render.html")
+PAGINA_PDF = os.path.join(SKILL, "app", "pdf.html")
 INSTALADOR = os.path.join(SKILL, "instalar.py")
 CARD_L = 1080
 CARD_A = 1350
+SOMBRA_FOLGA = 200  # px em volta do texto que a mancha da sombra (desfoque de 60 px) pode ocupar
 _PNG_NUMERADO = re.compile(r"^\d{2,}\.png$")
 _EMBUTIDO = ("data:", "blob:")
 
@@ -32,6 +35,17 @@ _FONTES_QUE_NAO_CARREGARAM = """(familias) => {
     return c.measureText(t).width === antes;
   }));
 }"""
+
+
+_ESTILO_DA_CAMADA = """(css) => {
+  let s = document.getElementById('cm-camada');
+  if (!s) { s = document.createElement('style'); s.id = 'cm-camada'; document.head.appendChild(s); }
+  s.textContent = css;
+}"""
+
+
+def _seletor(valor):
+    return '"%s"' % str(valor).replace("\\", "\\\\").replace('"', '\\"')
 
 
 class ErroRender(Exception):
@@ -273,6 +287,91 @@ class Sessao:
         im = Image.open(io.BytesIO(dados))
         im.load()
         return im.convert("RGB")
+
+    # ------------------------------------------------------------ PDF do Canva
+
+    def _caixa_da_peca(self, pagina, card_id, peca_id):
+        """A caixa reta (px do card) que contém a peça girada, presa ao card."""
+        try:
+            caixas = pagina.evaluate("() => CM.caixas()")
+        except Exception as e:
+            raise ErroRender("não consegui medir os cards: %s" % _mensagem_do_js(e))
+        for c in caixas:
+            if c["card"] == card_id and c["peca"] == peca_id:
+                return c["caixa"]
+        raise ErroRender("não existe a peça %s no card %s" % (peca_id, card_id))
+
+    def camada(self, card_id, peca_id=None, so_sombra=False):
+        """(imagem RGBA, (x, y, l, a)): o card desenhado só com uma peça, sem a cor do card, com fundo
+        transparente, recortado na caixa reta da peça (presa ao card).
+
+        Sem `peca_id`, só o fundo (o card inteiro); com `so_sombra`, só a mancha de sombra atrás do texto da
+        peça (a caixa ganha SOMBRA_FOLGA de cada lado). Feito com um <style> por cima, sem mexer no card.js."""
+        from PIL import Image
+        if card_id not in [c["id"] for c in self.projeto["cards"]]:
+            raise ErroRender("não existe o card %s" % card_id)
+        pagina = self._pagina(1)
+        card = "section.card[data-id=%s]" % _seletor(card_id)
+        css = ["html, body, #cards, %s { background: transparent !important; }" % card,
+               "%s > .peca { visibility: hidden !important; }" % card]
+        if peca_id is None:
+            css.append("%s > .peca.fundo { visibility: visible !important; }" % card)
+            x, y, l, a = 0, 0, CARD_L, CARD_A
+        else:
+            peca = "%s > .peca[data-id=%s]" % (card, _seletor(peca_id))
+            css.append("%s { visibility: visible !important; }" % peca)
+            if so_sombra:
+                css.append("%s { background-color: transparent !important; }" % peca)
+                css.append("%s .trecho { visibility: hidden !important; }" % peca)
+            c = self._caixa_da_peca(pagina, card_id, peca_id)
+            folga = SOMBRA_FOLGA if so_sombra else 0
+            x0 = max(0, math.floor(c["x"] - folga))
+            y0 = max(0, math.floor(c["y"] - folga))
+            x1 = min(CARD_L, math.ceil(c["x"] + c["l"] + folga))
+            y1 = min(CARD_A, math.ceil(c["y"] + c["a"] + folga))
+            x, y, l, a = x0, y0, max(1, x1 - x0), max(1, y1 - y0)
+        try:
+            pagina.evaluate(_ESTILO_DA_CAMADA, "\n".join(css))
+            dados = self._card(pagina, card_id).screenshot(animations="disabled", omit_background=True)
+        except Exception as e:
+            raise ErroRender("não consegui separar a camada do card %s: %s" % (card_id, _mensagem_do_js(e)))
+        finally:
+            try:
+                pagina.evaluate(_ESTILO_DA_CAMADA, "")
+            except Exception:
+                pass
+        im = Image.open(io.BytesIO(dados))
+        im.load()
+        return im.convert("RGBA").crop((x, y, x + l, y + a)), (x, y, l, a)
+
+    def imprimir_pdf(self, camadas, destino, opcoes=None):
+        """Abre app/pdf.html num contexto novo (com a mesma rota), monta as páginas com
+        CMPDF.montar(projeto, camadas, opcoes) e imprime o PDF em `destino`. Devolve o que o montar devolveu.
+
+        `opcoes`: o que vai pro montar (cssFontes, fontes, rotacoes…) e `altura`, a altura da página em px."""
+        opcoes = dict(opcoes or {})
+        altura = opcoes.pop("altura", CARD_A)
+        opcoes.setdefault("cssFontes", self._css)
+        opcoes["base"] = self._base
+        opcoes["altura"] = altura
+        contexto = self._navegador.new_context(viewport={"width": CARD_L, "height": CARD_A})
+        try:
+            contexto.route("**/*", self._rota)
+            contexto.route_web_socket("**/*", self._websocket)
+            pagina = contexto.new_page()
+            pagina.goto(Path(PAGINA_PDF).as_uri())
+            try:
+                r = pagina.evaluate("([p, c, o]) => CMPDF.montar(p, c, o)", [self.projeto, camadas, opcoes])
+            except Exception as e:
+                raise ErroRender("não consegui montar o PDF: %s" % _mensagem_do_js(e))
+            try:
+                pagina.pdf(path=destino, width="%dpx" % CARD_L, height="%gpx" % altura, print_background=True,
+                           margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
+            except Exception as e:
+                raise ErroRender("não consegui imprimir o PDF: %s" % _mensagem_do_js(e))
+            return r
+        finally:
+            contexto.close()
 
 
 def medir(pasta):

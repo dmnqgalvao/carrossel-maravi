@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<!-- A página que o Chromium imprime como o PDF do Canva: o mesmo card.js, e o pdf.js por cima.
+     Só scripts daqui; imagens e fontes só de arquivo local, data: ou blob:; nenhuma conexão. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' file: data: blob:; font-src 'self' file: data: blob:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<title>carrossel maravi</title>
+<link rel="stylesheet" href="card.css">
+<style id="cm-fontes"></style>
+<style>
+  /* nada pintado antes do fundo de cada página: o primeiro elemento é a imagem do fundo */
+  html, body { margin: 0; padding: 0; background: none; }
+  #cards { width: 1080px; }
+  #cards > section.card { break-after: page; page-break-after: always; background: none; }
+  #cards > section.card:last-child { break-after: auto; page-break-after: auto; }
+  .pdf-camada { position: absolute; display: block; max-width: none; }
+  .pdf-atras { position: absolute; transform-origin: center center; }
+  .pdf-atras > div { position: absolute; }
+</style>
+</head>
+<body>
+<div id="cards"></div>
+<script src="card.js"></script>
+<script src="pdf.js"></script>
+</body>
+</html>

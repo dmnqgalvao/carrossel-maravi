@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
+from motor import (buscar, canva, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
                    projeto, prova, referencia, render, repertorio, servidor)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
@@ -219,10 +219,35 @@ def registrar_render(sub):
     p.add_argument("prj")
     p.set_defaults(func=lambda a: _mostrar(render.medir(a.prj)))
 
-    p = sub.add_parser("exportar", help="exporta os cards (PNG em exportados/)")
+    p = sub.add_parser("exportar", help="exporta os cards: PNG em exportados/, ou canva: um PDF que abre editável "
+                                        "no Canva")
     p.add_argument("prj")
-    p.add_argument("formato", choices=["png"])
-    p.set_defaults(func=lambda a: print("\n".join(render.png(a.prj))))
+    p.add_argument("formato", choices=["png", "canva"])
+    p.add_argument("--json", action="store_true", help="a saída em JSON")
+    p.set_defaults(func=_exportar)
+
+
+def _exportar(a):
+    if a.formato == "png":
+        saidas = render.png(a.prj)
+        if a.json:
+            _mostrar(saidas)
+        else:
+            print("\n".join(saidas))
+        return
+    r = canva.gerar(a.prj)
+    if a.json:
+        _mostrar(r)
+        return
+    linhas = [r["pdf"]]
+    tem = [f["familia"] for f in r["fontes"] if f["o_canva_tem"]]
+    falta = [f["familia"] for f in r["fontes"] if not f["o_canva_tem"]]
+    if tem:
+        linhas.append("o Canva já tem: " + ", ".join(tem))
+    if falta:
+        linhas.append("suba no Canva antes de importar: " + ", ".join(falta))
+    linhas += ["- " + aviso for aviso in r["avisos"]]
+    print("\n".join(linhas))
 
 
 def _correcao(a):
