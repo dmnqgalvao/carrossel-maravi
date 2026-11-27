@@ -132,3 +132,19 @@ def test_cli_exportar_png_sem_ffmpeg_pede_o_instalador(prj, monkeypatch, capsys)
     monkeypatch.setattr(video, "ffmpeg", lambda: None)
     assert cli.main(["exportar", prj, "png"]) == 2
     assert "instalador" in capsys.readouterr().err
+
+
+# ---------------------------------------------------------------- Canva
+
+def test_pdf_do_canva_leva_o_quadro_parado_e_avisa(prj):
+    pytest.importorskip("fontTools", reason="o PDF do Canva precisa do fontTools (rode o instalador)")
+    import pymupdf
+    from motor import canva
+    r = canva.gerar(prj)
+    assert r["paginas"] == 2
+    assert "o card 2 tem vídeo: no Canva ele chega como imagem; troque pelo vídeo exportado (02.mp4) ou suba o " \
+           "vídeo no Canva" in r["avisos"]
+    assert any(a.startswith("o card 1 tem vídeo") for a in r["avisos"])
+    with pymupdf.open(r["pdf"]) as doc:
+        caixas = [b for b in doc[1].get_image_info() if b["width"] < 1000]   # a imagem do vídeo, menor que a página
+        assert caixas, "o quadro parado do vídeo não foi pro PDF como imagem"

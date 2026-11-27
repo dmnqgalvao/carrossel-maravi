@@ -30,6 +30,8 @@ FONTES_TESTADAS = ("Archivo Black", "Arimo", "Bricolage Grotesque", "DM Sans", "
                    "Rubik", "Work Sans")
 AVISO_JUSTIFICADO = "se um texto vier com as palavras espaçadas, troque o alinhamento no Canva"
 APP_DO_CANVA = "/Applications/Canva.app"
+AVISO_VIDEO = ("o card %d tem vídeo: no Canva ele chega como imagem; troque pelo vídeo exportado (%02d.mp4) ou suba o "
+               "vídeo no Canva")
 JPG_QUALIDADE = 92
 
 NOMES_TEXTO = {"titulo": "o título", "corpo": "o texto", "detalhe": "o detalhe", "assinatura": "a assinatura"}
@@ -106,6 +108,8 @@ def _avisos_do_projeto(dados):
     avisos = []
     for i, card in enumerate(dados["cards"], 1):
         onde = "card %d: " % i
+        if (card.get("fundo") or {}).get("tipo") == "video" or any(p["tipo"] == "video" for p in card["pecas"]):
+            avisos.append(AVISO_VIDEO % (i, i))
         recorte = desenho = False
         for p in card["pecas"]:
             if p["tipo"] == "recorte" and not recorte:
@@ -337,7 +341,7 @@ def _camadas(s, dados, pasta_tmp):
 
     for n, card in enumerate(dados["cards"]):
         f = card["fundo"]
-        if f["tipo"] == "foto":
+        if f["tipo"] in ("foto", "video"):
             im, caixa = s.camada(card["id"])
             fundo = Image.new("RGBA", im.size, (255, 255, 255, 255))
             fundo.alpha_composite(im)
@@ -346,7 +350,7 @@ def _camadas(s, dados, pasta_tmp):
             im = Image.new("RGBA", (render.CARD_L, render.CARD_A), _cor_do_fundo(m, f["cor"]) + (255,))
             guardar(card["id"], im, (0, 0, render.CARD_L, render.CARD_A), "%02d-fundo" % n)
         for k, p in enumerate(card["pecas"]):
-            if p["tipo"] in ("foto", "recorte", "desenho"):
+            if p["tipo"] in ("foto", "recorte", "desenho", "video"):
                 im, caixa = s.camada(card["id"], p["id"])
                 guardar("%s/%s" % (card["id"], p["id"]), im, caixa, "%02d-%02d" % (n, k))
             elif p["tipo"] in ("texto", "tarja") and _texto_de(p).get("apoio") == "sombra":

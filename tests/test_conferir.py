@@ -1159,3 +1159,31 @@ def test_a6_capa_com_pessoa_recortada_nao_avisa():
     """A capa recortada sobre cor (variação liberada) tem pessoa: o recorte conta como foto."""
     recorte = {"id": "r", "tipo": "recorte", "arquivo": "fotos/x.jpg", "x": 100, "y": 400, "l": 800, "a": 950}
     assert "A6" not in ids(regras_de([card([txt(), recorte], papel="capa")]))
+
+
+# ---------------------------------------------------------------- vídeo (conta como foto; A13)
+
+VIDEO = {"tipo": "video", "arquivo": "fotos/v.mp4", "enq": {"x": 0.5, "y": 0.5, "zoom": 1}}
+
+
+def test_e1_e_a10_olham_o_video_como_foto():
+    c = card([txt(x=420, y=200, papel="titulo")], fundo=VIDEO)
+    analise = dict(ANALISE, video=True, duracao=10.0, som=False)
+    assert "E1" in ids(regras_de([c], [med("p1", x=420, y=200)], {"fotos/v.mp4": analise}))
+    peca = dict(VIDEO, id="v1", x=0, y=0, l=1080, a=1350)
+    movimentada = Image.effect_noise((1080, 1350), 120).convert("RGB")
+    achados = conferir.regras(prj([card([peca, txt(papel="titulo")])]), [med("p1")], {}, {},
+                              {"fotos/v.mp4": movimentada})
+    assert "A10" in ids(achados)
+
+
+def test_a13_video_acima_de_60_s_depois_do_corte():
+    longo = {"fotos/v.mp4": dict(ANALISE, video=True, duracao=75.0, som=True)}
+    peca = dict(VIDEO, id="v1", x=0, y=0, l=1080, a=700)
+    (a,) = [a for a in regras_de([card([peca])], [], longo) if a["regra"] == "A13"]
+    assert a["nivel"] == "aviso" and a["peca"] == "v1" and "75 s" in a["msg"] and "60 s" in a["msg"]
+    cortado = dict(peca, inicio=10, fim=65)
+    assert "A13" not in ids(regras_de([card([cortado])], [], longo))
+    # fundo de vídeo, e fim depois do fim do vídeo vale o fim do vídeo
+    assert "A13" in ids(regras_de([card([], fundo=dict(VIDEO, inicio=5, fim=999))], [], longo))
+    assert "A13" not in ids(regras_de([card([peca])], [], {}))       # sem análise, sem duração: não diz nada

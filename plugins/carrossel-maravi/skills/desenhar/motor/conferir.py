@@ -50,6 +50,8 @@ FOLGA_DA_MOLDURA = 8        # a moldura abraça o card: as bordas dela ficam a m
 MARGEM_DA_MOLDURA = 72      # px livres entre a borda de dentro da moldura e o texto
 ROT_LEVE = 10               # graus: até aqui a peça torta conta pela caixa dela sem a rotação
 LADOS = ("à esquerda", "em cima", "à direita", "embaixo")
+FOTOS = ("foto", "video")   # o vídeo conta como foto (pela análise do quadro do meio e pelo quadro parado)
+LIMITE_INSTAGRAM = 60       # s: o Instagram corta o vídeo de um card de carrossel acima disto
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -165,8 +167,8 @@ def _e1(ctx):
                 continue
             if any(q["tipo"] == "recorte" for q in pecas[k + 1:]):
                 continue  # palavra atrás da pessoa, de propósito
-            abaixo = ([fundo] if fundo.get("tipo") == "foto" else []) + \
-                [q for q in pecas[:k] if q["tipo"] == "foto"]
+            abaixo = ([fundo] if fundo.get("tipo") in FOTOS else []) + \
+                [q for q in pecas[:k] if q["tipo"] in FOTOS]
             for f in abaixo:
                 analise = ctx.analises.get(f.get("arquivo"))
                 if not analise or not analise.get("rosto"):
@@ -398,7 +400,7 @@ def _cobre_o_card(caixa):
     return all(d <= TOL_BORDA for d in _ate_as_bordas(caixa))
 
 
-NOMES_NA_BORDA = {"forma": "O painel", "foto": "A foto", "desenho": "O elemento"}
+NOMES_NA_BORDA = {"forma": "O painel", "foto": "A foto", "desenho": "O elemento", "video": "O vídeo"}
 
 
 def _nome_na_borda(p):
@@ -487,7 +489,7 @@ def _a4(ctx):
 
 
 def _tem_imagem(card):
-    return any(p["tipo"] in ("foto", "recorte") for p in card.get("pecas", []))
+    return any(p["tipo"] in FOTOS + ("recorte",) for p in card.get("pecas", []))
 
 
 def _a5(ctx):
@@ -506,12 +508,12 @@ def _a5(ctx):
 
 def _foto_ou_elemento(peca):
     """Peça foto ou recorte (a pessoa recortada é foto), ou desenho que vem de arquivo (a ilustração ou o elemento da marca)."""
-    return peca["tipo"] in ("foto", "recorte") or (peca["tipo"] == "desenho" and bool(peca.get("arquivo")))
+    return peca["tipo"] in FOTOS + ("recorte",) or (peca["tipo"] == "desenho" and bool(peca.get("arquivo")))
 
 
 def _a6(ctx):
     for i, card in enumerate(ctx.cards):
-        if card.get("papel") == "capa" and _fundo(card).get("tipo") != "foto" \
+        if card.get("papel") == "capa" and _fundo(card).get("tipo") not in FOTOS \
                 and not any(_foto_ou_elemento(p) for p in card.get("pecas", [])):
             yield _achado("aviso", "A6", card, None, "O %s não tem foto nem elemento da marca: capa com foto prende mais o olhar."
                           % _nome_card(i, card))
@@ -585,7 +587,7 @@ def _caixa_no_card(x, y, l, a):
 def _a9(ctx):
     for i, card in enumerate(ctx.cards):
         if card.get("tipo") == "texto-literario" or card.get("papel") == "fecho" \
-                or _fundo(card).get("tipo") != "cor" or any(p["tipo"] == "foto" for p in card.get("pecas", [])):
+                or _fundo(card).get("tipo") != "cor" or any(p["tipo"] in FOTOS for p in card.get("pecas", [])):
             continue  # o card quieto de propósito (poema, fecho só com a chamada) e o card com foto não contam
         caixas = [(m["x"], m["y"], m["l"], m["a"]) for p, m in ctx.textos(card) if m and _papel(p) != "assinatura"]
         if not caixas:
@@ -621,11 +623,11 @@ def _foto_sob(card, k, caixa):
     achada, indice = None, -1
     for n in range(k - 1, -1, -1):
         p = pecas[n]
-        if p["tipo"] == "foto" and geometria.intersecao(caixa, geometria.caixa_da_peca(p)[:4]) > 0:
+        if p["tipo"] in FOTOS and geometria.intersecao(caixa, geometria.caixa_da_peca(p)[:4]) > 0:
             achada, indice = p, n
             break
     if achada is None:
-        if _fundo(card).get("tipo") != "foto":
+        if _fundo(card).get("tipo") not in FOTOS:
             return None
         achada = _fundo(card)
     for q in pecas[indice + 1:k]:
@@ -738,7 +740,7 @@ def _partido(card):
     if _fundo(card).get("tipo") != "cor":
         return False
     for p in card.get("pecas", []):
-        if p["tipo"] != "foto" or not all(k in p for k in ("x", "y", "l", "a")):
+        if p["tipo"] not in FOTOS or not all(k in p for k in ("x", "y", "l", "a")):
             continue
         caixa = _caixa_no_card(p["x"], p["y"], p["l"], p["a"])
         if caixa is None:
@@ -771,7 +773,26 @@ def _a12(ctx):
         yield a
 
 
-REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12]
+def _a13(ctx):
+    """Vídeo que, depois do corte, passa do que o Instagram aceita num card de carrossel."""
+    for i, card in enumerate(ctx.cards):
+        fundo = _fundo(card)
+        for v in ([fundo] if fundo.get("tipo") == "video" else []) + \
+                [p for p in card.get("pecas", []) if p["tipo"] == "video"]:
+            duracao = (ctx.analises.get(v.get("arquivo")) or {}).get("duracao")
+            if not duracao:
+                continue
+            fim = v.get("fim") if v.get("fim") is not None and v["fim"] < duracao else duracao
+            corte = fim - (v.get("inicio") or 0)
+            if corte > LIMITE_INSTAGRAM:
+                yield _achado("aviso", "A13", card, v if v.get("id") else None,
+                              "O vídeo do %s tem %d s depois do corte: o Instagram corta o vídeo de um card de "
+                              "carrossel em %d s. Corte (início e fim) até caber." % (_nome_card(i, card),
+                                                                                         int(corte + 0.999),
+                                                                                         LIMITE_INSTAGRAM))
+
+
+REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13]
 
 
 def regras(projeto, medidas, analises, fundos, fotos=None):
@@ -801,12 +822,22 @@ def _fotos_usadas(projeto):
     conseguir abrir sai no A0 (`./fotos/x.jpg` e `Fotos/x.jpg` são fotos escritas de outro jeito, não exceção)."""
     usadas = []
     for card in projeto["cards"]:
-        itens = ([card["fundo"]] if card.get("fundo", {}).get("tipo") == "foto" else []) + \
-            [p for p in card.get("pecas", []) if p["tipo"] in ("foto", "recorte")]
+        itens = ([card["fundo"]] if card.get("fundo", {}).get("tipo") in FOTOS else []) + \
+            [p for p in card.get("pecas", []) if p["tipo"] in FOTOS + ("recorte",)]
         for f in itens:
             if f.get("arquivo") and not _sem_analise(f["arquivo"]) and f["arquivo"] not in usadas:
                 usadas.append(f["arquivo"])
     return usadas
+
+
+def _quadros_usados(projeto):
+    """{arquivo do vídeo: segundo do quadro parado} (o do primeiro uso no projeto)."""
+    from motor import video
+    saida = {}
+    for card in projeto["cards"]:
+        for v in video.videos_do_card(card):
+            saida.setdefault(v["arquivo"], video.segundo_do_quadro(v))
+    return saida
 
 
 def rodar(pasta_prj):
@@ -823,10 +854,16 @@ def rodar(pasta_prj):
         except _foto.ErroFoto as e:
             falhas.append("%s (%s)" % (arquivo, e))
     fotos = {}
+    quadros = _quadros_usados(projeto)
     for arquivo in _fotos_usadas(projeto):
         try:
             nome = os.path.basename(arquivo)
-            fotos[arquivo] = _foto._abrir_da_pasta(os.path.join(pasta_prj, "fotos", nome), nome)
+            if arquivo in quadros:   # vídeo: a imagem que se mede é o quadro parado (o que a prévia mostra)
+                from motor import video
+                caminho = video.garantir_quadro(pasta_prj, arquivo, quadros[arquivo])
+                fotos[arquivo] = _foto._abrir_da_pasta(caminho, nome)
+            else:
+                fotos[arquivo] = _foto._abrir_da_pasta(os.path.join(pasta_prj, "fotos", nome), nome)
         except _foto.ErroFoto:
             pass  # a falha já foi dita pelo A0
     achados = regras(projeto, medidas, analises, fundos, fotos)

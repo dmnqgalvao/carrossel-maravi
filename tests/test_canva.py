@@ -422,3 +422,16 @@ def test_mostrar_na_pasta_e_abrir_no_canva(monkeypatch, tmp_path):
     monkeypatch.setattr(canva.sys, "platform", "win32")
     assert canva.mostrar_na_pasta(str(pdf)) is True
     assert chamadas[-1] == ["explorer", "/select,", str(pdf)]
+
+
+def test_aviso_do_card_com_video():
+    from motor import canva as c
+    dados = {"cards": [{"id": "a", "fundo": {"tipo": "cor", "cor": "fundo_claro"}, "pecas": []},
+                       {"id": "b", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+                        "pecas": [{"id": "v", "tipo": "video", "arquivo": "fotos/v.mp4"}]},
+                       {"id": "c", "fundo": {"tipo": "video", "arquivo": "fotos/v.mp4"}, "pecas": []}]}
+    avisos = c._avisos_do_projeto(dados)
+    assert avisos == ["o card 2 tem vídeo: no Canva ele chega como imagem; troque pelo vídeo exportado (02.mp4) "
+                      "ou suba o vídeo no Canva",
+                      "o card 3 tem vídeo: no Canva ele chega como imagem; troque pelo vídeo exportado (03.mp4) "
+                      "ou suba o vídeo no Canva"]

@@ -10,7 +10,8 @@
  * importador do Canva entende:
  *   - cada `section` vira uma página de `altura` px (1349,3: com 1350 o Canva cria 1351);
  *   - o primeiro filho é a imagem do fundo, cheia (sem ela o Canva funde as formas vizinhas numa só);
- *   - foto, recorte e desenho viram a <img> da camada na caixa reta (a rotação já está na imagem);
+ *   - foto, recorte, desenho e vídeo (o quadro parado) viram a <img> da camada na caixa reta (a rotação já está
+ *     na imagem);
  *   - a sombra do texto sai e entra a <img> dela logo antes do texto; o fundo da tarja vira um retângulo à
  *     parte; cada marca-texto vira um retângulo por linha atrás do texto; cada sublinhado, um traço por linha
  *     (todos medidos sem rotação e girados junto com a peça), e o trecho fica sem fundo, sem folga e sem
@@ -198,7 +199,7 @@
     (card.pecas || []).forEach(function (p) {
       var div = sec.querySelector(":scope > .peca[data-id=" + seletor(p.id) + "]");
       if (!div) return;
-      if (p.tipo === "foto" || p.tipo === "recorte" || p.tipo === "desenho") {
+      if (p.tipo === "foto" || p.tipo === "recorte" || p.tipo === "desenho" || p.tipo === "video") {
         var c = camadas[card.id + "/" + p.id];
         if (!c) throw erro("falta a imagem da peça " + p.id + " do card " + card.id);
         sec.replaceChild(imagem(c, esperas), div);
