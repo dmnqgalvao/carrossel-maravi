@@ -95,12 +95,13 @@ def tela(navegador, tmp_path, dados):
     from motor.servidor import Servidor
     abertos = []
 
-    def abrir(cards, marca=None, conferir=False, antes=None):
+    def abrir(cards, marca=None, conferir=False, antes=None, **opcoes):
+        # `opcoes` vão pro Servidor (rodar_conferir, rodar_exportar: dublês dos subprocessos)
         pasta = os.path.join(str(tmp_path), "prj%d" % len(abertos))
         os.makedirs(os.path.join(pasta, "fotos"), exist_ok=True)
         criar_fotos(pasta, cards)
         projeto.gravar(pasta, {"versao": 1, "nome": "teste", "marca": marca or {}, "cards": cards})
-        srv = Servidor(pasta, conferir=conferir).iniciar()
+        srv = Servidor(pasta, conferir=conferir, **opcoes).iniciar()
         contexto = navegador.new_context(viewport={"width": 1280, "height": 860})
         abertos.append((srv, contexto))
         pagina = contexto.new_page()

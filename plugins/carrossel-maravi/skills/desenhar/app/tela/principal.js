@@ -8,7 +8,8 @@
  *
  *   Tela.principal.iniciar()            chamado sozinho ao carregar a página
  *   Tela.principal.mudou(op, chave)     um gesto: aplica, redesenha e grava 400 ms depois do último
- *   Tela.principal.gravarAgora()        grava já (ao soltar um arraste, antes de exportar)
+ *   Tela.principal.gravarAgora() -> Promise   grava já (ao soltar um arraste, antes de exportar); a promessa
+ *                                       cumpre quando não sobra nada por gravar, e falha com a frase se não salvou
  *   Tela.principal.desfazer() / refazer()
  *   Tela.principal.mudouMedindo(op, chave) -> Promise   o mesmo, mas antes mede a altura dos textos e tarjas
  *                                       que a operação mexe e junta o `a` medido nela (como o `cm medir` gravaria)
@@ -34,6 +35,7 @@
   var GRAVAR_MS = 400;
   var DE_NOVO_MS = 3000; // sem conexão: tenta gravar de novo depois disto
   var AVISO_MS = 6000;
+  var SALVAR_ANTES_MS = 20000; // quanto o gravarAgora espera o "salvo" antes de desistir
 
   // o estado da tela: os campos de Tela.estado.criar (base, versao, pendentes, atual, passos, refeitos) e os
   // da página; `projeto` é sempre o que está desenhado (o atual)
@@ -309,6 +311,32 @@
   function gravarAgora() {
     clearTimeout(gravacao.timer);
     gravar();
+    var salvo = esperarSalvo();
+    salvo.catch(function () {}); // quem não espera (soltar um arraste) não precisa tratar a falha
+    return salvo;
+  }
+
+  // cumpre quando nada está pendente, viajando ou sendo medido; falha com a frase se a gravação parou num erro
+  function esperarSalvo() {
+    var fim = Date.now() + SALVAR_ANTES_MS;
+    return new Promise(function (cumpre, falha) {
+      (function olhar() {
+        var pendente = (S.pendentes && S.pendentes.length > 0) || S.medindo > 0;
+        if (!pendente && !gravacao.viajando) return cumpre();
+        if (gravacao.frase && !gravacao.viajando) return falha(new Error(gravacao.frase));
+        if (Date.now() > fim) return falha(new Error("demorou demais pra salvar"));
+        if (pendente && !gravacao.viajando && !gravacao.segurada) gravarDaqui();
+        setTimeout(olhar, 50);
+      })();
+    });
+  }
+
+  // o que ficou por gravar (uma medida que terminou agora) vai já, sem esperar os 400 ms
+  function gravarDaqui() {
+    if (S.pendentes && S.pendentes.length) {
+      clearTimeout(gravacao.timer);
+      gravar();
+    }
   }
 
   function gravar() {

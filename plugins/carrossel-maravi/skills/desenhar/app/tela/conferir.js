@@ -9,6 +9,8 @@
  * falta, por exemplo) aparece no alto. Na tira, cada card com erro ganha uma bolinha rosa-forte e o que só tem
  * aviso, uma caramelo. As análises das fotos vão pro palco (a guia do rosto).
  *
+ * Tela.conferir.resultado() dá o último resultado (o painel exportar conta os erros antes de exportar).
+ *
  * Pros testes: #painel-conferir ganha data-versao, a versão do resultado mostrado.
  */
 (function () {
@@ -178,7 +180,13 @@
   }
 
   window.Tela = window.Tela || {};
-  window.Tela.conferir = { buscar: buscar };
+  window.Tela.conferir = {
+    buscar: buscar,
+    // o último resultado (o mesmo de GET /api/conferir), ou null antes do primeiro
+    resultado: function () {
+      return resultado;
+    },
+  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();

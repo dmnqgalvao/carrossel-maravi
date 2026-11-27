@@ -996,3 +996,95 @@ button {
   text-transform: none;
   text-align: initial;
 }
+
+/* ---------------------------------------------------------------- painel exportar */
+
+.painel-exportar .painel-botao {
+  padding: 8px 14px;
+}
+
+.painel-exportar .painel-botao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.exportar-explica,
+.exportar-frase,
+.exportar-nota,
+.exportar-fontes {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #777777;
+}
+
+.exportar-situacao {
+  margin-top: 14px;
+}
+
+.exportar-falha {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--rosa-claro);
+  color: var(--rosa-forte);
+  font-size: 12px;
+}
+
+.exportar-resultado {
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.exportar-pronto {
+  margin: 0 0 6px;
+  font-weight: 600;
+}
+
+.exportar-caminho {
+  display: block;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--off);
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.exportar-como {
+  margin: 10px 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--rosa-claro);
+}
+
+.exportar-passo {
+  margin: 0 0 4px;
+}
+
+.exportar-passo:last-child {
+  margin-bottom: 0;
+}
+
+.exportar-falta {
+  color: var(--rosa-forte);
+}
+
+.exportar-avisos {
+  margin: 0;
+  padding-left: 16px;
+  line-height: 1.5;
+}
+
+.exportar-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.exportar-resultado > .painel-botao {
+  margin-top: 4px;
+}
+
+.exportar-resultado .rotulo {
+  margin-top: 12px;
+}

@@ -30,7 +30,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from PIL import Image
 
-from motor import conferir, dentro, fontes, foto, marca, projeto
+from motor import canva, conferir, dentro, fontes, foto, marca, projeto
 from motor.foto import ErroFoto
 from motor.marca import ErroMarca
 from motor.projeto import ErroProjeto
@@ -319,6 +319,115 @@ class Conferidor:
                     self._rodando = False
 
 
+TEMPO_EXPORTAR = 900      # uma exportação que passa disto é dada como falha
+FORMATOS = ("png", "canva")
+SEM_TAREFA = {"id": None, "formato": None, "estado": None, "saida": None, "msg": None}
+
+
+class Exportador:
+    """Uma exportação por vez: `cm exportar <prj> png|canva --json` num processo à parte, numa thread.
+
+        e = Exportador(pasta)
+        e.comecar("png") -> id da tarefa, ou None se já tem uma rodando
+        e.tarefa() -> {"id", "formato", "estado": "rodando"|"pronto"|"erro", "saida", "msg"} | None
+        e.ultimo_pdf() -> o caminho do último PDF pro Canva que saiu pronto, ou None
+        e.parar()   (mata a exportação no meio, com o Chromium que ela abriu)
+
+    `rodar(pasta, formato) -> (codigo, saida, erro)` troca o subprocesso (nos testes)."""
+
+    def __init__(self, pasta, rodar=None):
+        self.pasta = pasta
+        self._rodar = rodar or self._rodar_cm
+        self._trava = threading.Lock()
+        self._tarefa = None
+        self._pdf = None
+        self._processo = None
+        self._parado = False
+        self._contador = 0
+        self._linha = None
+
+    def comecar(self, formato):
+        with self._trava:
+            if self._parado or (self._tarefa is not None and self._tarefa["estado"] == "rodando"):
+                return None
+            self._contador += 1
+            self._tarefa = {"id": "t%d" % self._contador, "formato": formato, "estado": "rodando",
+                            "saida": None, "msg": None}
+            tarefa = self._tarefa
+        self._linha = threading.Thread(target=self._trabalhar, args=(tarefa,), daemon=True)
+        self._linha.start()
+        return tarefa["id"]
+
+    def tarefa(self):
+        with self._trava:
+            return dict(self._tarefa) if self._tarefa is not None else None
+
+    def ultimo_pdf(self):
+        with self._trava:
+            return self._pdf
+
+    def parar(self):
+        with self._trava:
+            self._parado = True
+            processo = self._processo
+        if processo is not None:
+            _matar_grupo(processo)
+        if self._linha is not None:
+            self._linha.join(timeout=10)
+
+    def _rodar_cm(self, pasta, formato):
+        with self._trava:
+            if self._parado:
+                return 70, "", "a tela fechou"
+            # numa sessão própria: parar mata o grupo inteiro, com o Chromium que a exportação abriu
+            self._processo = subprocess.Popen([sys.executable, CLI, "exportar", pasta, formato, "--json"],
+                                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                              start_new_session=(os.name == "posix"))
+        try:
+            saida, erro = self._processo.communicate(timeout=TEMPO_EXPORTAR)
+        except subprocess.TimeoutExpired:
+            _matar_grupo(self._processo)
+            self._processo.communicate()
+            return 70, "", "a exportação demorou demais e foi interrompida"
+        finally:
+            with self._trava:
+                codigo, self._processo = self._processo.returncode, None
+        return codigo, saida.decode("utf-8", "replace"), erro.decode("utf-8", "replace")
+
+    def _saida(self, formato, saida):
+        """O que a página mostra, do JSON que o `cm exportar --json` imprimiu (ValueError se não é o esperado)."""
+        dados = json.loads(saida)
+        if formato == "png":
+            if not isinstance(dados, list) or not all(isinstance(c, str) for c in dados):
+                raise ValueError("lista")
+            pasta = os.path.dirname(dados[0]) if dados else os.path.join(self.pasta, "exportados")
+            return {"arquivos": dados, "pasta": pasta}
+        if not isinstance(dados, dict) or not isinstance(dados.get("pdf"), str):
+            raise ValueError("pdf")
+        dados["tem_app_do_canva"] = sys.platform == "darwin" and os.path.isdir(canva.APP_DO_CANVA)
+        return dados
+
+    def _trabalhar(self, tarefa):
+        formato = tarefa["formato"]
+        try:
+            codigo, saida, erro = self._rodar(self.pasta, formato)
+            if codigo == 0:
+                try:
+                    pronta = {"estado": "pronto", "saida": self._saida(formato, saida), "msg": None}
+                except ValueError:
+                    pronta = {"estado": "erro", "saida": None,
+                              "msg": "a exportação respondeu algo que a tela não entendeu"}
+            else:
+                pronta = {"estado": "erro", "saida": None,
+                          "msg": (erro or "").strip() or "a exportação falhou (código %s)" % codigo}
+        except Exception as e:     # a thread não pode morrer calada: o erro vira a frase do painel
+            pronta = {"estado": "erro", "saida": None, "msg": "a exportação deu um erro: %s" % e}
+        with self._trava:
+            tarefa.update(pronta)
+            if pronta["estado"] == "pronto" and formato == "canva":
+                self._pdf = pronta["saida"]["pdf"]
+
+
 class Servidor:
     """O servidor da tela de um projeto, numa thread.
 
@@ -326,12 +435,14 @@ class Servidor:
         srv.parar()
 
     Com `conferir=True` (o padrão) um `Conferidor` confere o projeto no começo, depois de cada gravação da tela e
-    quando ele muda por fora; `rodar_conferir` troca o subprocesso dele (nos testes)."""
+    quando ele muda por fora; `rodar_conferir` troca o subprocesso dele (nos testes). As exportações (uma por
+    vez) passam por um `Exportador`; `rodar_exportar` troca o subprocesso dele."""
 
-    def __init__(self, pasta_prj, porta=0, segredo=None, conferir=True, rodar_conferir=None):
+    def __init__(self, pasta_prj, porta=0, segredo=None, conferir=True, rodar_conferir=None, rodar_exportar=None):
         self.pasta = os.path.realpath(pasta_prj)
         self.segredo = segredo or secrets.token_urlsafe(32)
         self.conferidor = Conferidor(self.pasta, rodar=rodar_conferir) if conferir else None
+        self.exportador = Exportador(self.pasta, rodar=rodar_exportar)
         self._fontes = []   # caminhos dos arquivos de fonte que /fontes/<n>/<nome> serve (refeita a cada projeto)
         self._linha = None
         # uma foto entra por vez (o nome livre é escolhido e gravado sem outra no meio) e um recorte por vez
@@ -358,6 +469,7 @@ class Servidor:
             self._linha = None
             if self.conferidor is not None:
                 self.conferidor.parar()
+        self.exportador.parar()
         self.http.server_close()
 
     # ------------------------------------------------------------ o que a API devolve
@@ -423,7 +535,47 @@ class Servidor:
         except ErroProjeto:
             v = None
         c = self.dados_do_conferir()
-        return {"versao": v, "conferir": {"versao": c["versao"], "rodando": c["rodando"]}, "tarefa": None}
+        t = self.exportador.tarefa()
+        return {"versao": v, "conferir": {"versao": c["versao"], "rodando": c["rodando"]},
+                "tarefa": {"id": t["id"], "estado": t["estado"]} if t else None}
+
+    # ------------------------------------------------------------ exportar e mostrar
+
+    def exportar(self, formato):
+        """(status, resposta) do `POST /api/exportar`."""
+        if formato not in FORMATOS:
+            return 400, {"erro": "invalido", "msg": 'o formato é "png" ou "canva"'}
+        tarefa = self.exportador.comecar(formato)
+        if tarefa is None:
+            return 409, {"erro": "ocupado", "msg": "já tem uma exportação rodando: espere ela terminar"}
+        return 202, {"tarefa": tarefa}
+
+    def dados_da_tarefa(self):
+        return self.exportador.tarefa() or dict(SEM_TAREFA)
+
+    def _pdf_do_projeto(self):
+        """O último PDF pro Canva, se ele existe e está dentro do projeto; None se não."""
+        pdf = self.exportador.ultimo_pdf()
+        if not pdf:
+            return None
+        real = os.path.realpath(pdf)
+        return real if dentro(real, self.pasta) and os.path.isfile(real) else None
+
+    def mostrar(self, o_que):
+        """(status, resposta) do `POST /api/mostrar`: a pasta exportados/, o PDF na pasta dele, ou o PDF no app do
+        Canva. Só esses três, sempre dentro do projeto."""
+        if o_que == "exportados":
+            pasta = os.path.realpath(os.path.join(self.pasta, "exportados"))
+            if not dentro(pasta, self.pasta) or not os.path.isdir(pasta):
+                return 400, {"erro": "arquivo", "msg": "ainda não tem nada exportado"}
+            return 200, {"ok": True, "aberto": bool(canva.mostrar_na_pasta(pasta))}
+        if o_que in ("pdf", "canva"):
+            pdf = self._pdf_do_projeto()
+            if pdf is None:
+                return 400, {"erro": "arquivo", "msg": "ainda não tem PDF pro Canva: exporte antes"}
+            abrir = canva.mostrar_na_pasta if o_que == "pdf" else canva.abrir_no_canva
+            return 200, {"ok": True, "aberto": bool(abrir(pdf))}
+        return 400, {"erro": "invalido", "msg": 'o que mostrar é "exportados", "pdf" ou "canva"'}
 
     def dados_do_conferir(self):
         """O que `GET /api/conferir` devolve: o último conferir publicado (de que versão) e se está rodando."""
@@ -632,6 +784,8 @@ class Servidor:
                     self._json(200, srv.dados_da_versao())
                 elif rota == "/api/conferir":
                     self._json(200, srv.dados_do_conferir())
+                elif rota == "/api/tarefa":
+                    self._json(200, srv.dados_da_tarefa())
                 elif rota.startswith("/app/"):
                     caminho = srv.arquivo_do_app(rota[len("/app/"):])
                     if caminho is None:
@@ -741,6 +895,15 @@ class Servidor:
                     if not isinstance(corpo, dict):
                         return self._erro(400, "invalido", 'o pedido precisa de "arquivo"')
                     return self._json(*srv.recortar(corpo.get("arquivo")))
+                if partes.path in ("/api/exportar", "/api/mostrar"):
+                    corpo = self._corpo_json()
+                    if corpo is None:
+                        return
+                    if not isinstance(corpo, dict):
+                        return self._erro(400, "invalido", "o pedido precisa ser um objeto JSON")
+                    if partes.path == "/api/exportar":
+                        return self._json(*srv.exportar(corpo.get("formato")))
+                    return self._json(*srv.mostrar(corpo.get("o_que")))
                 self._recusar(404, "nao_achei", "isso não existe na tela")
 
             def _receber_foto(self, nome):
