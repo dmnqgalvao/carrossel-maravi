@@ -334,3 +334,34 @@ def test_zona_do_rosto_no_lugar(tela):
     assert z["height"] == pytest.approx(h * 1.12 * k, abs=2)
     t.pagina.click("#guia-rosto")                       # desliga
     t.pagina.wait_for_selector("#palco-rosto .zona-rosto", state="detached", timeout=3000)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="grupo de processos é do Unix")
+def test_parar_mata_o_grupo_inteiro(prj, monkeypatch, tmp_path):
+    """O `cm conferir` abre um Chromium: parar a tela mata o grupo inteiro, não só o Python do conferir."""
+    import subprocess
+    from motor import servidor
+    neto = str(tmp_path / "neto.pid")
+    vistos = {}
+    Popen = subprocess.Popen
+
+    def popen(argv, **kw):
+        vistos.update(kw)
+        return Popen(["sh", "-c", "sleep 60 & echo $! > %s; wait" % neto], **kw)
+
+    monkeypatch.setattr(servidor.subprocess, "Popen", popen)
+    c = Conferidor(prj).iniciar()
+    try:
+        esperar(lambda: os.path.exists(neto) and open(neto).read().strip(), tempo=10)
+        pid = int(open(neto).read())
+    finally:
+        c.parar()
+    assert vistos.get("start_new_session") is True
+
+    def morto():
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        return False
+    esperar(morto, tempo=5)

@@ -16,6 +16,8 @@ import os
 import re
 import secrets
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -154,6 +156,25 @@ class _Http(ThreadingHTTPServer):
 CLI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cli.py")
 VIGIA_CONFERIR = 1.0      # de quanto em quanto tempo (s) o conferidor olha se o projeto mudou por fora
 TEMPO_CONFERIR = 600      # uma rodada do `cm conferir` que passa disto é dada como falha
+TEMPO_LEITURA = 30        # s sem chegar nada numa conexão: ela é fechada (um corpo menor que o prometido não prende
+                          # a thread pra sempre)
+MSG_DEMOROU = "o pedido parou de chegar no meio: tente de novo"
+
+
+def _matar_grupo(processo):
+    """Mata o processo e tudo que ele abriu (o `cm conferir` abre um Chromium): o grupo inteiro, no Unix."""
+    if processo.poll() is not None:
+        return
+    try:
+        if os.name == "posix":
+            os.killpg(processo.pid, signal.SIGKILL)
+        else:
+            processo.kill()
+    except (OSError, ProcessLookupError):
+        try:
+            processo.kill()
+        except OSError:
+            pass
 
 
 class Conferidor:
@@ -196,8 +217,8 @@ class Conferidor:
             self._parado = True
             processo = self._processo
             self._cond.notify()
-        if processo is not None and processo.poll() is None:
-            processo.kill()
+        if processo is not None:
+            _matar_grupo(processo)
         self._linha.join(timeout=10)
 
     def resultado(self):
@@ -217,12 +238,14 @@ class Conferidor:
         with self._cond:
             if self._parado:
                 return 70, "", "a tela fechou"
+            # numa sessão própria: parar mata o grupo inteiro, com o Chromium que o conferir abriu
             self._processo = subprocess.Popen([sys.executable, CLI, "conferir", pasta, "--json"],
-                                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                                              stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                              start_new_session=(os.name == "posix"))
         try:
             saida, erro = self._processo.communicate(timeout=TEMPO_CONFERIR)
         except subprocess.TimeoutExpired:
-            self._processo.kill()
+            _matar_grupo(self._processo)
             self._processo.communicate()
             return 70, "", "o conferir demorou demais e foi interrompido"
         finally:
@@ -374,6 +397,10 @@ class Servidor:
                 self.conferidor.pedir()
             dados = self._com_marca(dados)
             return 200, {"versao": v, "projeto": dados, "guias": conferir.guias(dados)}
+        except RecursionError:
+            # aninhado fundo demais pra copiar ou gravar: nada foi gravado (a gravação é por troca)
+            return 400, {"erro": "invalido", "msg": "a tela mandou uma mudança que o projeto não aceita",
+                         "campos": ["cards: aninhamento fundo demais"]}
         except projeto.ErroConflito as e:
             try:
                 atual = self._com_marca(e.dados)
@@ -452,7 +479,10 @@ class Servidor:
         """(status, resposta) do `POST /api/fotos`: lê `tamanho` bytes de `entrada`, confere pelo conteúdo que é
         foto e a importa em fotos/ com um nome que o servidor escolhe (o `nome` da página é só sugestão).
         O temporário fica numa pasta escondida dentro de fotos/ e sai sempre."""
-        primeiros = entrada.read(min(tamanho, 16))
+        try:
+            primeiros = entrada.read(min(tamanho, 16))
+        except socket.timeout:
+            return 408, {"erro": "demorou", "msg": MSG_DEMOROU}
         ext = tipo_da_imagem(primeiros)
         if ext is None:
             return 415, {"erro": "nao_e_foto", "msg": "isso não é uma foto: mande um JPG, PNG, WEBP ou HEIC"}
@@ -478,6 +508,8 @@ class Servidor:
                 arquivo = foto.importar(caminho, self.pasta)
         except ErroFoto as e:
             return 415, {"erro": "nao_e_foto", "msg": str(e)}
+        except socket.timeout:
+            return 408, {"erro": "demorou", "msg": MSG_DEMOROU}
         except OSError as e:
             return 500, {"erro": "arquivo", "msg": "não consegui gravar a foto (%s)" % (e.strerror or e)}
         finally:
@@ -526,6 +558,7 @@ class Servidor:
         class Atende(BaseHTTPRequestHandler):
             server_version = "carrossel-maravi"
             sys_version = ""
+            timeout = TEMPO_LEITURA    # vale pra leitura do pedido e do corpo; parado demais, a conexão fecha
 
             def log_message(self, *a):
                 pass
@@ -670,7 +703,13 @@ class Servidor:
                     self._recusar(413, "grande", "o pedido é grande demais")
                     return None
                 try:
-                    return json.loads(self.rfile.read(tamanho).decode("utf-8"), parse_constant=_sem_constante)
+                    bruto = self.rfile.read(tamanho)
+                except socket.timeout:
+                    self.close_connection = True
+                    self._erro(408, "demorou", MSG_DEMOROU)
+                    return None
+                try:
+                    return json.loads(bruto.decode("utf-8"), parse_constant=_sem_constante)
                 except (ValueError, RecursionError):
                     # inclui NaN e Infinity (o JSON de verdade não tem) e lista aninhada funda demais
                     self._erro(400, "invalido", "o pedido não é um JSON que dê pra ler")
@@ -763,9 +802,17 @@ def _esperar():
     threading.Event().wait()
 
 
+def _sigterm_vira_ctrl_c(*_):
+    raise KeyboardInterrupt
+
+
 def servir(pasta_prj, porta=0, abrir=True):
-    """Liga a tela do projeto e fica rodando até Ctrl+C."""
+    """Liga a tela do projeto e fica rodando até Ctrl+C (ou SIGTERM, que fecha do mesmo jeito: a pasta da página
+    de entrada, que tem o segredo, sai sempre)."""
     srv = Servidor(pasta_prj, porta=porta).iniciar()
+    antes = None
+    if threading.current_thread() is threading.main_thread():
+        antes = signal.signal(signal.SIGTERM, _sigterm_vira_ctrl_c)
     entrada = None
     print("tela aberta em %s" % srv.endereco)
     print("deixe este comando rodando; Ctrl+C fecha a tela", flush=True)
@@ -777,6 +824,10 @@ def servir(pasta_prj, porta=0, abrir=True):
     except KeyboardInterrupt:
         pass
     finally:
-        srv.parar()
-        if entrada:
-            shutil.rmtree(entrada, ignore_errors=True)
+        try:
+            srv.parar()
+        finally:
+            if entrada:
+                shutil.rmtree(entrada, ignore_errors=True)
+            if antes is not None:
+                signal.signal(signal.SIGTERM, antes)

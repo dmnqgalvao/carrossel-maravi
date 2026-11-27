@@ -261,3 +261,70 @@ def test_pagina_de_entrada_escapa_o_endereco():
         assert '<script>location.replace("http://127.0.0.1:1/#s=a\\"<b>")</script>' in conteudo
     finally:
         shutil.rmtree(pasta)
+
+
+# ---------------------------------------------------------------- fechar por SIGTERM e conexão parada
+
+_SERVIR = r"""
+import sys
+sys.path.insert(0, sys.argv[1])
+from motor import servidor
+Original = servidor.Servidor
+servidor.Servidor = lambda pasta, porta=0: Original(pasta, porta=porta, conferir=False)
+servidor.abrir_no_navegador = lambda caminho: print("entrada " + caminho, flush=True)
+servidor.servir(sys.argv[2])
+print("fechou", flush=True)
+"""
+
+
+def test_sigterm_fecha_como_ctrl_c_e_apaga_a_entrada(prj, dados):
+    import signal
+    import subprocess
+    import sys
+    skill = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                         "plugins", "carrossel-maravi", "skills", "desenhar")
+    p = subprocess.Popen([sys.executable, "-c", _SERVIR, skill, prj], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
+    try:
+        entrada = None
+        for linha in p.stdout:
+            if linha.startswith("entrada "):
+                entrada = linha.split(" ", 1)[1].strip()
+                break
+        assert entrada and os.path.exists(entrada)
+        p.send_signal(signal.SIGTERM)
+        resto, erro = p.communicate(timeout=20)
+    finally:
+        if p.poll() is None:
+            p.kill()
+    assert p.returncode == 0, erro
+    assert "fechou" in resto
+    assert not os.path.exists(os.path.dirname(entrada))      # a pasta com o segredo saiu
+
+
+def test_corpo_que_nao_chega_inteiro_nao_prende_a_conexao(prj, monkeypatch):
+    import socket
+    import time
+    from motor import servidor
+    monkeypatch.setattr(servidor, "TEMPO_LEITURA", 0.5)
+    s = Servidor(prj, conferir=False).iniciar()
+    try:
+        con = socket.create_connection(("127.0.0.1", s.porta), timeout=10)
+        con.sendall(("PUT /api/projeto HTTP/1.1\r\nHost: %s\r\nX-Maravi-Segredo: %s\r\n"
+                     "Content-Type: application/json\r\nContent-Length: 100\r\n\r\n{\"cards\":" % (s.host, s.segredo))
+                    .encode("ascii"))
+        inicio = time.time()
+        recebido = b""
+        while True:
+            parte = con.recv(4096)
+            if not parte:
+                break
+            recebido += parte
+        con.close()
+        assert time.time() - inicio < 5
+        assert recebido.startswith(b"HTTP/1.0 408") or recebido.startswith(b"HTTP/1.1 408"), recebido[:80]
+        # e o servidor continua atendendo
+        status, _ = pedido(s, "GET", "/api/versao")
+        assert status == 200
+    finally:
+        s.parar()

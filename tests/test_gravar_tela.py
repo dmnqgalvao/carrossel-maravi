@@ -202,3 +202,16 @@ def test_put_sem_nenhum_card_400(srv, prj):
     status, dados = _put(srv, {"cards": [], "base": projeto.versao(prj)})
     assert status == 400 and dados["erro"] == "invalido" and dados["campos"]
     assert _bytes(prj) == antes
+
+
+def test_put_aninhado_fundo_demais_400_e_nada_gravado(srv, prj):
+    antes = _bytes(prj)
+    cards = projeto.ler(prj)["cards"]
+    cards[0]["fundo"]["extra"] = "FUNDO"
+    corpo = json.dumps({"cards": cards, "base": projeto.versao(prj)})
+    corpo = corpo.replace('"FUNDO"', "[" * 900 + "]" * 900).encode("utf-8")
+    status, dados = pedido(srv, "PUT", "/api/projeto", corpo,
+                           {CABECALHO_SEGREDO: srv.segredo, "Content-Type": "application/json"})
+    assert status == 400
+    assert dados["erro"] == "invalido"
+    assert _bytes(prj) == antes
