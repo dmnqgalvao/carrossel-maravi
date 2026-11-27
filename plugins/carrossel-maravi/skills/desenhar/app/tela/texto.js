@@ -18,7 +18,7 @@
  * tamanho, espaço entre letras e entre linhas (os três valem pra peça e remedem o `a`), peso (dentro da faixa da família), cor (só da paleta, pelo nome), alinhamento (vale
  * pra peça) e destaque (sublinhado, marca-texto, negrito, sem destaque). Com texto selecionado durante a edição,
  * os botões valem pra seleção: o trecho se divide, muda, e se junta de novo com os vizinhos iguais; a edição
- * termina ali, gravando o que foi escrito junto.
+ * termina ali, gravando o que foi escrito junto. Na tarja, "separar caixa e texto" e "tirar o fundo" (Tela.tarja).
  */
 (function () {
   "use strict";
@@ -577,6 +577,18 @@
     var c = campo("destaque", dest);
     c.appendChild(marca);
     painel.appendChild(c);
+
+    if (p.tipo === "tarja") {
+      // a caixa e o texto viram duas peças (Tela.tarja); o texto fica selecionado
+      var sep = grupo("texto-tarja");
+      sep.appendChild(botao("separar caixa e texto", { tarja: "separar" }, function () {
+        window.Tela.tarja.aplicar(true);
+      }));
+      sep.appendChild(botao("tirar o fundo", { tarja: "tirar" }, function () {
+        window.Tela.tarja.aplicar(false);
+      }));
+      painel.appendChild(campo("caixa da tarja", sep));
+    }
   }
 
   function marcar(grupoEl, atributo, valor) {
