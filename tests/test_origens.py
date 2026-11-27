@@ -257,7 +257,7 @@ def test_mistura_guarda_o_que_deu_e_lista_o_pendente(dados, servidor, tmp_path):
     assert [p["tipo"] for p in r["pendentes"]] == ["instagram_post"]
     assert [o["tipo"] for o in r["origens"]] == ["local", "instagram_post", "arquivo_direto"]
     o = origem_json(r["guardado"])
-    assert o["de"] == [str(local), servidor.url("/a.png")]
+    assert o["de"] == ["print.png", servidor.url("/a.png")]
     assert [a["nome"] for a in o["arquivos"]] == ["print.png", servidor.url("/a.png")]
 
 
@@ -449,7 +449,7 @@ def test_og_image_que_aponta_pro_instagram_nao_e_pedida(dados, servidor):
 def test_pin_tenta_como_pagina_e_usa_a_frase_do_pinterest(dados, monkeypatch):
     perguntados = []
 
-    def robots_fecha(url):
+    def robots_fecha(url, pode=None):
         perguntados.append(url)
         return False
 
@@ -475,3 +475,30 @@ def test_origem_json_guarda_a_pagina(dados, servidor):
     assert o["de"] == [servidor.url("/post")]
     assert o["arquivos"] == [{"nome": servidor.url("/post"), "paginas": [1, 1]}]
     assert servidor.url("/c.png") not in json.dumps(o)
+
+
+def test_robots_da_pagina_que_redireciona_pro_instagram_vira_pendente(dados, servidor, monkeypatch):
+    real = rede._abrir
+
+    def abrir(url):
+        if rede._site(url)[1] != "127.0.0.1":
+            pytest.fail("pediu %s" % url)
+        return real(url)
+    monkeypatch.setattr(rede, "_abrir", abrir)
+    servidor.rotas["/robots.txt"] = (302, {"Location": "https://www.instagram.com/robots.txt"}, b"")
+    servidor.rotas["/post"] = (200, {"Content-Type": "text/html"}, html_com(""))
+    r = origens.trazer("m", [servidor.url("/post")])
+    assert r["guardado"] is None and [p["tipo"] for p in r["pendentes"]] == ["pagina"]
+    assert servidor.caminhos() == ["/robots.txt"]
+
+
+def test_origem_local_guarda_so_o_nome(dados, tmp_path):
+    pasta = tmp_path / "prints"
+    pasta.mkdir()
+    (pasta / "01.png").write_bytes(png())
+    solto = tmp_path / "solto.png"
+    solto.write_bytes(png((1, 1, 1)))
+    r = origens.trazer("m", [str(pasta) + os.sep, str(solto)])
+    o = origem_json(r["guardado"])
+    assert o["de"] == ["prints", "solto.png"]
+    assert str(tmp_path) not in json.dumps(o)

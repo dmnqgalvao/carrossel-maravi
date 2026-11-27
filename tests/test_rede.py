@@ -293,3 +293,48 @@ def test_metadado_com_esquema_estranho_e_ignorado():
 def test_html_quebrado_nao_derruba(html):
     r = rede.imagem_dos_metadados(html, "https://exemplo.com/")
     assert r is None or r == "https://exemplo.com/a.jpg"
+
+
+# ---------------------------------------------------------------- robots.txt que redireciona
+
+@pytest.fixture
+def so_local(monkeypatch):
+    """Pedido a site que não é o servidor de mentira falha o teste (e nunca sai pra internet)."""
+    real = rede._abrir
+
+    def abrir(url):
+        if rede._site(url)[1] != "127.0.0.1":
+            pytest.fail("pediu %s" % url)
+        return real(url)
+    monkeypatch.setattr(rede, "_abrir", abrir)
+
+
+def test_robots_redireciona_pro_instagram_nenhum_pedido_ao_instagram(servidor, tmp_path, so_local):
+    servidor.rotas["/robots.txt"] = (301, {"Location": "https://www.instagram.com/robots.txt"}, b"")
+    servidor.rotas["/a.png"] = (200, {}, png())
+    with pytest.raises(rede.Fechado):
+        rede.baixar(servidor.url("/a.png"), str(tmp_path), "x")
+    with pytest.raises(rede.Fechado):    # com `pode` que recusa o Instagram, também fecha
+        rede.baixar(servidor.url("/a.png"), str(tmp_path), "y", pode=lambda u: "instagram" not in u)
+    assert servidor.caminhos() == ["/robots.txt"] and vazia(tmp_path)
+
+
+def test_robots_segue_redirecionamento_so_no_mesmo_site(servidor, tmp_path, so_local, monkeypatch):
+    servidor.rotas["/robots.txt"] = (302, {"Location": "/robots-novo.txt"}, b"")
+    servidor.rotas["/robots-novo.txt"] = (200, {}, b"User-agent: *\nDisallow: /privado/\n")
+    assert rede.permitido(servidor.url("/a.png")) is True
+    assert rede.permitido(servidor.url("/privado/a.png")) is False
+    monkeypatch.setattr(rede, "_robots", {})
+    outro = servidor.url("/robots-novo.txt").replace("127.0.0.1", "localhost")
+    servidor.rotas["/robots.txt"] = (302, {"Location": outro}, b"")
+    assert rede.permitido(servidor.url("/a.png")) is False          # outro site sem `pode`: fecha sem pedir
+    assert servidor.caminhos().count("/robots-novo.txt") == 1
+
+
+def test_pode_vem_antes_do_dns(tmp_path, monkeypatch):
+    def sem_dns(*a, **k):
+        pytest.fail("consultou o DNS: %r" % (a,))
+    monkeypatch.setattr(rede.socket, "getaddrinfo", sem_dns)
+    with pytest.raises(rede.Desvio) as e:
+        rede.baixar("https://www.instagram.com/p/ABC123/", str(tmp_path), "x", pode=lambda u: False)
+    assert e.value.url == "https://www.instagram.com/p/ABC123/" and vazia(tmp_path)

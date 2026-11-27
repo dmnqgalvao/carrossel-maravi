@@ -108,6 +108,14 @@ def _raiz_segura(nome_marca):
     return raiz
 
 
+def _pode_baixar(url):
+    """O `pode` do rede.baixar: o salto é de um tipo que se baixa? Esquema estranho também não pode."""
+    try:
+        return classificar(url) in _BAIXAVEIS
+    except ErroReferencia:
+        return False
+
+
 class _Trazendo:
     """O estado de uma chamada: a pasta temporária, os arquivos na ordem e o que ficou pendente."""
 
@@ -178,7 +186,7 @@ class _Trazendo:
         quando um salto leva pra um site de outro tipo."""
         numero = self._proximo()
         try:
-            r = rede.baixar(url, self.tmp, numero, pode=lambda u: classificar(u) in _BAIXAVEIS)
+            r = rede.baixar(url, self.tmp, numero, pode=_pode_baixar)
         except rede.Desvio as d:
             self.baixados -= 1
             return d
@@ -207,7 +215,7 @@ class _Trazendo:
             return pendente
         numero = self._proximo()
         try:
-            r = rede.baixar(capa, self.tmp, numero, pode=lambda u: classificar(u) in _BAIXAVEIS)
+            r = rede.baixar(capa, self.tmp, numero, pode=_pode_baixar)
         except rede.ErroRede:   # Desvio, Fechado, outra página, 404, quebrada: o site é dela, não da pessoa
             self.baixados -= 1
             return pendente
@@ -217,7 +225,7 @@ class _Trazendo:
         """Traz uma origem (`dada` é como a pessoa escreveu, pra frase do pendente)."""
         if tipo == "local":       # o guardar confere e abre (pasta entra pelo primeiro nível)
             self.arquivos.append(origem)
-            self.de.append(os.path.abspath(origem))
+            self.de.append(os.path.basename(os.path.normpath(origem)))   # sem o caminho do computador
             self.origens.append({"origem": dada, "tipo": tipo, "arquivos": [os.path.basename(origem)]})
             return
         if tipo in ("drive_pasta", "drive_arquivo"):

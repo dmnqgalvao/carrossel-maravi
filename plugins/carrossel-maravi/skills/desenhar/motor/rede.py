@@ -201,13 +201,27 @@ def _seguir(url, conferir_salto):
 
 # ---------------------------------------------------------------- robots.txt
 
-def _ler_robots(url):
+class _RobotsFora(Exception):
+    """O robots.txt redirecionou pra um endereço que não se pede."""
+
+
+def _ler_robots(url, pode=None):
     esquema, host, porta = _site(url)
     raiz = "%s://%s%s/robots.txt" % (esquema, host if ":" not in host else "[%s]" % host,
                                       ":%d" % porta if porta else "")
     rp = urllib.robotparser.RobotFileParser()
+
+    def conferir_salto(u):
+        # outro site só com o `pode` dizendo que sim (sem `pode`, nunca); fora disso é robots fechado
+        if (pode is not None and not pode(u)) or (pode is None and _site(u)[1] != host):
+            raise _RobotsFora(u)
+        _conferir_endereco(u)
+
     try:
-        resp, _ = _seguir(raiz, _conferir_endereco)
+        resp, _ = _seguir(raiz, conferir_salto)
+    except _RobotsFora:
+        rp.disallow_all = True
+        return rp
     except urllib.error.HTTPError as e:
         e.close()
         if e.code in (401, 403) or e.code >= 500:
@@ -221,13 +235,14 @@ def _ler_robots(url):
     return rp
 
 
-def permitido(url):
+def permitido(url, pode=None):
     """O robots.txt do site deixa o agente `carrossel-maravi` pegar este endereço? 404 libera; 401, 403 e 5xx
-    fecham; falha de conexão levanta ErroRede. Lido uma vez por site por processo."""
+    fecham; falha de conexão levanta ErroRede. Lido uma vez por site por processo. Redirecionamento do
+    robots.txt só é seguido pra onde `pode(url)` deixa (sem `pode`, só no mesmo site); fora disso, fecha."""
     _conferir_endereco(url)
     chave = _site(url)
     if chave not in _robots:
-        _robots[chave] = _ler_robots(url)
+        _robots[chave] = _ler_robots(url, pode)
     return _robots[chave].can_fetch(AGENTE, url)
 
 
@@ -277,10 +292,10 @@ def baixar(url, pasta, nome, pode=None):
     `pode(url) -> bool` é perguntado no endereço e em cada salto (False levanta Desvio com o salto).
     Devolve {"caminho", "tipo", "bytes", "url_final"}. Levanta Fechado, Desvio, NaoEArquivo ou ErroRede."""
     def conferir_salto(u):
-        _conferir_endereco(u)
-        if pode is not None and not pode(u):
+        if pode is not None and not pode(u):   # antes do DNS: o Instagram vira Desvio sem consulta nenhuma
             raise Desvio(u)
-        if not permitido(u):
+        _conferir_endereco(u)
+        if not permitido(u, pode):
             raise Fechado("o site de %s não deixa robô baixar esse endereço" % u)
 
     try:
