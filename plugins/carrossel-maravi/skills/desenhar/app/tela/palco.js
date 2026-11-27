@@ -10,8 +10,10 @@
  *   Tela.palco.selecao                 o id selecionado ("fundo", ou null)
  *   Tela.palco.desenhou()              o principal chama depois de desenhar o card aberto (ou mudar a escala)
  *   Tela.palco.redimensionar(caixa, alca, dx, dy, opcoes) -> {x, y, l, a}   a conta das alças, pura
+ *   Tela.palco.pecaNoPonto(x, y) -> id | null   a peça de cima no ponto da tela (o recorte não conta)
  *
- * A cada troca de seleção sai o evento `tela:selecao` no document, com {detail: {card, selecao}}.
+ * A cada troca de seleção sai o evento `tela:selecao` no document, com {detail: {card, selecao}}; depois de cada
+ * desenho do card aberto, `tela:desenhou`.
  *
  * Clique: a peça de cima no ponto (document.elementsFromPoint, que já respeita a rotação); o recorte não recebe
  * clique (tela.css), então o texto atrás da pessoa continua clicável; fora de peça, o fundo. Arrastar mais de
@@ -243,6 +245,7 @@
       avisar();
     }
     pintar();
+    document.dispatchEvent(new CustomEvent("tela:desenhou", { detail: { card: palco.card } }));
   }
 
   function abrir(id) {
@@ -390,6 +393,7 @@
     selecionar: selecionar,
     desenhou: desenhou,
     redimensionar: redimensionar,
+    pecaNoPonto: pecaNoPonto,
   };
   Object.defineProperty(window.Tela.palco, "escala", { get: escala });
   Object.defineProperty(window.Tela.palco, "selecao", {

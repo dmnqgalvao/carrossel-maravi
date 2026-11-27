@@ -14,6 +14,7 @@
  *                                       que a operação mexe e junta o `a` medido nela (como o `cm medir` gravaria)
  *   Tela.principal.abrir(id)            abre o card no palco
  *   Tela.principal.redesenharAberto()   desenha de novo só o card aberto (um gesto cancelado no meio)
+ *   Tela.principal.aba(nome)            mostra a aba do painel da direita (texto, foto, estilo, conferir, exportar)
  *   Tela.principal.segurar(bool)        SÓ PARA TESTE: com true a fila não grava (pra simular duas mãos
  *                                       ao mesmo tempo); com false grava o que ficou
  *
@@ -374,6 +375,7 @@
       if (r.status !== 200 || !r.dados) return;
       S.cssFontes = r.dados.css_fontes || "";
       S.faltaFonte = r.dados.falta_fonte || [];
+      S.fontes = r.dados.fontes || {};
       avisoDasFontes(S.faltaFonte);
     });
   }
@@ -385,10 +387,15 @@
 
   // ---------------------------------------------------------------- gestos
 
+  var filaMedida = Promise.resolve(); // uma medida por vez (o medidor é um só), na ordem dos gestos
+
   function mudouMedindo(op, chave) {
     if (!S.atual) return Promise.resolve();
     S.medindo = (S.medindo || 0) + 1;
-    return comAltura(op)
+    filaMedida = filaMedida.then(function () {
+      return comAltura(op);
+    });
+    return filaMedida
       .then(function (nova) {
         S.medindo--;
         mudou(nova, chave);
@@ -453,6 +460,7 @@
     S.cssFontes = dados.css_fontes || "";
     S.faltaFonte = dados.falta_fonte || [];
     S.guias = dados.guias || {};
+    S.fontes = dados.fontes || {};
     el("nome-projeto").textContent = S.atual.nome || "";
     document.title = "carrossel maravi · " + (S.atual.nome || "");
     raiz.dataset.versao = S.versao;
@@ -507,7 +515,28 @@
       });
   }
 
+  // ---------------------------------------------------------------- abas do painel
+
+  function aba(nome) {
+    Array.prototype.forEach.call(document.querySelectorAll(".aba"), function (b) {
+      b.classList.toggle("ativa", b.dataset.aba === nome);
+      b.setAttribute("aria-selected", b.dataset.aba === nome ? "true" : "false");
+    });
+    el("painel-titulo").textContent = nome;
+    var tem = false;
+    Array.prototype.forEach.call(el("painel").querySelectorAll("[data-painel]"), function (p) {
+      p.hidden = p.dataset.painel !== nome;
+      if (!p.hidden) tem = true;
+    });
+    el("painel-vazio").hidden = tem;
+  }
+
   function iniciar() {
+    Array.prototype.forEach.call(document.querySelectorAll(".aba"), function (b) {
+      b.addEventListener("click", function () {
+        aba(b.dataset.aba);
+      });
+    });
     if (window.ResizeObserver) new ResizeObserver(ajustarPalco).observe(el("palco"));
     else window.addEventListener("resize", ajustarPalco);
     el("desfazer").addEventListener("click", desfazer);
@@ -528,6 +557,7 @@
     abrir: abrir,
     mudou: mudou,
     mudouMedindo: mudouMedindo,
+    aba: aba,
     redesenharAberto: redesenharAberto,
     gravarAgora: gravarAgora,
     desfazer: desfazer,

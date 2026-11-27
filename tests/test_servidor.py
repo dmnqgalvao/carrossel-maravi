@@ -79,6 +79,21 @@ def test_api_projeto_traz_marca_completa_e_versao(srv, prj):
     assert cab["cache-control"] == "no-store" and cab["referrer-policy"] == "no-referrer"
 
 
+def test_api_projeto_traz_a_faixa_de_peso_de_cada_voz(srv):
+    fontes_ = pedido(srv, "GET", "/api/projeto")[1]["fontes"]
+    assert fontes_["grita"] == {"familia": "Bricolage Grotesque", "peso_min": 200, "peso_max": 800, "italico": False}
+    assert fontes_["conversa"] == {"familia": "DM Sans", "peso_min": 100, "peso_max": 1000, "italico": True}
+    assert "extra" not in fontes_
+
+
+def test_fonte_so_do_sistema_vai_de_100_a_900(srv, monkeypatch):
+    from motor import fontes as _fontes
+    monkeypatch.setattr(_fontes, "achar", lambda familia: [
+        {"arquivo": "/x.ttf", "peso_min": 400, "peso_max": 400, "italico": False, "sistema": True}])
+    f = pedido(srv, "GET", "/api/projeto")[1]["fontes"]["grita"]
+    assert (f["peso_min"], f["peso_max"]) == (100, 900)
+
+
 def test_versao_muda_quando_o_arquivo_muda(srv, prj):
     v1 = pedido(srv, "GET", "/api/versao")[1]["versao"]
     assert pedido(srv, "GET", "/api/versao")[1]["versao"] == v1      # ninguém gravou: igual

@@ -566,6 +566,124 @@ button {
   color: #777777;
 }
 
+.painel {
+  overflow-y: auto;
+}
+
+.painel-texto[hidden],
+.painel-vazio[hidden] {
+  display: none;
+}
+
+.campo {
+  margin-top: 14px;
+}
+
+.rotulo {
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #777777;
+}
+
+.rotulo-curto {
+  margin-right: 4px;
+  font-size: 11px;
+  color: #777777;
+}
+
+.botoes,
+.fichas,
+.amostras {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.amostras {
+  margin-top: 8px;
+}
+
+.painel-botao,
+.ficha {
+  padding: 5px 10px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--off);
+  color: var(--grafite);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ficha {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.painel-botao[aria-pressed="true"],
+.ficha[aria-pressed="true"] {
+  border-color: var(--rosa);
+  background: var(--rosa-claro);
+  color: var(--rosa-forte);
+}
+
+.painel-botao:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cor-amostra {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid rgba(43, 43, 43, 0.25);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.cor-amostra[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--branco), 0 0 0 4px var(--rosa-forte);
+}
+
+.linha-tam {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.linha-tam input[type="number"] {
+  width: 64px;
+  padding: 4px 8px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.linha-tam input[type="range"] {
+  flex: 1;
+  accent-color: var(--rosa-forte);
+}
+
+#texto-peso {
+  padding: 4px 8px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  background: var(--branco);
+  font: inherit;
+}
+
+.tela-palco .texto[contenteditable] {
+  outline: none;
+  cursor: text;
+  caret-color: var(--rosa-forte);
+}
+
 /* ---------------------------------------------------------------- dentro do card, só na tela */
 
 .tela-palco .peca-recorte {

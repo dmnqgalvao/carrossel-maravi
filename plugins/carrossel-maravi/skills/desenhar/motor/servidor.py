@@ -69,6 +69,23 @@ def _imagem_que_se_mostra(partes):
     return relativo.lower().endswith(EXTENSOES_PROJETO)
 
 
+def _faixas_das_vozes(m):
+    """{voz: {"familia", "peso_min", "peso_max", "italico"}} das vozes da marca: os pesos que a família tem nos
+    arquivos (o painel texto só oferece esses). Família só do sistema, ou sem arquivo, vai de 100 a 900."""
+    saida = {}
+    for voz, f in (m.get("fontes") or {}).items():
+        if not f:
+            continue
+        faces = [x for x in fontes.achar(f["familia"]) if not x["sistema"]]
+        if faces:
+            faixa = (min(x["peso_min"] for x in faces), max(x["peso_max"] for x in faces))
+        else:
+            faixa = (100, 900)
+        saida[voz] = {"familia": f["familia"], "peso_min": faixa[0], "peso_max": faixa[1],
+                      "italico": any(x["italico"] for x in faces)}
+    return saida
+
+
 class _Http(ThreadingHTTPServer):
     daemon_threads = True
 
@@ -128,7 +145,7 @@ class Servidor:
         tabela = []
         css = fontes.css(m, url_de=self._url_da_fonte(tabela))
         self._fontes = tabela
-        return {"projeto": dados, "versao": antes, "css_fontes": css, "fontes": {},
+        return {"projeto": dados, "versao": antes, "css_fontes": css, "fontes": _faixas_das_vozes(m),
                 "falta_fonte": fontes.faltando(m), "guias": conferir.guias(dados)}
 
     def _com_marca(self, dados):
