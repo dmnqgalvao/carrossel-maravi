@@ -57,3 +57,78 @@ def test_sem_ffmpeg_o_png_do_card_com_video_pede_o_instalador(prj, monkeypatch):
     monkeypatch.setattr(video, "ffmpeg", lambda: None)
     with pytest.raises(render.ErroRender, match="card 1: falta o ffmpeg.*instalador"):
         render.png(prj)
+
+
+# ---------------------------------------------------------------- MP4
+
+def _sonda(caminho):
+    """{l, a, duracao, som, codec, pix} do MP4, lidos pelo ffmpeg do plugin."""
+    import re
+    _, texto = video.rodar(["-i", caminho], 60)
+    dados = video.ler_info(texto)
+    v = re.search(r"Video: (\w+)[^,]*, (\w+)", texto)
+    dados.update({"codec": v.group(1), "pix": v.group(2), "fps": re.search(r"(\d+(?:\.\d+)?) fps", texto).group(1)})
+    return dados
+
+
+def _quadro_do_mp4(caminho, segundo, destino):
+    codigo, texto = video.rodar(["-y", "-ss", "%.3f" % segundo, "-i", caminho, "-frames:v", "1", destino], 60)
+    assert codigo == 0, texto
+    return Image.open(destino).convert("RGB")
+
+
+def test_exportar_card_com_video_sai_mp4_e_os_outros_png(prj, tmp_path):
+    cards = projeto.ler(prj)["cards"]
+    cards.append({"id": "c3", "papel": "fecho", "pecas": [_texto("t1", 500, "só texto")]})
+    cards[1]["pecas"][0].update({"inicio": 0.4, "fim": 1.6, "som": True})
+    projeto.gravar(prj, dict(projeto.ler(prj), cards=cards))
+    os.makedirs(os.path.join(prj, "exportados"))
+    open(os.path.join(prj, "exportados", "02.png"), "wb").write(b"velho")     # o antigo sai
+    saidas = render.exportar(prj)
+    assert [os.path.basename(s) for s in saidas] == ["01.mp4", "02.mp4", "03.png"]
+    assert sorted(os.listdir(os.path.join(prj, "exportados"))) == ["01.mp4", "02.mp4", "03.png"]
+    capa, meio = _sonda(saidas[0]), _sonda(saidas[1])
+    assert (meio["l"], meio["a"], meio["codec"], meio["pix"], meio["fps"]) == (1080, 1350, "h264", "yuv420p", "30")
+    assert abs(meio["duracao"] - 1.2) < 0.1 and meio["som"] is True
+    assert abs(capa["duracao"] - 1.5) < 0.1 and capa["som"] is False     # sem `som`, o MP4 sai mudo
+    # o texto por cima do vídeo é o mesmo da prévia (o PNG do card, com o quadro parado)
+    png = str(tmp_path / "previa")
+    previa = render.png(prj, png)[1]
+    q = _quadro_do_mp4(saidas[1], 0.3, str(tmp_path / "q.png"))
+    with Image.open(previa) as p:
+        regiao = (100, 140, 980, 260)
+        assert _diferenca(p.convert("RGB").crop(regiao), q.crop(regiao)) < 3
+        # e o vídeo anda: o quadro do MP4 a 0,3 s (0,7 s do vídeo) não é o quadro parado de 1 s
+        caixa = (108 + 100, 400 + 100, 108 + 700, 400 + 380)
+        assert _diferenca(p.convert("RGB").crop(caixa), q.crop(caixa)) > 2
+
+
+def test_mp4_com_ajustes_girado_e_redondo(prj, tmp_path):
+    cards = projeto.ler(prj)["cards"]
+    v = cards[1]["pecas"][0]
+    v.update({"rot": 8, "raio": 60, "trat": {"saturacao": 0, "escurecer": 0.4}})
+    projeto.gravar(prj, dict(projeto.ler(prj), cards=cards))
+    saida = render.exportar(prj)[1]
+    q = _quadro_do_mp4(saida, 0.5, str(tmp_path / "q.png"))
+    centro = q.crop((400, 550, 680, 750))
+    # sem saturação: cinza; escurecido
+    assert max(max(px) - min(px) for px in centro.getdata()) < 24
+    # o canto da caixa girada e redonda fica com o fundo do card (claro), não com o vídeo
+    assert min(q.getpixel((112, 404))) > 200
+
+
+def test_dois_videos_o_curto_volta_ao_comeco(prj, tmp_path):
+    criar_video(os.path.join(prj, "fotos", "curto.mp4"), segundos=1)
+    cards = projeto.ler(prj)["cards"]
+    cards[1]["pecas"].insert(1, {"id": "v2", "tipo": "video", "arquivo": "fotos/curto.mp4", "x": 108, "y": 950,
+                                 "l": 300, "a": 300})
+    projeto.gravar(prj, dict(projeto.ler(prj), cards=cards))
+    saida = render.exportar(prj)[1]
+    assert abs(_sonda(saida)["duracao"] - 2) < 0.1       # a do maior
+
+
+def test_cli_exportar_png_sem_ffmpeg_pede_o_instalador(prj, monkeypatch, capsys):
+    from motor import cli
+    monkeypatch.setattr(video, "ffmpeg", lambda: None)
+    assert cli.main(["exportar", prj, "png"]) == 2
+    assert "instalador" in capsys.readouterr().err

@@ -219,8 +219,8 @@ def registrar_render(sub):
     p.add_argument("prj")
     p.set_defaults(func=lambda a: _mostrar(render.medir(a.prj)))
 
-    p = sub.add_parser("exportar", help="exporta os cards: PNG em exportados/, ou canva: um PDF que abre editável "
-                                        "no Canva")
+    p = sub.add_parser("exportar", help="exporta os cards: png põe em exportados/ um PNG por card (e um MP4 pro "
+                                        "card com vídeo); canva: um PDF que abre editável no Canva")
     p.add_argument("prj")
     p.add_argument("formato", choices=["png", "canva"])
     p.add_argument("--json", action="store_true", help="a saída em JSON")
@@ -229,7 +229,7 @@ def registrar_render(sub):
 
 def _exportar(a):
     if a.formato == "png":
-        saidas = render.png(a.prj)
+        saidas = render.exportar(a.prj)
         if a.json:
             _mostrar(saidas)
         else:

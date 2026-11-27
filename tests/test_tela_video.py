@@ -127,3 +127,18 @@ def test_trocar_foto_por_video_vira_video(tela, tmp_path):
     esperar(lambda: _peca(t, "c3", "p1")["tipo"] == "video", tempo=30)
     assert _peca(t, "c3", "p1")["arquivo"] == "fotos/novo.webm"
     t.pagina.wait_for_selector("#painel-video", timeout=5000)
+
+
+def test_exportar_diz_imagens_e_videos(tela):
+    import json
+
+    def exportar(pasta, formato):
+        nomes = ["01.png", "02.mp4", "03.png"]
+        return 0, json.dumps([os.path.join(pasta, "exportados", n) for n in nomes]), ""
+    t = tela(_cards(), antes=_antes, rodar_exportar=exportar)
+    t.pagina.click(".aba[data-aba=exportar]")
+    botao = t.pagina.locator("#painel-exportar button", has_text="imagens e vídeos (PNG/MP4)")
+    botao.click()
+    t.pagina.wait_for_function("() => document.getElementById('painel-exportar').dataset.estado === 'pronto'",
+                               timeout=15000)
+    assert "pronto: 2 imagens e 1 vídeo em" in t.pagina.locator("#painel-exportar").text_content()

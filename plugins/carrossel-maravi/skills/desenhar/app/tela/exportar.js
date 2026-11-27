@@ -3,7 +3,8 @@
  * Antes de exportar, a tela grava o que está pendente e espera o "salvo" (a exportação lê o projeto do disco).
  * Se o último conferir tem erro, pergunta antes: "tem erro no conferir (N). Exportar assim mesmo?". O servidor
  * roda o `cm exportar` (uma exportação por vez); o painel consulta GET /api/tarefa até ela acabar e mostra:
- *   PNG   → "pronto: N imagens em <pasta>" e "mostrar na pasta";
+ *   PNG   → "pronto: N imagens em <pasta>" (com vídeo: "N imagens e M vídeos em"; o card com vídeo sai MP4) e
+ *           "mostrar na pasta";
  *   Canva → o caminho do PDF, as duas linhas de como importar, as fontes ("o Canva já tem", "suba no Canva
  *           antes de importar"), os avisos, "mostrar na pasta" e, no Mac com o app, "abrir no app do Canva".
  *
@@ -21,7 +22,7 @@
     "2. Ele vira um design editável de 1080 × 1350: confira os textos antes de mexer.",
   ];
   var RODANDO = {
-    png: "exportando as imagens… (leva alguns segundos)",
+    png: "exportando as imagens e os vídeos… (leva alguns segundos; vídeo leva mais)",
     canva: "preparando o PDF pro Canva… (leva alguns segundos, mais com muitas fotos)",
   };
 
@@ -173,9 +174,15 @@
 
   function mostrarImagens(saida) {
     var caixa = el("exportar-resultado");
-    var n = (saida.arquivos || []).length;
-    caixa.appendChild(paragrafo("exportar-pronto", "pronto: " + n + (n === 1 ? " imagem em " : " imagens em ") +
-      saida.pasta));
+    var arquivos = saida.arquivos || [];
+    var v = arquivos.filter(function (a) {
+      return /\.mp4$/i.test(a);
+    }).length;
+    var n = arquivos.length - v;
+    var partes = [];
+    if (n || !v) partes.push(n + (n === 1 ? " imagem" : " imagens"));
+    if (v) partes.push(v + (v === 1 ? " vídeo" : " vídeos"));
+    caixa.appendChild(paragrafo("exportar-pronto", "pronto: " + partes.join(" e ") + " em " + saida.pasta));
     caixa.appendChild(botaoMostrar("mostrar na pasta", "exportar-mostrar", "exportados", saida.pasta));
     caixa.appendChild(nota());
   }
@@ -241,8 +248,8 @@
 
     var imagens = document.createElement("div");
     imagens.className = "campo";
-    imagens.appendChild(paragrafo("rotulo", "imagens prontas pra postar"));
-    imagens.appendChild(botao("imagens (PNG)", "exportar-png", function () {
+    imagens.appendChild(paragrafo("rotulo", "imagens e vídeos prontos pra postar"));
+    imagens.appendChild(botao("imagens e vídeos (PNG/MP4)", "exportar-png", function () {
       exportar("png");
     }));
     p.appendChild(imagens);

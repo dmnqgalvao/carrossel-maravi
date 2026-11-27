@@ -32,6 +32,7 @@ TEMPO_CAPTURA_MS = 120000
 TENTATIVAS_CAPTURA = 2
 LENTO = "o computador está lento: não consegui desenhar o card %d a tempo; tente de novo"
 _PNG_NUMERADO = re.compile(r"^\d{2,}\.png$")
+_EXPORTADO_NUMERADO = re.compile(r"^\d{2,}\.(png|mp4)$")
 _EMBUTIDO = ("data:", "blob:")
 
 
@@ -323,6 +324,53 @@ class Sessao:
             saidas.append(caminho)
         return saidas
 
+    def exportar(self, destino):
+        """O que se posta, em `destino` pela ordem dos cards: 01.png pro card sem vídeo, 02.mp4 pro card com vídeo.
+        Os PNGs e MP4s numerados antigos saem antes."""
+        from motor import mp4, video
+        com_video = [c for c in self.projeto["cards"] if video.videos_do_card(c)]
+        if com_video and not video.ffmpeg():
+            raise ErroRender("o card %d tem vídeo e %s" % (self._numero_do_card(com_video[0]["id"]),
+                                                            video.SEM_FFMPEG))
+        os.makedirs(destino, exist_ok=True)
+        for nome in os.listdir(destino):
+            antigo = os.path.join(destino, nome)
+            if _EXPORTADO_NUMERADO.match(nome) and os.path.isfile(antigo) and not os.path.islink(antigo):
+                os.remove(antigo)
+        saidas = []
+        for i, card in enumerate(self.projeto["cards"], 1):
+            if card in com_video:
+                caminho = os.path.join(destino, "%02d.mp4" % i)
+                try:
+                    mp4.montar(self, card, caminho)
+                except video.ErroVideo as e:
+                    raise ErroRender("card %d: %s" % (i, e))
+                saidas.append(caminho)
+            else:
+                saidas += self.png(destino, cards=[card["id"]])
+        return saidas
+
+    def imagem_com_estilo(self, card_id, css, transparente=True):
+        """O card inteiro (RGBA 1080 x 1350) desenhado com um <style> por cima (`css`), sem fundo da página quando
+        `transparente`. O estilo sai no fim: o card volta a ser desenhado como é."""
+        from PIL import Image
+        pagina = self._pagina(1)
+        try:
+            pagina.evaluate(_ESTILO_DA_CAMADA, css)
+            dados = self._capturar(pagina, card_id, omit_background=transparente)
+        except ErroRender:
+            raise
+        except Exception as e:
+            raise ErroRender("não consegui separar a camada do card %s: %s" % (card_id, _mensagem_do_js(e)))
+        finally:
+            try:
+                pagina.evaluate(_ESTILO_DA_CAMADA, "")
+            except Exception:
+                pass
+        im = Image.open(io.BytesIO(dados))
+        im.load()
+        return im.convert("RGBA")
+
     def fundo_sem_texto(self, card_id):
         """O card como fica sem as letras (1080 x 1350), pra medir o fundo atrás do texto."""
         from PIL import Image
@@ -440,6 +488,15 @@ def medir(pasta):
                 p["a"] = round(m["altura"], 2)
         projeto.gravar(pasta, dados)
     return medidas
+
+
+def exportar(pasta, destino=None):
+    """O que se posta, em `destino` (padrão: <pasta>/exportados): PNG pro card sem vídeo, MP4 pro card com vídeo,
+    trocando os antigos."""
+    if destino is None:
+        destino = pasta_de_saida(pasta, "exportados")
+    with Sessao(pasta) as s:
+        return s.exportar(destino)
 
 
 def png(pasta, destino=None):
