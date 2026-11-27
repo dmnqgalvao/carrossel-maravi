@@ -282,3 +282,79 @@ def test_editar_e_desfazer_volta_o_texto(tela):
     t.pagina.keyboard.press("Meta+z")
     esperar(lambda: _peca(t, "c1", "p1")["trechos"] == antes["trechos"])
     assert _peca(t, "c1", "p1").get("a", 0) == antes.get("a", 0)
+
+
+def _deslizar(t, id_, valor):
+    """Move o deslizante como a mão: o valor e um evento input."""
+    t.pagina.evaluate("""([id, v]) => {
+      const f = document.getElementById(id);
+      f.focus(); f.value = v; f.dispatchEvent(new Event('input', {bubbles: true}));
+    }""", [id_, valor])
+
+
+def _medida(t, card, peca):
+    r = subprocess.run([sys.executable, CLI, "medir", t.pasta], capture_output=True, text=True, env=dict(os.environ))
+    assert r.returncode == 0, r.stderr
+    return next(m for m in json.loads(r.stdout) if (m["card"], m["peca"]) == (card, peca))
+
+
+def test_espaco_entre_letras_e_entre_linhas_gravam_remedem_e_desfazem(tela):
+    t = tela(cards_de_exemplo())
+    _abrir(t, "c2")
+    antes = _peca(t, "c2", "p1")
+    t.pagina.mouse.click(*_na_tela(t, 200, 320))
+    letras = t.pagina.locator("#texto-letras")
+    linhas = t.pagina.locator("#texto-entrelinha")
+    assert [letras.get_attribute(k) for k in ("min", "max", "step")] == ["-0.05", "0.3", "0.01"]
+    assert [linhas.get_attribute(k) for k in ("min", "max", "step")] == ["0.8", "2", "0.05"]
+    assert t.pagina.locator("#texto-entrelinha-valor").text_content() == "1,20"
+    _deslizar(t, "texto-letras", "0.07")
+    assert t.pagina.locator("#texto-letras-valor").text_content() == "0,07"
+    # ao vivo no card
+    t.pagina.wait_for_function(
+        "() => getComputedStyle(document.querySelector('#palco-card .peca[data-id=p1] .texto')).letterSpacing"
+        " !== 'normal'", timeout=3000)
+    esperar(lambda: _peca(t, "c2", "p1").get("espaco_letras") == 0.07)
+    _deslizar(t, "texto-entrelinha", "1.6")
+    esperar(lambda: _peca(t, "c2", "p1").get("entrelinha") == 1.6)
+    esperar_salvo(t.pagina)
+    p = _peca(t, "c2", "p1")
+    assert p["tam"] == antes["tam"] and p["trechos"] == antes["trechos"]
+    assert p["a"] > antes["a"]
+    # cada controle é uma volta do desfazer (Cmd+Z vale com o deslizante ainda em foco)
+    assert t.pagina.evaluate("() => document.activeElement.id") == "texto-entrelinha"
+    t.pagina.keyboard.press("Meta+z")
+    esperar(lambda: _peca(t, "c2", "p1")["entrelinha"] == 1.2)
+    assert _peca(t, "c2", "p1")["espaco_letras"] == 0.07
+    t.pagina.keyboard.press("Meta+z")
+    esperar(lambda: _peca(t, "c2", "p1")["espaco_letras"] == 0)
+    esperar_salvo(t.pagina)
+    assert _peca(t, "c2", "p1")["a"] == antes["a"]
+    # refaz os dois e a altura gravada é a que o `cm medir` mede (ele grava o projeto: fica pro fim)
+    t.pagina.keyboard.press("Meta+Shift+z")
+    t.pagina.keyboard.press("Meta+Shift+z")
+    esperar(lambda: (_peca(t, "c2", "p1")["espaco_letras"], _peca(t, "c2", "p1")["entrelinha"]) == (0.07, 1.6))
+    esperar_salvo(t.pagina)
+    assert abs(_peca(t, "c2", "p1")["a"] - _medida(t, "c2", "p1")["altura"]) <= 1
+
+
+def test_espacos_valem_pro_texto_da_tarja(tela):
+    t = tela(_com_tarja())
+    _abrir(t, "c4")
+    t.pagina.mouse.click(*_na_tela(t, 150, 525))
+    _deslizar(t, "texto-letras", "0.3")
+    esperar(lambda: _peca(t, "c4", "p1")["texto"].get("espaco_letras") == 0.3)
+    _deslizar(t, "texto-entrelinha", "0.8")
+    esperar(lambda: _peca(t, "c4", "p1")["texto"].get("entrelinha") == 0.8)
+    p = _peca(t, "c4", "p1")
+    assert "espaco_letras" not in p and "entrelinha" not in p
+    assert p["texto"]["tam"] == 48 and p["texto"]["trechos"][0]["t"] == "na tarja" and p["l"] == 0
+
+
+def test_espaco_fora_da_faixa_fica_no_limite(tela):
+    t = tela(cards_de_exemplo())
+    _abrir(t, "c2")
+    t.pagina.mouse.click(*_na_tela(t, 200, 320))
+    _deslizar(t, "texto-letras", "0.9")        # o navegador já prende o range; o painel prende de novo
+    esperar(lambda: _peca(t, "c2", "p1").get("espaco_letras") == 0.3)
+    assert t.pagina.locator("#texto-letras-valor").text_content() == "0,30"

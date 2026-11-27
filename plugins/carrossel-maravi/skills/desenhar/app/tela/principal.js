@@ -500,7 +500,9 @@
     return true;
   }
 
+  // deslizante não é escrita: com ele em foco, Cmd+Z ainda desfaz
   function escrevendo(alvo) {
+    if (alvo && alvo.tagName === "INPUT" && alvo.type === "range") return false;
     return alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName));
   }
 

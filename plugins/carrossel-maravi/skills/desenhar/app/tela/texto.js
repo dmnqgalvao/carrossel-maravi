@@ -15,7 +15,7 @@
  * se digita fica como foi digitado.
  *
  * Painel texto (quando a seleção é texto ou tarja): fichas dos trechos ("todo o texto" por padrão), voz,
- * tamanho (vale pra peça), peso (dentro da faixa da família), cor (só da paleta, pelo nome), alinhamento (vale
+ * tamanho, espaço entre letras e entre linhas (os três valem pra peça e remedem o `a`), peso (dentro da faixa da família), cor (só da paleta, pelo nome), alinhamento (vale
  * pra peça) e destaque (sublinhado, marca-texto, negrito, sem destaque). Com texto selecionado durante a edição,
  * os botões valem pra seleção: o trecho se divide, muda, e se junta de novo com os vizinhos iguais; a edição
  * termina ali, gravando o que foi escrito junto.
@@ -26,6 +26,11 @@
   var TAM_MIN = 12;
   var TAM_MAX = 400;
   var CORES = ["fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "acento", "acento2"];
+  // os deslizantes de espaço: campo da peça de texto (ou do texto da tarja), faixa, passo e o padrão do card.js
+  var ESPACOS = [
+    { campo: "espaco_letras", id: "texto-letras", rotulo: "espaço entre letras", min: -0.05, max: 0.3, passo: 0.01, padrao: 0 },
+    { campo: "entrelinha", id: "texto-entrelinha", rotulo: "espaço entre linhas", min: 0.8, max: 2, passo: 0.05, padrao: 1.2 },
+  ];
   var ALINHAMENTOS = [["esq", "esquerda"], ["centro", "centro"], ["dir", "direita"]];
 
   function el(id) {
@@ -392,6 +397,47 @@
     return g;
   }
 
+  // o valor do deslizante: no passo, dentro da faixa, sem resto de conta (0.07, não 0.07000000000000001)
+  function noPasso(e, valor) {
+    var v = Math.round(Number(valor) / e.passo) * e.passo;
+    return Number(Math.min(e.max, Math.max(e.min, v)).toFixed(2));
+  }
+
+  function escrito(v) {
+    return v.toFixed(2).replace(".", ",");
+  }
+
+  function espacoDe(t, e) {
+    return t[e.campo] == null ? e.padrao : t[e.campo];
+  }
+
+  function deslizanteDeEspaco(e, p) {
+    var linha = document.createElement("div");
+    linha.className = "linha-tam";
+    var faixaEl = document.createElement("input");
+    faixaEl.type = "range";
+    faixaEl.id = e.id;
+    faixaEl.min = e.min;
+    faixaEl.max = e.max;
+    faixaEl.step = e.passo;
+    faixaEl.setAttribute("aria-label", e.rotulo);
+    var valor = document.createElement("output");
+    valor.id = e.id + "-valor";
+    valor.className = "valor";
+    faixaEl.addEventListener("input", function () {
+      var v = noPasso(e, faixaEl.value);
+      valor.textContent = escrito(v);
+      var q = pecaSel();
+      if (!q || v === espacoDe(textoDa(q), e)) return;
+      var campos = {};
+      campos[e.campo] = v;
+      mudarPeca(campos, window.Tela.palco.card + "/" + p.id + "/" + e.campo);
+    });
+    linha.appendChild(faixaEl);
+    linha.appendChild(valor);
+    return campo(e.rotulo, linha);
+  }
+
   function coresDaMarca() {
     var cores = S().atual.marca.cores || {};
     return CORES.filter(function (n) {
@@ -458,6 +504,9 @@
     linha.appendChild(num);
     linha.appendChild(faixaTam);
     painel.appendChild(campo("tamanho", linha));
+    ESPACOS.forEach(function (e) {
+      painel.appendChild(deslizanteDeEspaco(e, p));
+    });
 
     var peso = document.createElement("select");
     peso.id = "texto-peso";
@@ -583,6 +632,11 @@
     var faixaTam = el("texto-tam-faixa");
     if (document.activeElement !== num) num.value = t.tam;
     if (document.activeElement !== faixaTam) faixaTam.value = t.tam;
+    ESPACOS.forEach(function (e) {
+      var faixaEl = el(e.id);
+      if (document.activeElement !== faixaEl) faixaEl.value = espacoDe(t, e);
+      el(e.id + "-valor").textContent = escrito(document.activeElement === faixaEl ? noPasso(e, faixaEl.value) : espacoDe(t, e));
+    });
 
     var voz = lista[0].voz;
     var fx = faixa(voz);
