@@ -18,7 +18,7 @@ Abra uma sessão nova depois de instalar. Na primeira vez que você usar, o plug
 Precisa de Python 3.9 ou mais novo. Se o seu computador não tiver:
 
 - **Mac:** quando o Claude rodar o `python3` pela primeira vez, o Mac oferece instalar as "ferramentas de linha de comando". Aceite, espere terminar e peça pro Claude tentar de novo.
-- **Windows:** instale o Python pelo site oficial (python.org, marcando "Add python.exe to PATH") ou pela Microsoft Store, e abra uma sessão nova.
+- **Windows:** instale o Python pelo site oficial ([python.org/downloads](https://www.python.org/downloads/)): no instalador, marque "Add python.exe to PATH" antes de clicar em "Install Now". Instale também o [Git for Windows](https://git-scm.com/downloads/win), que dá ao Claude Code o terminal (Git Bash) em que o plugin roda. Depois feche e abra o Claude Code de novo.
 - **Linux:** instale o `python3` e o `python3-venv` pelo gerenciador de pacotes da sua distribuição.
 
 ## Atualizar

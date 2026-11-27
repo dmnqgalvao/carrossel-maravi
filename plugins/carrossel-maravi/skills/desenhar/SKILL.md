@@ -29,13 +29,13 @@ peça: diga "o título da capa", "a foto do card 3". Vídeo no card ainda não e
 ## 1. Preparar
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/instalar.py"
+python3 "${CLAUDE_SKILL_DIR}/instalar.py"    # no Windows: py -3 no lugar de python3 (sem o py, python)
 ```
 
-A última linha é um JSON. Com `"ok": true`, guarde `"python"` como `PY`; com `"ok": false`, o `"erro"` diz
-o que faltou. Sem `python3` (no Windows, tente `py -3`), ela instala o Python 3.9 ou mais novo: no Mac, rodar
-`python3` abre o pedido das ferramentas de linha de comando (ela aceita e você roda de novo); no Windows, pelo
-python.org ou pela Microsoft Store. A primeira vez leva minutos e ocupa uns 550 MB: avise antes.
+A última linha é um JSON. Com `"ok": true`, guarde `"python"` como `PY` (no Windows ele vem com barras normais: use assim); com `"ok": false`, o `"erro"` diz
+o que faltou. Sem Python 3.9 ou mais novo, ela instala: no Mac, rodar `python3` abre o pedido das ferramentas de linha
+de comando (ela aceita e você roda de novo); no Windows, pelo python.org, marcando "Add python.exe to PATH". No Windows
+os comandos vão no Bash (o Git Bash; se só houver PowerShell, ela instala o Git for Windows). A primeira vez leva minutos e ocupa uns 550 MB: avise antes.
 Depois rode `cm versao --checar`: se imprimir uma linha (versão nova), repasse numa frase no começo da resposta e siga normalmente.
 
 ## 2. Entender o pedido
