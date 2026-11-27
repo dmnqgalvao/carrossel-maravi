@@ -31,7 +31,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from PIL import Image
 
-from motor import canva, conferir, dentro, fontes, foto, marca, projeto, sistema, trocar
+from motor import canva, conferir, dentro, fontes, foto, marca, projeto, sistema, trocar, video
 from motor.foto import ErroFoto
 from motor.marca import ErroMarca
 from motor.projeto import ErroProjeto
@@ -42,19 +42,25 @@ PAGINA = os.path.join(APP, "tela.html")
 
 LIMITE_JSON = 2 * 1024 * 1024
 LIMITE_FOTO = 40 * 1024 * 1024
+LIMITE_VIDEO = video.LIMITE_BYTES
 CABECALHO_SEGREDO = "X-Maravi-Segredo"
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-       "font-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+       "font-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; "
+       "frame-ancestors 'none'")
 CSP_SVG = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 
 EXTENSOES_APP = (".js", ".css", ".ttf", ".txt", ".svg")
-EXTENSOES_PROJETO = (".jpg", ".jpeg", ".png", ".webp", ".svg")
+EXTENSOES_PROJETO = (".jpg", ".jpeg", ".png", ".webp", ".svg") + video.EXTENSOES
 TIPOS = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".ttf": "font/ttf",
          ".otf": "font/otf", ".txt": "text/plain; charset=utf-8", ".svg": "image/svg+xml",
          ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp",
-         ".html": "text/html; charset=utf-8"}
-# o único arquivo de pasta escondida que a página pode ler: o PNG do recorte de uma foto de fotos/
+         ".html": "text/html; charset=utf-8", ".mp4": "video/mp4", ".m4v": "video/mp4", ".mov": "video/quicktime",
+         ".webm": "video/webm"}
+# os únicos arquivos de pasta escondida que a página pode ler: o PNG do recorte de uma foto de fotos/ e o quadro
+# parado de um vídeo de fotos/ (tirado na hora, se ainda não tem)
 _RECORTE = re.compile(r"\Afotos/\.analise/[^/.][^/]*\.recorte\.png\Z", re.I)
+_QUADRO = re.compile(r"\Afotos/\.analise/[^/.][^/]*\.quadro-\d{1,9}\.jpg\Z", re.I)
+_FAIXA = re.compile(r"\Abytes=(\d*)-(\d*)\Z")
 NAVEGADORES_MAC = ("Google Chrome", "Chromium", "Brave Browser", "Microsoft Edge", "Arc")
 BLOCO_ENVIO = 64 * 1024
 MARCAS_HEIC = (b"heic", b"heix", b"mif1", b"msf1")
@@ -78,7 +84,7 @@ def _imagem_que_se_mostra(partes):
     """Os pedaços (relativos ao projeto) são de uma imagem que a página pode ver: extensão de imagem, e
     nenhuma pasta ou arquivo escondido, salvo o PNG do recorte em fotos/.analise/."""
     relativo = "/".join(partes)
-    if any(p.startswith(".") for p in partes) and not _RECORTE.match(relativo):
+    if any(p.startswith(".") for p in partes) and not (_RECORTE.match(relativo) or _QUADRO.match(relativo)):
         return False
     return relativo.lower().endswith(EXTENSOES_PROJETO)
 
@@ -441,6 +447,8 @@ class Servidor:
         # (o modelo pesa na memória)
         self._importando = threading.Lock()
         self._recortando = threading.Lock()
+        self._quadros = threading.Lock()   # um quadro de vídeo tirado por vez
+        self._videos = {}                  # arquivo -> ((mtime, tamanho), info) dos vídeos já lidos
         self.http = _Http(("127.0.0.1", porta), self._atendente())
         self.porta = self.http.server_address[1]
         self.host = "127.0.0.1:%d" % self.porta
@@ -486,7 +494,30 @@ class Servidor:
         css = fontes.css(m, url_de=self._url_da_fonte(tabela))
         self._fontes = tabela
         return {"projeto": dados, "versao": antes, "css_fontes": css, "fontes": _faixas_das_vozes(m),
-                "falta_fonte": fontes.faltando(m), "guias": conferir.guias(dados)}
+                "falta_fonte": fontes.faltando(m), "guias": conferir.guias(dados), "videos": self.videos(dados),
+                "tem_ffmpeg": bool(video.ffmpeg())}
+
+    def videos(self, dados):
+        """{arquivo: {l, a, duracao, som} | None} dos vídeos que os cards usam (None: não deu pra ler, ou falta o
+        ffmpeg). Guardado pelo tamanho e pela data do arquivo."""
+        saida = {}
+        for card in dados.get("cards") or []:
+            for v in video.videos_do_card(card):
+                arquivo = v.get("arquivo")
+                if not isinstance(arquivo, str) or arquivo in saida:
+                    continue
+                caminho = os.path.join(self.pasta, arquivo)
+                try:
+                    st = os.stat(caminho)
+                    marca_ = (st.st_mtime_ns, st.st_size)
+                    guardado = self._videos.get(arquivo)
+                    if guardado is None or guardado[0] != marca_:
+                        guardado = (marca_, video.info(caminho) if dentro(caminho, self.pasta) else None)
+                        self._videos[arquivo] = guardado
+                    saida[arquivo] = guardado[1]
+                except (OSError, ErroFoto):
+                    saida[arquivo] = None
+        return saida
 
     def _com_marca(self, dados):
         dados["marca"] = marca.conferir_do_projeto(dados["marca"])
@@ -597,13 +628,27 @@ class Servidor:
         if not _imagem_que_se_mostra(partes):
             return None
         caminho = os.path.realpath(os.path.join(self.pasta, *partes))
-        if not dentro(caminho, self.pasta) or not os.path.isfile(caminho):
+        if _QUADRO.match("/".join(partes)) and not os.path.lexists(caminho):
+            caminho = self._quadro_na_hora(partes[-1])
+        if caminho is None or not dentro(caminho, self.pasta) or not os.path.isfile(caminho):
             return None
         # um atalho dentro do projeto pode apontar pra outro arquivo dele (o projeto.json, uma análise):
         # as mesmas regras valem pro arquivo de verdade, não só pro nome do atalho
         if not _imagem_que_se_mostra(os.path.relpath(caminho, self.pasta).split(os.sep)):
             return None
         return caminho
+
+    def _quadro_na_hora(self, nome):
+        """Tira o quadro parado de um vídeo de fotos/ que a página pediu (`x.mp4.quadro-1500.jpg`); None se não
+        é de um vídeo do projeto ou não deu (sem ffmpeg, vídeo quebrado)."""
+        achado = video.do_quadro(nome)
+        if achado is None:
+            return None
+        try:
+            with self._quadros:
+                return os.path.realpath(video.garantir_quadro(self.pasta, "fotos/" + achado[0], achado[1]))
+        except (ErroFoto, OSError):
+            return None
 
     # ------------------------------------------------------------ fotos que a página manda
 
@@ -628,8 +673,15 @@ class Servidor:
         except socket.timeout:
             return 408, {"erro": "demorou", "msg": MSG_DEMOROU}
         ext = tipo_da_imagem(primeiros)
+        e_video = ext is None and video.tipo_do_video(primeiros) is not None
+        if e_video:
+            ext = video.tipo_do_video(primeiros)
         if ext is None:
-            return 415, {"erro": "nao_e_foto", "msg": "isso não é uma foto: mande um JPG, PNG, WEBP ou HEIC"}
+            return 415, {"erro": "nao_e_foto", "msg": "isso não é uma foto nem um vídeo: mande um JPG, PNG, WEBP, "
+                                                      "HEIC, MP4, MOV ou WEBM"}
+        if not e_video and tamanho > LIMITE_FOTO:
+            return 413, {"erro": "grande", "msg": "a foto passa de %d MB: reduza e mande de novo"
+                         % (LIMITE_FOTO // (1024 * 1024))}
         try:
             pasta = self.pasta_das_fotos()
         except (ErroFoto, OSError) as e:
@@ -646,10 +698,11 @@ class Servidor:
                         return 400, {"erro": "incompleto", "msg": "a foto não chegou inteira: tente de novo"}
                     f.write(bloco)
                     falta -= len(bloco)
-            if ext != ".heic" and _grande_demais(caminho):
+            if not e_video and ext != ".heic" and _grande_demais(caminho):
                 return 413, {"erro": "grande", "msg": "a foto tem pixels demais: reduza e mande de novo"}
             with self._importando:
-                arquivo = foto.importar(caminho, self.pasta)
+                arquivo = (video.importar(caminho, self.pasta, mover=True) if e_video
+                           else foto.importar(caminho, self.pasta))
         except ErroFoto as e:
             return 415, {"erro": "nao_e_foto", "msg": str(e)}
         except socket.timeout:
@@ -661,7 +714,14 @@ class Servidor:
         final = os.path.join(self.pasta, arquivo)
         if not dentro(final, pasta) or not os.path.isfile(final):
             return 500, {"erro": "arquivo", "msg": "a foto não ficou em fotos/"}
-        return 200, {"arquivo": arquivo}
+        resposta = {"arquivo": arquivo}
+        if e_video:
+            resposta["video"] = True
+            try:
+                resposta["info"] = video.info(final)
+            except ErroFoto:
+                resposta["info"] = None
+        return 200, resposta
 
     def foto_do_projeto(self, arquivo):
         """`arquivo` é uma foto que está em fotos/ (não atalho pra fora, não escondida)? Como no PUT."""
@@ -744,10 +804,22 @@ class Servidor:
                     self.end_headers()
                     return
                 ext = os.path.splitext(caminho)[1].lower()
-                self.send_response(200)
+                faixa = self._faixa(st.st_size) if ext in video.EXTENSOES else None
+                if faixa == "fora":
+                    self.send_response(416)
+                    self.send_header("Content-Range", "bytes */%d" % st.st_size)
+                    self.send_header("Content-Length", "0")
+                    self._cabecalhos_fixos()
+                    self.end_headers()
+                    return
+                self.send_response(206 if faixa else 200)
                 self.send_header("Content-Type", TIPOS.get(ext) or mimetypes.guess_type(caminho)[0]
                                  or "application/octet-stream")
-                self.send_header("Content-Length", str(st.st_size))
+                if ext in video.EXTENSOES:
+                    self.send_header("Accept-Ranges", "bytes")
+                if faixa:
+                    self.send_header("Content-Range", "bytes %d-%d/%d" % (faixa[0], faixa[1], st.st_size))
+                self.send_header("Content-Length", str(faixa[1] - faixa[0] + 1 if faixa else st.st_size))
                 self.send_header("Last-Modified", email.utils.formatdate(st.st_mtime, usegmt=True))
                 if etag:
                     self.send_header("ETag", marca_)
@@ -759,7 +831,30 @@ class Servidor:
                 self._cabecalhos_fixos()
                 self.end_headers()
                 with open(caminho, "rb") as f:
-                    shutil.copyfileobj(f, self.wfile)
+                    if not faixa:
+                        shutil.copyfileobj(f, self.wfile)
+                        return
+                    f.seek(faixa[0])
+                    falta = faixa[1] - faixa[0] + 1
+                    while falta > 0:
+                        bloco = f.read(min(falta, BLOCO_ENVIO))
+                        if not bloco:
+                            break
+                        self.wfile.write(bloco)
+                        falta -= len(bloco)
+
+            def _faixa(self, tamanho):
+                """(primeiro, último) byte do cabeçalho Range (o vídeo da tela pede pedaços), None sem Range ou
+                com um que não se entende (vai o arquivo inteiro), "fora" se a faixa não cabe no arquivo."""
+                m = _FAIXA.match((self.headers.get("Range") or "").strip())
+                if not m or (not m.group(1) and not m.group(2)):
+                    return None
+                if not m.group(1):
+                    n = int(m.group(2))
+                    return (max(0, tamanho - n), tamanho - 1) if n > 0 and tamanho else "fora"
+                ini = int(m.group(1))
+                fim_ = min(int(m.group(2)), tamanho - 1) if m.group(2) else tamanho - 1
+                return (ini, fim_) if ini <= fim_ else "fora"
 
             def do_GET(self):
                 if not self._host_ok():
@@ -906,9 +1001,9 @@ class Servidor:
                 tipo = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
                 if tipo != "application/octet-stream":
                     return self._recusar(415, "tipo", "a foto vem como application/octet-stream")
-                if tamanho > LIMITE_FOTO:
-                    return self._recusar(413, "grande", "a foto passa de %d MB: reduza e mande de novo"
-                                         % (LIMITE_FOTO // (1024 * 1024)))
+                if tamanho > LIMITE_VIDEO:
+                    return self._recusar(413, "grande", "o arquivo passa de %d MB: reduza e mande de novo"
+                                         % (LIMITE_VIDEO // (1024 * 1024)))
                 if tamanho == 0:
                     return self._recusar(415, "nao_e_foto", "o arquivo veio vazio")
                 status, resposta = srv.guardar_foto(self.rfile, tamanho, nome)

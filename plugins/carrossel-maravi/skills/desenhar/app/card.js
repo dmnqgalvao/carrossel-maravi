@@ -2,12 +2,13 @@
  *
  * Um desenhador só pra tela, prévia, PNG e PDF. Não sabe nada de quem o chama.
  *
- *   await CM.desenhar(projeto, {base, cssFontes, semTexto, alvo})
+ *   await CM.desenhar(projeto, {base, cssFontes, semTexto, alvo, aoVivo})
  *     projeto   o projeto.json com `marca` já completa (todas as chaves da marca)
  *     base      URL da pasta do projeto, terminada em "/"; `arquivo` relativo sai dela
  *     cssFontes blocos @font-face das fontes da marca
  *     semTexto  só as letras ficam transparentes (tarja, sombra, película e degradê continuam)
  *     alvo      elemento onde os cards entram (padrão: #cards, ou o body)
+ *     aoVivo    o vídeo toca (mudo, em loop no corte) por cima do quadro parado: só a tela
  *   CM.medidas(alvo?) -> [{card, peca, x, y, l, a, linhas, estoura, largura, altura}] de texto e tarja
  *     x, y, l, a      caixa medida no card (alinhada aos eixos, mesmo com rotação)
  *     largura, altura tamanho da peça sem rotação (o que se grava de volta no projeto)
@@ -30,6 +31,10 @@
  * Um recorte se desenha igual à sua foto de origem (a primeira peça foto do card com o mesmo
  * arquivo, ou o fundo de foto com ele): a mesma foto com o mesmo tratamento inteiro, recortada
  * na silhueta da pessoa; o degradê fica no lugar em que está na foto de origem.
+ *
+ * Vídeo (peça ou fundo): desenha-se como foto, com a imagem do quadro parado (`quadro`, ou o `inicio`) que o
+ * motor tira em fotos/.analise/<arquivo>.quadro-<ms>.jpg; com `aoVivo`, um <video> no mesmo enquadramento e com o
+ * mesmo filtro toca por cima, do `inicio` ao `fim`, e volta.
  */
 (function () {
   "use strict";
@@ -99,6 +104,18 @@
     if (/^[A-Za-z]:\//.test(c)) return "file:///" + c.slice(0, 2) + codificar(c.slice(2));
     if (c.charAt(0) === "/") return "file://" + codificar(c);
     return new URL(codificar(c), base || document.baseURI).href;
+  }
+
+  // fotos/x.mp4, 1.5 -> fotos/.analise/x.mp4.quadro-1500.jpg (a mesma conta de video.py)
+  function arquivoDoQuadro(arquivo, segundos) {
+    var c = String(arquivo).replace(/\\/g, "/");
+    var i = c.lastIndexOf("/");
+    return (i >= 0 ? c.slice(0, i + 1) : "") + ".analise/" + c.slice(i + 1) + ".quadro-" +
+      Math.floor(Number(segundos) * 1000 + 0.5) + ".jpg";
+  }
+
+  function segundoDoQuadro(v) {
+    return v.quadro != null ? v.quadro : v.inicio || 0;
   }
 
   // fotos/x.jpg -> fotos/.analise/x.jpg.recorte.png
@@ -320,16 +337,19 @@
 
   // A foto `img` enquadrada pela caixa de `p`, com o tratamento `trat` inteiro.
   // `degradeEm` ({x, y, l, a} relativo à caixa de `p`): onde o degradê fica; sem ele, a caixa toda.
-  function pintarFoto(div, p, img, trat, degradeEm, marca) {
+  // `video` ({url, inicio, fim}): o vídeo que toca por cima do quadro parado `img`, no mesmo lugar e filtro
+  function pintarFoto(div, p, img, trat, degradeEm, marca, video) {
     var rgb = trat.escurecer || trat.degrade ? canais(marca, trat.cor || "#000000") : "";
     var cores = filtroDeCor(trat, div);
+    var turvo = (cores ? cores + " " : "") + "blur(" + trat.desfoque + "px)";
     if (trat.desfoque) {
       // o desfoque deixa a borda meio transparente; uma cópia nítida por baixo fecha a caixa
       imagemEnquadrada(div, p, img).style.filter = cores;
-      imagemEnquadrada(div, p, img).style.filter = (cores ? cores + " " : "") + "blur(" + trat.desfoque + "px)";
+      imagemEnquadrada(div, p, img).style.filter = turvo;
     } else {
       imagemEnquadrada(div, p, img).style.filter = cores;
     }
+    if (video) videoEnquadrado(div, p, img, video).style.filter = trat.desfoque ? turvo : cores;
     if (trat.escurecer) {
       var pel = document.createElement("div");
       pel.className = "pelicula";
@@ -359,6 +379,52 @@
     caixa(div, p);
     div.style.borderRadius = (p.raio || 0) + "px";
     pintarFoto(div, p, ctx.imagens[url(p.arquivo, ctx.base)], p.trat || {}, null, ctx.marca);
+    girar(div, p.rot);
+    return div;
+  }
+
+  // o <video> enquadrado como a imagem do quadro (mesmo tamanho natural), mudo, tocando o corte em volta
+  function videoEnquadrado(div, p, img, video) {
+    var j = janela(img.l, img.a, p.l, p.a, p.enq);
+    var k = p.l / j.sl;
+    var el = document.createElement("video");
+    el.className = "cm-video";
+    el.muted = true;
+    el.defaultMuted = true;
+    el.playsInline = true;
+    el.autoplay = true;
+    el.preload = "auto";
+    el.setAttribute("muted", "");
+    el.dataset.inicio = String(video.inicio);
+    if (video.fim != null) el.dataset.fim = String(video.fim);
+    el.style.left = -j.sx * k + "px";
+    el.style.top = -j.sy * k + "px";
+    el.style.width = img.l * k + "px";
+    el.style.height = img.a * k + "px";
+    function voltar() {
+      el.currentTime = video.inicio;
+      var tocar = el.play();
+      if (tocar && tocar.catch) tocar.catch(function () {});
+    }
+    el.addEventListener("loadedmetadata", function () {
+      if (video.inicio) el.currentTime = video.inicio;
+    });
+    el.addEventListener("timeupdate", function () {
+      if (video.fim != null && el.currentTime >= video.fim) voltar();
+    });
+    el.addEventListener("ended", voltar);
+    el.src = video.url;
+    div.appendChild(el);
+    return el;
+  }
+
+  function pecaVideo(p, ctx) {
+    var div = novaPeca(p);
+    caixa(div, p);
+    div.style.borderRadius = (p.raio || 0) + "px";
+    var quadro = ctx.imagens[url(arquivoDoQuadro(p.arquivo, segundoDoQuadro(p)), ctx.base)];
+    var video = ctx.aoVivo ? { url: url(p.arquivo, ctx.base), inicio: p.inicio || 0, fim: p.fim } : null;
+    pintarFoto(div, p, quadro, p.trat || {}, null, ctx.marca, video);
     girar(div, p.rot);
     return div;
   }
@@ -593,12 +659,19 @@
     recorte: pecaRecorte,
     forma: pecaForma,
     desenho: pecaDesenho,
+    video: pecaVideo,
   };
 
   // ---------------------------------------------------------------- card
 
   function fundoComoPeca(f) {
-    return { tipo: "foto", id: "", x: 0, y: 0, l: CARD_L, a: CARD_A, arquivo: f.arquivo, enq: f.enq, trat: f.trat };
+    var p = { tipo: f.tipo, id: "", x: 0, y: 0, l: CARD_L, a: CARD_A, arquivo: f.arquivo, enq: f.enq, trat: f.trat };
+    if (f.tipo === "video") {
+      p.inicio = f.inicio;
+      p.fim = f.fim;
+      p.quadro = f.quadro;
+    }
+    return p;
   }
 
   // arquivo -> a foto de origem de um recorte: a primeira peça foto do card com esse arquivo
@@ -626,8 +699,8 @@
     sec.style.width = CARD_L + "px";
     sec.style.height = CARD_A + "px";
     var f = card.fundo || { tipo: "cor", cor: "fundo_claro" };
-    if (f.tipo === "foto") {
-      var fundo = pecaFoto(fundoComoPeca(f), ctx);
+    if (f.tipo === "foto" || f.tipo === "video") {
+      var fundo = (f.tipo === "video" ? pecaVideo : pecaFoto)(fundoComoPeca(f), ctx);
       fundo.className += " fundo";
       sec.appendChild(fundo);
     } else {
@@ -648,8 +721,10 @@
     }
     (projeto.cards || []).forEach(function (card) {
       if (card.fundo && card.fundo.tipo === "foto") por(card.fundo.arquivo);
+      if (card.fundo && card.fundo.tipo === "video") por(arquivoDoQuadro(card.fundo.arquivo, segundoDoQuadro(card.fundo)));
       (card.pecas || []).forEach(function (p) {
         if (p.tipo === "foto") por(p.arquivo);
+        else if (p.tipo === "video") por(arquivoDoQuadro(p.arquivo, segundoDoQuadro(p)));
         else if (p.tipo === "recorte") por(arquivoDoRecorte(p.arquivo));
         else if (p.tipo === "desenho" && !p.svg && p.arquivo) por(p.arquivo);
       });
@@ -678,7 +753,8 @@
         return carregarImagem(u, lista[u]);
       })
     ).then(function (carregadas) {
-      var ctx = { marca: projeto.marca, base: base, imagens: {}, fontes: [], familias: [], esperas: [] };
+      var ctx = { marca: projeto.marca, base: base, imagens: {}, fontes: [], familias: [], esperas: [],
+                  aoVivo: !!opcoes.aoVivo };
       carregadas.forEach(function (img) {
         ctx.imagens[img.url] = img;
       });
@@ -874,5 +950,5 @@
     return saida;
   }
 
-  window.CM = { desenhar: desenhar, medidas: medidas, caixas: caixas, janela: janela };
+  window.CM = { desenhar: desenhar, medidas: medidas, caixas: caixas, janela: janela, arquivoDoQuadro: arquivoDoQuadro };
 })();

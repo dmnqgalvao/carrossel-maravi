@@ -96,6 +96,17 @@ def _garantir_recortes(pasta, dados):
             feitos.add(p["arquivo"])
 
 
+def _garantir_quadros(pasta, dados):
+    """Tira o quadro parado de cada vídeo dos cards que ainda não tem (é a imagem que o card mostra parado)."""
+    from motor import video
+    for i, card in enumerate(dados["cards"], 1):
+        for v in video.videos_do_card(card):
+            try:
+                video.garantir_quadro(pasta, v["arquivo"], video.segundo_do_quadro(v))
+            except video.ErroVideo as e:
+                raise ErroRender("card %d: %s" % (i, e))
+
+
 def pasta_de_saida(pasta_prj, nome):
     """<projeto>/<nome>, desde que seja uma pasta de verdade dentro do projeto.
 
@@ -148,6 +159,7 @@ class Sessao:
         dados = projeto.ler(self.pasta)
         m = marca.conferir_do_projeto(dados["marca"])
         _garantir_recortes(self.pasta, dados)
+        _garantir_quadros(self.pasta, dados)
         faltam = fontes.faltando(m)
         if faltam:
             raise ErroFonteFaltando("falta o arquivo da fonte: %s" % ", ".join(faltam))

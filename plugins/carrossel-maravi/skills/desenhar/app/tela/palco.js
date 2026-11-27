@@ -29,8 +29,8 @@
  * recorte dela (mesmo arquivo, mesma caixa), num lote. Arrastando, a peça encaixa no centro do card e na margem
  * (a menos de 6 px do card) e a linha aparece em #palco-encaixe; Cmd/Ctrl segurado não encaixa. Setas movem 1 px (Shift: 10), juntando no desfazer.
  * Alças: texto e tarja de largura fixa só as laterais (o `a` vem medido); tarja automática nenhuma; foto,
- * forma e desenho os quatro cantos e as quatro laterais (Shift mantém a proporção). Como no Canva, na foto (e no
- * desenho de arquivo) o canto escala por igual, sem Shift: o pedaço visível da foto é o mesmo, só maior ou menor;
+ * vídeo, forma e desenho os quatro cantos e as quatro laterais (Shift mantém a proporção). Como no Canva, na foto e
+ * no vídeo (e no desenho de arquivo) o canto escala por igual, sem Shift: o pedaço visível da foto é o mesmo, só maior ou menor;
  * o lado da foto recorta: a imagem fica parada e do mesmo tamanho (o `enq` é refeito), e a caixa não passa da
  * borda da foto. Durante o gesto das alças a foto é redesenhada a cada quadro. A borda oposta fica
  * parada; peça girada redimensiona em volta do centro. Mínimo 20 px. O fundo não move nem redimensiona.
@@ -166,7 +166,7 @@
     if (!p) return [];
     if (p.tipo === "texto") return LATERAIS;
     if (p.tipo === "tarja") return p.l ? LATERAIS : [];
-    if (p.tipo === "foto" || p.tipo === "forma" || p.tipo === "desenho") return TODAS;
+    if (p.tipo === "foto" || p.tipo === "video" || p.tipo === "forma" || p.tipo === "desenho") return TODAS;
     return [];
   }
 
@@ -282,8 +282,8 @@
     camada.hidden = !palco.rosto || !card;
     if (camada.hidden) return;
     var k = escala();
-    var fotos = (card.fundo && card.fundo.tipo === "foto" ? [card.fundo] : []).concat((card.pecas || []).filter(function (p) {
-      return p.tipo === "foto";
+    var fotos = (card.fundo && (card.fundo.tipo === "foto" || card.fundo.tipo === "video") ? [card.fundo] : []).concat((card.pecas || []).filter(function (p) {
+      return p.tipo === "foto" || p.tipo === "video";
     }));
     fotos.forEach(function (f) {
       var z = rostoNoCard(palco.analises[f.arquivo], f);
@@ -403,10 +403,15 @@
 
   // o tamanho natural da imagem da foto (ou do desenho de arquivo) já desenhada no palco, ou null
   function tamanhoDaImagem(p) {
-    if (!p || !(p.tipo === "foto" || (p.tipo === "desenho" && !p.svg && p.arquivo))) return null;
+    if (!p || !(p.tipo === "foto" || p.tipo === "video" || (p.tipo === "desenho" && !p.svg && p.arquivo))) return null;
     var div = divDe(p.id);
     var img = div && div.querySelector("img");
     return img && img.naturalWidth ? { l: img.naturalWidth, a: img.naturalHeight } : null;
+  }
+
+  // foto e vídeo: o lado recorta (o vídeo se mede pela imagem do quadro parado, do mesmo tamanho)
+  function emFoto(p) {
+    return p.tipo === "foto" || p.tipo === "video";
   }
 
   function canto(alca) {
@@ -421,7 +426,7 @@
     var todas = alcasDe(g.peca) === TODAS;
     var escala = todas && (proporcao || (g.img && canto(g.alca)));
     var n = redimensionar(c, g.alca, dx, dy, { proporcao: escala });
-    if (g.img && g.peca.tipo === "foto" && !canto(g.alca)) n = limiteDaFoto(g.peca, g.img, n);
+    if (g.img && emFoto(g.peca) && !canto(g.alca)) n = limiteDaFoto(g.peca, g.img, n);
     return n;
   }
 
@@ -482,7 +487,7 @@
       campos.l = Math.round(p.l + dl);
       if (p.tipo !== "texto" && p.tipo !== "tarja") campos.a = Math.round(p.a + (n.a - c.a));
       // o lado da foto (e do recorte dela) recorta: o enquadramento acompanha pra imagem não andar
-      if (g.img && g.peca.tipo === "foto" && !canto(g.alca) && (p.tipo === "foto" || p.tipo === "recorte")) {
+      if (g.img && emFoto(g.peca) && !canto(g.alca) && (emFoto(p) || p.tipo === "recorte")) {
         campos.enq = enqRecortado(p, g.img, campos);
       }
     }

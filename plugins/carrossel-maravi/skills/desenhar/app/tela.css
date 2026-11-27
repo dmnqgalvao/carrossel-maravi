@@ -1148,3 +1148,15 @@ button {
 .exportar-resultado .rotulo {
   margin-top: 12px;
 }
+
+/* vídeo: a linha de informação do painel (duração, corte, som) */
+.video-info {
+  margin: 0 0 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--grafite);
+}
+
+.video-info.video-aviso {
+  color: #b3261e;
+}

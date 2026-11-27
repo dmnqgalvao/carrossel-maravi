@@ -17,6 +17,8 @@
  * Trocar: soltar um arquivo de imagem em cima de uma foto do card (ou do fundo de foto), na área do painel, ou
  * "escolher arquivo". Sobe pela rota /api/fotos e grava num lote: o arquivo novo na foto e, se o card tem
  * recorte da foto antiga, o recorte da nova (o servidor recorta); sem pessoa na nova, o recorte sai.
+ * Vídeo vale como foto aqui (ajustes, enquadrar, trocar; os controles dele vêm do video.js): soltar um vídeo numa
+ * foto a transforma em vídeo, e uma foto num vídeo o transforma em foto (o recorte não acompanha vídeo).
  */
 (function () {
   "use strict";
@@ -102,11 +104,11 @@
     if (!card) return null;
     if (id === "fundo") {
       var f = card.fundo;
-      if (!f || f.tipo !== "foto") return null;
+      if (!f || (f.tipo !== "foto" && f.tipo !== "video")) return null;
       return { card: card, id: "fundo", fundo: true, obj: f, caixa: { x: 0, y: 0, l: CARD_L, a: CARD_A } };
     }
     var p = E().acharPeca(S().atual, cardId, id);
-    if (!p || p.tipo !== "foto") return null;
+    if (!p || (p.tipo !== "foto" && p.tipo !== "video")) return null;
     return { card: card, id: id, fundo: false, obj: p, caixa: { x: p.x, y: p.y, l: p.l, a: p.a } };
   }
 
@@ -197,7 +199,7 @@
 
   function imagensDa(div) {
     return Array.prototype.filter.call(div ? div.children : [], function (x) {
-      return x.tagName === "IMG";
+      return x.tagName === "IMG" || x.tagName === "VIDEO";
     });
   }
 
@@ -265,12 +267,12 @@
       P().mostrarAviso("solte a foto em cima de uma foto do card", true);
       return Promise.resolve(false);
     }
-    if (!arquivo || (arquivo.type && !/^image\//.test(arquivo.type))) {
-      P().mostrarAviso("isso não é uma foto: use um JPG, PNG, WEBP ou HEIC", true);
+    if (!arquivo || (arquivo.type && !/^(image|video)\//.test(arquivo.type))) {
+      P().mostrarAviso("isso não é uma foto nem um vídeo: use JPG, PNG, WEBP, HEIC, MP4, MOV ou WEBM", true);
       return Promise.resolve(false);
     }
     var antigo = alvo.obj.arquivo;
-    situacao("subindo a foto…");
+    situacao(/^video\//.test(arquivo.type || "") ? "subindo o vídeo…" : "subindo a foto…");
     return window.Tela.api
       .enviarFoto(arquivo, arquivo.name || "foto")
       .then(function (r) {
@@ -281,6 +283,11 @@
         var temRecorte = (alvo.card.pecas || []).some(function (q) {
           return q.tipo === "recorte" && q.arquivo === antigo;
         });
+        if (r.dados.video) {
+          S().videos = S().videos || {};
+          S().videos[novo] = r.dados.info || null;
+          return { novo: novo, video: true, recorte: temRecorte ? false : null, semRecorte: true };
+        }
         if (!temRecorte) return { novo: novo, recorte: null };
         situacao("procurando a pessoa na foto nova…");
         return window.Tela.api.recortar(novo).then(function (rr) {
@@ -304,7 +311,21 @@
   function trocou(cardId, id, antigo, res) {
     var alvo = alvoDe(cardId, id);
     if (!alvo) return;
-    var ops = [opDe(alvo, { arquivo: res.novo })];
+    var campos = { arquivo: res.novo };
+    if (res.video && alvo.obj.tipo !== "video") campos.tipo = "video";
+    if (!res.video && alvo.obj.tipo === "video") {
+      campos.tipo = "foto";
+      ["inicio", "fim", "quadro", "som"].forEach(function (k) {
+        campos[k] = undefined;
+      });
+    }
+    if (res.video && alvo.obj.tipo === "video") {
+      // vídeo novo: o corte e o quadro do antigo não valem mais
+      ["inicio", "fim", "quadro"].forEach(function (k) {
+        campos[k] = undefined;
+      });
+    }
+    var ops = [opDe(alvo, campos)];
     var recortes = (alvo.card.pecas || []).filter(function (q) {
       return q.tipo === "recorte" && q.arquivo === antigo;
     });
@@ -315,7 +336,9 @@
     P().mudou(ops.length > 1 ? { op: "lote", ops: ops } : ops[0]);
     P().gravarAgora();
     if (recortes.length && !res.recorte) {
-      P().mostrarAviso(res.falha
+      P().mostrarAviso(res.semRecorte
+        ? "vídeo não tem recorte da pessoa: tirei o recorte do card"
+        : res.falha
         ? "não consegui recortar a pessoa da foto nova (" + res.falha + "): tirei o recorte do card"
         : "a foto nova não tem pessoa: tirei o recorte do card", true);
     }
@@ -443,7 +466,7 @@
     if (!alvo) {
       var v = document.createElement("p");
       v.className = "painel-vazio";
-      v.textContent = "clique numa foto do card (ou no fundo, se ele for foto)";
+      v.textContent = "clique numa foto ou num vídeo do card (ou no fundo, se ele for foto ou vídeo)";
       painel.appendChild(v);
       return;
     }
@@ -508,10 +531,10 @@
     zona.className = "foto-soltar";
     zona.id = "foto-soltar";
     var dica = document.createElement("p");
-    dica.textContent = "solte outra foto aqui, ou em cima da foto no card";
+    dica.textContent = "solte outra foto (ou um vídeo) aqui, ou em cima da foto no card";
     var entrada = document.createElement("input");
     entrada.type = "file";
-    entrada.accept = "image/*";
+    entrada.accept = "image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm";
     entrada.id = "foto-arquivo";
     entrada.hidden = true;
     entrada.addEventListener("change", function () {
@@ -540,12 +563,13 @@
       zona.classList.remove("por-cima");
     });
     zona.addEventListener("drop", soltouNoPainel);
-    painel.appendChild(campo("trocar a foto", zona));
+    painel.appendChild(campo(alvo.obj.tipo === "video" ? "trocar o vídeo" : "trocar a foto", zona));
+    if (alvo.obj.tipo === "video" && window.Tela.video) window.Tela.video.montar(painel, alvo);
   }
 
   function atualizar() {
     var alvo = alvoSel();
-    var chave = alvo ? alvo.card.id + "/" + alvo.id : null;
+    var chave = alvo ? alvo.card.id + "/" + alvo.id + "/" + alvo.obj.tipo : null;
     if (chave !== montado) {
       montado = chave;
       montar(alvo);
@@ -569,6 +593,7 @@
       el("foto-zoom-n").textContent = numero(z);
     }
     el("foto-enquadrar").setAttribute("aria-pressed", enquadrando ? "true" : "false");
+    if (alvo.obj.tipo === "video" && window.Tela.video) window.Tela.video.atualizar(alvo);
   }
 
   // ---------------------------------------------------------------- ligações
@@ -606,6 +631,10 @@
 
   window.Tela = window.Tela || {};
   window.Tela.foto = {
+    alvoSel: alvoSel,
+    opDe: opDe,
+    botao: botao,
+    campo: campo,
     enqArrastado: enqArrastado,
     semAjustes: semAjustes,
     trocar: trocar,

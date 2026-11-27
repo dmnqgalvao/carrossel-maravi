@@ -115,7 +115,7 @@
         contorno.cor = para;
         campos.contorno = contorno;
       }
-    } else if (p.tipo === "foto") {
+    } else if (p.tipo === "foto" || p.tipo === "video") {
       trat = tratTrocado(p.trat, de, para);
       if (trat) campos.trat = trat;
     }
@@ -129,7 +129,7 @@
       n.cor = para;
       return n;
     }
-    if (f.tipo === "foto") {
+    if (f.tipo === "foto" || f.tipo === "video") {
       var trat = tratTrocado(f.trat, de, para);
       if (trat) {
         var nf = copia(f);
@@ -342,7 +342,7 @@
     if (!card) return;
     var f = card.fundo || {};
     if (f.tipo === "cor" && f.cor === cor) return;
-    if (f.tipo === "foto") {
+    if (f.tipo === "foto" || f.tipo === "video") {
       perguntando = cor;
       el("estilo-pergunta").hidden = false;
       return;
@@ -395,7 +395,7 @@
       b.setAttribute("aria-pressed", f.tipo === "cor" && f.cor === b.dataset.cor ? "true" : "false");
       b.disabled = !card;
     });
-    if (perguntando && (!card || f.tipo !== "foto")) esconderPergunta();
+    if (perguntando && (!card || (f.tipo !== "foto" && f.tipo !== "video"))) esconderPergunta();
   }
 
   function iniciar() {

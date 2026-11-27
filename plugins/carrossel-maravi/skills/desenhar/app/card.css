@@ -17,12 +17,15 @@
 
 .peca-foto,
 .peca-recorte,
-.peca-desenho {
+.peca-desenho,
+.peca-video {
   overflow: hidden;
 }
 
 .peca-foto img,
-.peca-recorte img {
+.peca-recorte img,
+.peca-video img,
+.peca-video video {
   position: absolute;
   max-width: none;
   display: block;

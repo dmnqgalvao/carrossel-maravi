@@ -81,7 +81,8 @@
   }
 
   var NOMES_TEXTO = { titulo: "o título", corpo: "o texto", detalhe: "o detalhe", assinatura: "a assinatura" };
-  var NOMES_PECA = { foto: "a foto", recorte: "o recorte", forma: "a forma", tarja: "a tarja", desenho: "o desenho" };
+  var NOMES_PECA = { foto: "a foto", recorte: "o recorte", forma: "a forma", tarja: "a tarja", desenho: "o desenho",
+                    video: "o vídeo" };
 
   // "a capa", "o card 3"
   function nomeDoCard(projeto, id) {
@@ -128,7 +129,9 @@
   }
 
   function desenharEm(card, alvo) {
-    return window.CM.desenhar(soOCard(card), { base: base(), cssFontes: S.cssFontes, alvo: alvo });
+    // só o card aberto no palco toca o vídeo (as miniaturas mostram o quadro parado)
+    return window.CM.desenhar(soOCard(card), { base: base(), cssFontes: S.cssFontes, alvo: alvo,
+                                               aoVivo: alvo === el("palco-card") });
   }
 
   function cardAberto() {
@@ -533,6 +536,8 @@
     S.faltaFonte = dados.falta_fonte || [];
     S.guias = dados.guias || {};
     S.fontes = dados.fontes || {};
+    S.videos = dados.videos || {};
+    S.temFfmpeg = dados.tem_ffmpeg !== false;
     el("nome-projeto").textContent = S.atual.nome || "";
     document.title = "carrossel maravi · " + (S.atual.nome || "");
     raiz.dataset.versao = S.versao;
