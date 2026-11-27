@@ -319,6 +319,22 @@ def test_camada_que_estoura_o_tempo_uma_vez_sai_na_segunda(dados, tmp_path, monk
     assert r["paginas"] == 2 and os.path.isfile(r["pdf"])
 
 
+def test_aviso_do_canva_contrai_de_o_e_de_a():
+    cards = [{"id": "c1", "papel": "meio", "fundo": {"tipo": "cor", "cor": "fundo_claro"}, "pecas": [
+        {"id": "p1", "tipo": "texto", "x": 108, "y": 200, "l": 864, "tam": 48, "papel": "corpo", "espaco_letras": 0.1,
+         "trechos": [{"t": "frase", "voz": "conversa", "cor": "texto_escuro", "marca_texto": "acento",
+                      "sublinhado": True}]},
+        {"id": "p2", "tipo": "tarja", "x": 108, "y": 420, "l": 0, "cor": "acento",
+         "texto": {"tam": 40, "papel": "detalhe", "espaco_letras": 0.1,
+                   "trechos": [{"t": "tarja", "voz": "conversa", "cor": "texto_claro", "marca_texto": "acento"}]}}]}]
+    avisos = canva._avisos_do_projeto({"cards": cards})
+    assert "card 1: o marca-texto do texto “frase” vai como retângulo à parte: se mudar o texto no Canva, " \
+           "ajuste o retângulo" in avisos
+    assert any("o espaço entre as letras da tarja “tarja”" in a for a in avisos)
+    assert any("o sublinhado do texto “frase”" in a for a in avisos)
+    assert not any(" de o " in a or " de a " in a for a in avisos), avisos
+
+
 def _cm(dados, *args):
     env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
     return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env, timeout=300)

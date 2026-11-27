@@ -88,6 +88,14 @@ def _nome_da_peca(p):
     return "%s “%s”" % (nome, copy)
 
 
+def _de(nome):
+    """“de” + o nome da peça, com a contração: “do título”, “da tarja”."""
+    for artigo, junto in (("o ", "do "), ("a ", "da ")):
+        if nome.startswith(artigo):
+            return junto + nome[len(artigo):]
+    return "de " + nome
+
+
 def _tem_fonte(familia):
     chave = " ".join(familia.split()).casefold()
     return any(" ".join(f.split()).casefold() == chave for f in FONTES_TESTADAS)
@@ -112,19 +120,19 @@ def _avisos_do_projeto(dados):
             t = _texto_de(p)
             nome = _nome_da_peca(p)
             if t.get("espaco_letras"):
-                avisos.append(onde + "o espaço entre as letras de %s não vai pro Canva (ele ignora); "
-                              "acerte lá se precisar" % nome)
+                avisos.append(onde + "o espaço entre as letras %s não vai pro Canva (ele ignora); "
+                              "acerte lá se precisar" % _de(nome))
             if any(_EMOJI.search(tr["t"]) for tr in t["trechos"]):
                 avisos.append(onde + "%s tem emoji, que o Canva troca por imagem ou tira" % nome)
             if t.get("sangra"):
                 avisos.append(onde + "%s sai pela borda do card: no Canva, a linha que ficar fora da página some"
                               % nome)
             if any(tr.get("marca_texto") for tr in t["trechos"]):
-                avisos.append(onde + "o marca-texto de %s vai como retângulo à parte: se mudar o texto no Canva, "
-                              "ajuste o retângulo" % nome)
+                avisos.append(onde + "o marca-texto %s vai como retângulo à parte: se mudar o texto no Canva, "
+                              "ajuste o retângulo" % _de(nome))
             if any(tr.get("sublinhado") for tr in t["trechos"]):
-                avisos.append(onde + "o sublinhado de %s vai como traço à parte: se mudar o texto no Canva, "
-                              "ajuste o traço" % nome)
+                avisos.append(onde + "o sublinhado %s vai como traço à parte: se mudar o texto no Canva, "
+                              "ajuste o traço" % _de(nome))
     return avisos
 
 
