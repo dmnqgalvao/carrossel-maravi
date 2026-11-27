@@ -1,7 +1,7 @@
 /* carrossel maravi: a tela de ajuste (o que liga tudo).
  *
- * Lê o projeto do servidor, desenha a tira de miniaturas e o card aberto com o mesmo card.js da prévia e do
- * PNG, guarda o que a pessoa faz como operações (Tela.estado) e grava só os cards, sempre dizendo em que
+ * Lê o projeto do servidor, desenha a tira de miniaturas (Tela.tira) e o card aberto com o mesmo card.js da
+ * prévia e do PNG, guarda o que a pessoa faz como operações (Tela.estado) e grava só os cards, sempre dizendo em que
  * versão do arquivo se baseou. Se o arquivo mudou por fora (o Claude rodou um `cm`): sem nada pendente,
  * relê e redesenha; com algo pendente, o servidor recusa a gravação (409) e a tela reaplica só o que não
  * bate de frente com a mudança do Claude.
@@ -120,42 +120,6 @@
     return window.CM.desenhar(soOCard(card), { base: base(), cssFontes: S.cssFontes, alvo: alvo });
   }
 
-  var MINIATURA_L = 96;
-
-  function rotulo(i, card) {
-    return i + 1 + " · " + (card.papel || "");
-  }
-
-  function desenharTira() {
-    var tira = el("tira");
-    tira.textContent = "";
-    var escala = MINIATURA_L / CARD_L;
-    return Promise.all(
-      S.atual.cards.map(function (card, i) {
-        var botao = document.createElement("button");
-        botao.type = "button";
-        botao.className = "miniatura";
-        botao.dataset.id = card.id;
-        var moldura = document.createElement("div");
-        moldura.className = "miniatura-card";
-        var alvo = document.createElement("div");
-        alvo.className = "alvo";
-        alvo.style.transform = "scale(" + escala + ")";
-        moldura.appendChild(alvo);
-        var nome = document.createElement("span");
-        nome.className = "etiqueta";
-        nome.textContent = rotulo(i, card);
-        botao.appendChild(moldura);
-        botao.appendChild(nome);
-        botao.addEventListener("click", function () {
-          abrir(card.id);
-        });
-        tira.appendChild(botao);
-        return desenharEm(card, alvo);
-      })
-    );
-  }
-
   function cardAberto() {
     return S.atual ? window.Tela.estado.acharCard(S.atual, S.aberto) : null;
   }
@@ -215,7 +179,7 @@
     manterAberto();
     atualizarBotoes();
     return emFila(function () {
-      return Promise.all([desenharTira(), desenharAberto()]);
+      return Promise.all([window.Tela.tira.desenhar(S), desenharAberto()]);
     });
   }
 

@@ -27,9 +27,21 @@
   </div>
 </header>
 <div id="aviso" class="aviso" role="status" hidden></div>
+<div id="tira-menu" class="tira-menu" role="menu" hidden>
+  <button type="button" role="menuitem" id="menu-vazio">card vazio</button>
+  <button type="button" role="menuitem" id="menu-duplicar">duplicar este</button>
+</div>
+<div id="recado" class="recado" role="status" hidden>
+  <span>card apagado</span> · <button type="button" id="recado-desfazer">desfazer</button>
+</div>
 <main class="tela">
   <section class="area">
-    <nav class="tira" id="tira" aria-label="cards"></nav>
+    <nav class="tira" id="tira" aria-label="cards">
+      <div class="tira-fim" id="tira-fim">
+        <button type="button" class="tira-mais" id="tira-mais" title="acrescentar um card" aria-label="acrescentar um card">+</button>
+      </div>
+      <div class="tira-marca" id="tira-marca" hidden></div>
+    </nav>
     <div class="palco" id="palco">
       <div class="palco-moldura" id="palco-moldura">
         <div class="palco-card tela-palco" id="palco-card"></div>
@@ -57,6 +69,7 @@
 <script src="/app/card.js"></script>
 <script src="/app/tela/api.js"></script>
 <script src="/app/tela/estado.js"></script>
+<script src="/app/tela/tira.js"></script>
 <script src="/app/tela/principal.js"></script>
 </body>
 </html>

@@ -187,28 +187,174 @@ button {
 
 /* tira de miniaturas */
 .tira {
+  position: relative;
   flex: none;
   display: flex;
+  align-items: flex-start;
   gap: 12px;
   overflow-x: auto;
   padding-bottom: 4px;
 }
 
 .miniatura {
+  position: relative;
   flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
   padding: 6px;
   border: 2px solid transparent;
   border-radius: 14px;
-  background: none;
-  text-align: left;
 }
 
 .miniatura.aberta {
   border-color: var(--rosa);
   background: var(--branco);
+}
+
+.miniatura.arrastando {
+  z-index: 2;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.miniatura-abrir {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  touch-action: none;
+}
+
+/* duplicar e apagar: aparecem ao passar o mouse */
+.miniatura-acoes {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.miniatura:hover .miniatura-acoes,
+.miniatura:focus-within .miniatura-acoes {
+  opacity: 1;
+}
+
+.miniatura.arrastando .miniatura-acoes {
+  opacity: 0;
+}
+
+.miniatura-acao {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--branco);
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(43, 43, 43, 0.15);
+}
+
+.miniatura-acao:hover {
+  border-color: var(--rosa);
+  color: var(--rosa-forte);
+}
+
+.miniatura-acao[hidden] {
+  display: none;
+}
+
+/* onde a miniatura arrastada vai cair */
+.tira-marca {
+  position: absolute;
+  top: 6px;
+  width: 4px;
+  height: 120px;
+  border-radius: 2px;
+  background: var(--rosa);
+}
+
+.tira-marca[hidden] {
+  display: none;
+}
+
+.tira-fim {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 136px;
+  padding: 0 4px;
+}
+
+.tira-mais {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1.5px dashed var(--rosa);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--rosa-forte);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.tira-menu {
+  position: fixed;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--linha);
+  border-radius: 18px;
+  background: var(--branco);
+  box-shadow: 0 10px 30px rgba(43, 43, 43, 0.14);
+}
+
+.tira-menu[hidden],
+.recado[hidden] {
+  display: none;
+}
+
+.tira-menu button {
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.tira-menu button:hover {
+  background: var(--rosa-claro);
+  color: var(--rosa-forte);
+}
+
+/* "card apagado · desfazer", embaixo */
+.recado {
+  position: fixed;
+  z-index: 10;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 12px 10px 20px;
+  border-radius: 999px;
+  background: var(--grafite);
+  color: var(--branco);
+  font-weight: 600;
+  box-shadow: 0 6px 24px rgba(43, 43, 43, 0.2);
+}
+
+.recado button {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rosa);
+  color: var(--branco);
+  font-weight: 700;
 }
 
 .miniatura-card {
