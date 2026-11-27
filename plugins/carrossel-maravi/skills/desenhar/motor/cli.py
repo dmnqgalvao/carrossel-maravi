@@ -15,7 +15,7 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from motor import (buscar, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
-                   projeto, referencia, render, repertorio)
+                   projeto, prova, referencia, render, repertorio)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -417,6 +417,25 @@ def _referencia_estrutura(a):
             _mostrar(guardada)
 
 
+def _linha_de_comparar(texto):
+    """`nome=pasta[#A-B]` -> (nome, [caminhos])."""
+    nome, igual, pasta = texto.partition("=")
+    if not igual or not nome.strip() or not pasta:
+        raise ErroReferencia("cada linha do comparar é nome=pasta (ou nome=pasta#A-B), e veio %r" % texto)
+    m = re.match(r"^(.*)#(\d+)(?:-(\d+))?$", pasta)
+    intervalo = None
+    if m:
+        pasta, intervalo = m.group(1), (int(m.group(2)), int(m.group(3) or m.group(2)))
+    return nome.strip(), prova.imagens_de(pasta, intervalo)
+
+
+def _referencia_comparar(a):
+    if len(a.linha) < 2:
+        raise ErroReferencia("pra comparar são duas linhas ou mais: referência=<pasta> amostra=<pasta>")
+    prova.comparar(a.destino, [_linha_de_comparar(t) for t in a.linha])
+    print(a.destino)
+
+
 def registrar_referencia(sub):
     rf = sub.add_parser("referencia", help="aprende o estilo de uma marca a partir de designs existentes"
                         ).add_subparsers(dest="acao", required=True, metavar="ação")
@@ -462,6 +481,18 @@ def registrar_referencia(sub):
     grupo.add_argument("--rascunho", action="store_true", help="imprime o rascunho que sai das medidas, em JSON")
     grupo.add_argument("--gravar", metavar="arquivo.json", help="confere e guarda o modelo corrigido")
     p.set_defaults(func=_referencia_estrutura)
+    p = rf.add_parser("amostra", help="prepara o projeto de uma amostra a partir de um carrossel da referência: "
+                      "fotos de mentira e, de PDF, o texto")
+    p.add_argument("marca")
+    p.add_argument("rotulo", help="o rótulo da referência (um carrossel)")
+    p.add_argument("prj", help="a pasta do projeto da amostra (cm novo)")
+    p.add_argument("--paginas", metavar="A-B", help="só estas páginas da referência (os números delas)")
+    p.set_defaults(func=lambda a: print(prova.descrever(prova.amostra(
+        a.marca, a.rotulo, a.prj, _intervalo(a.paginas) if a.paginas else None))))
+    p = rf.add_parser("comparar", help="o lado a lado: uma linha de miniaturas por pasta (imprime o caminho)")
+    p.add_argument("destino", metavar="saida.jpg", help="o JPG do lado a lado")   # `saida` é o código de saída
+    p.add_argument("linha", nargs="+", metavar="nome=pasta[#A-B]", help="duas ou mais: a referência e a amostra")
+    p.set_defaults(func=_referencia_comparar)
 
 
 def _repertorio_listar(a):

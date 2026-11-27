@@ -28,7 +28,7 @@ Use quando o `cm referencia trazer` sair com o código 4 pedindo o navegador. Va
 4. **Junte e entregue.** Copie os arquivos pra uma pasta temporária com nomes `01.png`, `02.png`…, na ordem dos cards, e rode `cm referencia trazer <marca> <pasta> --recortar --rotulo post-1 --de <link>`. Um post por chamada, cada um com o seu rótulo: é assim que o motor sabe onde o carrossel começa e acaba.
 5. **Confira a folha que o comando imprime.** Cada página é um card inteiro, sem interface? A quantidade e a ordem batem? O comando diz, por print, se achou o quadro, se deixou inteiro (o print já tinha a proporção de um post) ou se a proporção saiu livre. Se sobrou cabeçalho ou legenda, ou se o comando disse que não achou o quadro, rode de novo com a caixa à mão, em fração do print: `--caixa=0.05,0.12,0.90,0.70` (x, y, largura, altura; escreva com `=` grudado), e o mesmo `--rotulo` (substitui). Com `--proporcao 4:5` (ou `3:4`, `1:1`) ele acerta um quadro que saiu um pouco torto.
 6. **Perfil inteiro é por partes.** Não percorra o perfil todo. Pergunte quais são os 3 a 6 carrosséis que ela mais gosta (ou pegue os 6 carrosséis mais recentes e diga que fez isso), e traga um por vez. Pode parar no meio: `cm referencia listar <marca>` mostra o que já veio e de que link. Reels e vídeos ficam de fora.
-7. **Pinterest.** Um pin é um print só (o quadro da imagem do pin). Numa pasta, combine até 12 pins, abra um por um e faça igual, todos no mesmo rótulo. Pin de marca alheia é inspiração de estrutura, não identidade (seção 10).
+7. **Pinterest.** Um pin é um print só (o quadro da imagem do pin). Numa pasta, combine até 12 pins, abra um por um e faça igual, todos no mesmo rótulo. Pin de marca alheia é inspiração de estrutura, não identidade (seção 11).
 8. **Canva pelo navegador é o último caso** (sem conector e sem PDF): um print por página, igual. Avise que assim você não mede fonte nem tamanho.
 
 ## 3. Guardar e olhar tudo
@@ -140,11 +140,23 @@ Ao compor (passo 7 do `SKILL.md`), com a estrutura aberta:
 
 - a capa do modelo vai pra capa, o fecho pro fecho, e o miolo novo percorre o miolo do modelo em ordem e recomeça quando acaba;
 - caixa em fração vira px: x e l × 1080, y e a × 1350;
-- a identidade é sempre a da marca do projeto (cores, fontes, assinatura), mesmo que o post seja de outra marca (seção 10);
+- a identidade é sempre a da marca do projeto (cores, fontes, assinatura), mesmo que o post seja de outra marca (seção 11);
 - a foto nova manda: se o bloco do modelo cai no rosto, espelhe o card ou mude o enquadramento, e diga em uma linha;
 - texto maior que o do modelo divide o card (regra 8), não encolhe a letra; E1, E2 e E3 continuam valendo.
 
-## 10. Limite ético e de direito
+## 10. Provar o estilo
+
+Depois de gravar a ficha, ofereça: "quer ver uma amostra do que eu aprendi, ao lado de um post seu?". Se sim:
+
+1. Escolha um carrossel das referências (um rótulo, ou um intervalo de um PDF) e crie o projeto da amostra: `cm novo "amostra"`, `cm marca aplicar "$PRJ" "<marca>"`.
+2. `cm referencia amostra <marca> <rótulo> "$PRJ" [--paginas A-B]` imprime, por página, a forma e uma foto de mentira já em `fotos/` (cinza, com a luz e a proporção da foto do post; nenhum pixel da referência entra no projeto), e o texto quando a referência é PDF; de imagem, ele diz em que página ler. Se a pessoa tem as fotos originais daquele post, use as dela no lugar.
+3. Monte a copy com o texto do post e **componha pela ficha e pelas regras, sem reabrir as páginas daquele carrossel**: a prova é se a ficha basta. Ciclo normal (passo 7 do `SKILL.md`) até `cm exportar`.
+4. `cm referencia comparar "$PRJ/lado-a-lado.jpg" "referência=<pasta paginas/ do rótulo>#A-B" "amostra=$PRJ/exportados"` monta uma linha de miniaturas por pasta e imprime o caminho.
+5. Abra o lado a lado, liste as diferenças e classifique cada uma: a ficha errou ou calou (corrija a ficha e grave de novo), uma regra que não cede (E1, E2, E3), ou variação que a marca aceitaria. Mostre o lado a lado à pessoa e pergunte o que ela mudaria.
+
+A amostra não é pra postar: tem o texto de um post que já existe, e o lado a lado tem as páginas da referência. Os dois ficam só no computador dela.
+
+## 11. Limite ético e de direito
 
 Aprender o estilo de uma marca pra trabalhar pra ela é o uso previsto. Não é pra clonar a identidade de uma marca alheia. Se a pessoa pedir pra copiar o visual de um concorrente (as mesmas fontes, a mesma paleta, a mesma assinatura), use a referência só como inspiração de estrutura (como a capa se organiza, quanto texto cabe, o ritmo) e mantenha a identidade da marca dela. Diga isso em uma frase, sem sermão, e siga.
 

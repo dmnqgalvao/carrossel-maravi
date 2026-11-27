@@ -100,7 +100,7 @@ marca dali em diante (diga isso à pessoa); o projeto aberto pega com `marca apl
 inteiro antes de qualquer card. Em resumo: `cm referencia trazer <marca> <link, pdf, imagem ou pasta>… [--rotulo R]` traz e
 mede (só arquivo local: `cm referencia guardar`); Instagram e Pinterest vêm pelo navegador dela, um post por vez, com `--recortar`
 (`cm referencia listar <marca>` mostra o que já veio). Abra todas as folhas, preencha a ficha de `cm referencia ficha <marca>`, mostre
-com as Dúvidas, grave com `cm referencia estilo <marca> --gravar estilo.md` e passe a identidade (`--identidade`) pro `cm marca criar`.
+com as Dúvidas, grave com `cm referencia estilo <marca> --gravar estilo.md` e passe a identidade (`--identidade`) pro `cm marca criar`. Depois ofereça a prova de estilo: `cm referencia amostra` e `cm referencia comparar` (seção 10 de `base/referencia.md`).
 
 Em qualquer caso:
 

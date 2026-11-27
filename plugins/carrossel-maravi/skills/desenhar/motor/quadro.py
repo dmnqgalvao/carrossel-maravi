@@ -138,12 +138,52 @@ def _detectar(img):
         raise ErroQuadro("o quadro achado tem um vão da cor da interface atravessando de ponta a ponta: deve ter "
                          "juntado o post com a legenda ou com o post seguinte. Passe a caixa à mão com %s"
                          % _EXEMPLO)
-    if x1 - x0 > 4 and y1 - y0 > 4:   # a linha da emenda mistura post e interface: fica de fora
-        x0, y0, x1, y1 = x0 + 1, y0 + 1, x1 - 1, y1 - 1
     l, a = img.size
-    px0, py0 = round(x0 / sx), round(y0 / sy)
-    px1, py1 = min(l, round(x1 / sx)), min(a, round(y1 / sy))
+    caixa = (round(x0 / sx), round(y0 / sy), min(l, round(x1 / sx)), min(a, round(y1 / sy)))
+    fina = _refinar(img, cor, caixa, (math.ceil(1 / sx) + 1, math.ceil(1 / sy) + 1))
+    if fina is not None:
+        px0, py0, px1, py1 = fina
+    elif x1 - x0 > 4 and y1 - y0 > 4:   # a linha da emenda mistura post e interface: fica de fora
+        px0, py0 = round((x0 + 1) / sx), round((y0 + 1) / sy)
+        px1, py1 = min(l, round((x1 - 1) / sx)), min(a, round((y1 - 1) / sy))
+    else:
+        px0, py0, px1, py1 = caixa
     return (px0, py0, px1 - px0, py1 - py0)
+
+
+def _refinar(img, cor, caixa, raio):
+    """As bordas da caixa achada na imagem reduzida, acertadas no tamanho real: em cada lado, procura perto da
+    borda (até `raio` px) a primeira linha ou coluna, de fora pra dentro, que já é do post (90% fora da cor da
+    interface), e tira mais 1 px, a emenda que mistura post e interface. Sem isso, um quadro de print de
+    celular perde uns 6 px de cada lado, e a moldura da marca sai medida mais fina. None se algum lado não
+    acertar (fica o recorte de antes)."""
+    x0, y0, x1, y1 = caixa
+    rx, ry = raio
+    l, a = img.size
+    if x1 - x0 <= 4 * rx or y1 - y0 <= 4 * ry:
+        return None
+    ex0, ey0, ex1, ey1 = max(0, x0 - rx), max(0, y0 - ry), min(l, x1 + rx), min(a, y1 + ry)
+    arr = np.asarray(img.crop((ex0, ey0, ex1, ey1)), dtype=np.int16)
+    mascara = (np.abs(arr - cor) > _DIFERENCA).any(axis=2)
+    # as faixas do meio de cada lado, longe dos cantos (que podem ser arredondados)
+    meio_x = slice(x0 + 2 * rx - ex0, x1 - 2 * rx - ex0)
+    meio_y = slice(y0 + 2 * ry - ey0, y1 - 2 * ry - ey0)
+
+    def primeira(cheias, de, ate, passo):
+        for i in range(de, ate, passo):
+            if 0 <= i < len(cheias) and cheias[i]:
+                return i
+        return None
+
+    linhas = mascara[:, meio_x].mean(axis=1) >= _CHEIA
+    colunas = mascara[meio_y, :].mean(axis=0) >= _CHEIA
+    cima = primeira(linhas, y0 - ry - ey0, y0 + ry - ey0 + 1, 1)
+    baixo = primeira(linhas, y1 + ry - ey0 - 1, y1 - ry - ey0 - 2, -1)
+    esq = primeira(colunas, x0 - rx - ex0, x0 + rx - ex0 + 1, 1)
+    dir_ = primeira(colunas, x1 + rx - ex0 - 1, x1 - rx - ex0 - 2, -1)
+    if None in (cima, baixo, esq, dir_):
+        return None
+    return (ex0 + esq + 1, ey0 + cima + 1, ex0 + dir_, ey0 + baixo)
 
 
 def _borda_neutra(img):

@@ -213,11 +213,11 @@ def test_tamanho_cabe_na_leitura():
 
 
 def test_referencia_tem_as_secoes():
-    """Os dez pontos de `referencia.md`, em ordem, e os comandos e seções do `estilo.md` que o modelo vai citar."""
+    """Os onze pontos de `referencia.md`, em ordem, e os comandos e seções do `estilo.md` que o modelo vai citar."""
     texto = _ler("referencia.md")
     titulos = list(_secoes(texto))
     esperado = ["De onde vêm", "Pelo navegador", "Guardar", "O que separar", "Medir", "O que perguntar",
-                "Escrever o estilo", "Como usar depois", "Fazer igual a um post", "Limite ético"]
+                "Escrever o estilo", "Como usar depois", "Fazer igual a um post", "Provar o estilo", "Limite ético"]
     assert len(titulos) == len(esperado), titulos
     for n, (titulo, trecho) in enumerate(zip(titulos, esperado), 1):
         assert titulo.startswith("%d. " % n) and trecho in titulo, "ponto %d: %r" % (n, titulo)
@@ -245,6 +245,14 @@ def test_referencia_ensina_a_fazer_igual_a_um_post():
     for forma in estrutura.FORMAS_DO_REPERTORIO:
         assert "`%s`" % forma in corpo, "a seção não diz que a forma %s vale" % forma
         assert "## " + forma in _ler("repertorio.md"), "a forma %s não é do repertório" % forma
+
+
+def test_referencia_ensina_a_provar_o_estilo():
+    """A seção da prova de estilo: os dois comandos, que a amostra não é pra postar e que se compõe sem reabrir."""
+    corpo = next(v for k, v in _secoes(_ler("referencia.md")).items() if "Provar o estilo" in k)
+    for termo in ("cm referencia amostra", "cm referencia comparar", "não é pra postar", "sem reabrir", "E1",
+                  "corrija a ficha", "fotos originais"):
+        assert termo in corpo, "a seção Provar o estilo não fala de %s" % termo
 
 
 def test_ficha_campos_batem_com_o_motor():

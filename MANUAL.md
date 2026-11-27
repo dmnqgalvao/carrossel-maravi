@@ -64,11 +64,23 @@ Uma marca é salva uma vez e vale pra todos os carrosséis dela. O que informar:
 
 **Elementos da marca:** textura de fundo, moldura, selo, personagem, ilustração. Mande os arquivos (PNG com fundo transparente funciona melhor) e diga o que é cada um. Se a marca tem um elemento com variações, como uma personagem em várias poses, o plugin usa uma por card e reúne todas no final.
 
-**Ensinar o estilo de uma marca que já existe:** diga "aprende o estilo dessa marca" e mande um PDF baixado do Canva ou uma pasta de prints dos posts. O Claude estuda, escreve o estilo e passa a seguir nos carrosséis novos.
+**Ensinar o estilo de uma marca que já existe:** diga "aprende o estilo dessa marca" e mande os links ou os arquivos (seção 4).
 
 **Mudar uma marca salva:** é só pedir ("na marca tal, a assinatura agora é embaixo à esquerda"). A mudança vale pros próximos carrosséis.
 
-## 4. As fotos
+## 4. Ensinar o estilo de uma marca
+
+- Você manda o link e pronto: pasta ou arquivo do Google Drive, endereço de uma imagem, link do Canva, do Pinterest ou do Instagram. Não precisa saber a diferença entre eles.
+- Drive aberto por link e imagem direta o plugin baixa sozinho.
+- Instagram e Pinterest ele abre no **seu** navegador, com você já logada, e vai salvando card por card. É mais lento, e perfil inteiro é por partes: ele combina com você quais posts. Ele só olha: não curte, não segue, não comenta.
+- Se o seu Claude não tem navegador (ou o navegador não consegue salvar imagem), ele pede os prints, e agora recorta sozinho o que é interface.
+- Do Canva ele continua preferindo o PDF, porque só o PDF deixa medir fonte e tamanho.
+- O que ele aprende vira uma ficha que você lê e corrige, com o que ele mediu, o que viu e em que post viu, e o que ficou em dúvida pra te perguntar.
+- Você pode pedir "faz igual a esse post": ele segue a estrutura, card a card, com a identidade da sua marca.
+- Depois de aprender, ele oferece uma amostra ao lado de um post seu, pra você ver se aprendeu. A amostra não é pra postar: usa o texto de um post que já existe.
+- As referências ficam só no seu computador. De marca alheia ele aprende o jeito de montar; não copia logotipo, foto nem ilustração.
+
+## 5. As fotos
 
 - **Foto de rosto:** se o material tem uma só, ela vai pra capa.
 - **Print de tela, capa de livro, produto, antes e depois:** aparecem inteiros, numa janela, sem corte e sem texto por cima.
@@ -81,7 +93,7 @@ Se quiser uma foto num card específico, diga na copy: "card 3: usar a foto da v
 
 **Quando a análise da foto erra:** em ilustração, objeto ou print, ela às vezes enxerga uma pessoa que não existe. O Claude confere e corrige antes de desenhar. Se você notar um texto fugindo de um rosto que não está lá, é só avisar.
 
-## 5. Pedir ajustes
+## 6. Pedir ajustes
 
 Fale como falaria com uma designer:
 
@@ -96,7 +108,7 @@ Fale como falaria com uma designer:
 
 Depois de cada ajuste o Claude mede e confere de novo.
 
-## 6. O que o plugin confere sozinho
+## 7. O que o plugin confere sozinho
 
 Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Erro ele corrige. Aviso ele corrige ou te explica por que deixou.
 
@@ -112,7 +124,7 @@ Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Er
 - card de pouco texto com letra pequena, boiando no vazio
 - texto além do teto de palavras da marca
 
-## 7. Exportar
+## 8. Exportar
 
 Peça "exporta" quando estiver bom. Saem as imagens em PNG, 1080 × 1350, numeradas na ordem de postar.
 
@@ -124,7 +136,7 @@ Onde ficam as coisas:
 
 Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de outra pessoa.
 
-## 8. Pra sair bom de primeira
+## 9. Pra sair bom de primeira
 
 - **Mande a copy pronta.** O plugin diagrama, não escreve.
 - **Pouco texto por card.** Até 30 palavras fica confortável. Passou de 50, o card pede pra ser dividido.
@@ -133,7 +145,7 @@ Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de ou
 - **Olhe a folha inteira antes de pedir ajuste.** O ritmo entre os cards é parte do desenho.
 - **Aponte o card e diga como você faria.** É o ajuste mais rápido que existe.
 
-## 9. O que ainda não faz
+## 10. O que ainda não faz
 
 - **Tela de ajuste no navegador**, pra mexer nas peças com o mouse. Por enquanto os ajustes são pedidos na conversa.
 - **Ida pro Canva** como design editável. Por enquanto a entrega são as imagens.
@@ -142,7 +154,7 @@ Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de ou
 - Não escreve copy, não busca foto em banco de imagens e não gera imagem.
 - Foi testado no Mac. No Windows e no Linux ainda não foi rodado.
 
-## 10. Se der problema
+## 11. Se der problema
 
 | o que aparece | o que fazer |
 |---|---|
