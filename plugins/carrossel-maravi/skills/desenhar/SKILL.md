@@ -47,7 +47,7 @@ A pessoa escreve do jeito dela. Tire do pedido:
   conseguir abrir, peça pra ela colar o texto);
 - **as fotos**: arquivos arrastados, uma pasta ou um link do Google Drive;
 - **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos ("segue esse Canva", "aprende desse perfil");
-- **pedidos soltos**: "capa com a foto da vitrine", "sem rosa", "bem limpo", "7 cards".
+- **pedidos soltos**: "capa com a foto da vitrine", "sem rosa", "bem limpo", "7 cards", "faz igual a esse post" (seguir card a card um post das referências: `base/referencia.md`, seção 9).
 
 Pergunte só o que falta e muda o resultado, uma coisa de cada vez. Sem copy não há carrossel:
 peça. Ela não disse a marca: se só há uma salva, use e avise; se há várias ou nenhuma, pergunte.
@@ -134,7 +134,7 @@ Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/regras.
 campos da marca e as medidas), `base/conteudo-para-forma.md` (as três formas de pôr a foto no card
 e uma receita por tipo de conteúdo, com exemplos pra adaptar), `base/repertorio.md` (formas a mais pra montar
 essas receitas, menos óbvias, pra uma ou duas por carrossel) e `base/conceitos.md` (o conceito visual).
-Se a marca tem estilo aprendido (a ficha), leia também: `cm referencia estilo <marca>`.
+Se a marca tem estilo aprendido (a ficha), leia também: `cm referencia estilo <marca>`; e, se o pedido foi "faz igual a esse post", a estrutura dele: `cm referencia estrutura <marca> <rótulo>`.
 Onde o estilo e as regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra.
 
 Logo antes de escolher as formas, rode `cm repertorio`: é a gaveta particular dela, com templates e elementos que

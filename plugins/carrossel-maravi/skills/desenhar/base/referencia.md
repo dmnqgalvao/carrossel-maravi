@@ -28,7 +28,7 @@ Use quando o `cm referencia trazer` sair com o código 4 pedindo o navegador. Va
 4. **Junte e entregue.** Copie os arquivos pra uma pasta temporária com nomes `01.png`, `02.png`…, na ordem dos cards, e rode `cm referencia trazer <marca> <pasta> --recortar --rotulo post-1 --de <link>`. Um post por chamada, cada um com o seu rótulo: é assim que o motor sabe onde o carrossel começa e acaba.
 5. **Confira a folha que o comando imprime.** Cada página é um card inteiro, sem interface? A quantidade e a ordem batem? O comando diz, por print, se achou o quadro, se deixou inteiro (o print já tinha a proporção de um post) ou se a proporção saiu livre. Se sobrou cabeçalho ou legenda, ou se o comando disse que não achou o quadro, rode de novo com a caixa à mão, em fração do print: `--caixa=0.05,0.12,0.90,0.70` (x, y, largura, altura; escreva com `=` grudado), e o mesmo `--rotulo` (substitui). Com `--proporcao 4:5` (ou `3:4`, `1:1`) ele acerta um quadro que saiu um pouco torto.
 6. **Perfil inteiro é por partes.** Não percorra o perfil todo. Pergunte quais são os 3 a 6 carrosséis que ela mais gosta (ou pegue os 6 carrosséis mais recentes e diga que fez isso), e traga um por vez. Pode parar no meio: `cm referencia listar <marca>` mostra o que já veio e de que link. Reels e vídeos ficam de fora.
-7. **Pinterest.** Um pin é um print só (o quadro da imagem do pin). Numa pasta, combine até 12 pins, abra um por um e faça igual, todos no mesmo rótulo. Pin de marca alheia é inspiração de estrutura, não identidade (seção 9).
+7. **Pinterest.** Um pin é um print só (o quadro da imagem do pin). Numa pasta, combine até 12 pins, abra um por um e faça igual, todos no mesmo rótulo. Pin de marca alheia é inspiração de estrutura, não identidade (seção 10).
 8. **Canva pelo navegador é o último caso** (sem conector e sem PDF): um print por página, igual. Avise que assim você não mede fonte nem tamanho.
 
 ## 3. Guardar e olhar tudo
@@ -127,7 +127,24 @@ Três coisas não cedem em caso nenhum, porque o `cm conferir` barra: texto no r
 
 O estilo da marca é o que ela já faz: não invente enfeite que as referências não têm, nem tire o que elas têm porque a regra geral prefere outro. Marca `enfeitado` com selo em toda capa continua com o selo.
 
-## 9. Limite ético e de direito
+## 9. Fazer igual a um post
+
+Quando o pedido é "faz igual a esse post", o que se segue é a estrutura do carrossel, card a card: onde fica cada coisa e quanto cabe, nunca o texto nem a foto do post.
+
+1. Traga o post como um rótulo só (seção 3: um post por chamada, `--rotulo post-1`); de um PDF com vários carrosséis, o intervalo dele vai em `--paginas`.
+2. `cm referencia estrutura <marca> <rótulo> [--paginas A-B] --rascunho > estrutura.json` imprime o rascunho: um card por página, o primeiro `capa`, o último `fecho`, a forma e o fundo que o motor estimou e a caixa da foto, em fração do card. De PDF os textos vêm medidos (papel, caixa, alinhamento, `tam`, palavras); de imagem, vêm vazios.
+3. Abra cada página (`paginas/pNNN.jpg` do rótulo) e corrija o rascunho: a forma (a medida é estimativa; valem também `cartao-sobre-foto`, `mosaico` e `pessoa-recortada-sobre-cor`) e, de imagem, os textos: papel (`titulo`, `corpo`, `detalhe` ou `assinatura`), caixa, alinhamento, tamanho a olho e quantas palavras. Recurso que volta (selo, seta) vai em `recursos`, pelo nome; o que não cabe nos campos, em `obs` (até 200 letras). Card conferido fica com `"estimado": false`. Nenhuma chave guarda o que estava escrito: `t`, `texto` ou `copy` é recusado.
+4. `cm referencia estrutura <marca> <rótulo> --gravar estrutura.json` confere e guarda (o mesmo intervalo substitui); sem opção, mostra o que está guardado.
+
+Ao compor (passo 7 do `SKILL.md`), com a estrutura aberta:
+
+- a capa do modelo vai pra capa, o fecho pro fecho, e o miolo novo percorre o miolo do modelo em ordem e recomeça quando acaba;
+- caixa em fração vira px: x e l × 1080, y e a × 1350;
+- a identidade é sempre a da marca do projeto (cores, fontes, assinatura), mesmo que o post seja de outra marca (seção 10);
+- a foto nova manda: se o bloco do modelo cai no rosto, espelhe o card ou mude o enquadramento, e diga em uma linha;
+- texto maior que o do modelo divide o card (regra 8), não encolhe a letra; E1, E2 e E3 continuam valendo.
+
+## 10. Limite ético e de direito
 
 Aprender o estilo de uma marca pra trabalhar pra ela é o uso previsto. Não é pra clonar a identidade de uma marca alheia. Se a pessoa pedir pra copiar o visual de um concorrente (as mesmas fontes, a mesma paleta, a mesma assinatura), use a referência só como inspiração de estrutura (como a capa se organiza, quanto texto cabe, o ritmo) e mantenha a identidade da marca dela. Diga isso em uma frase, sem sermão, e siga.
 

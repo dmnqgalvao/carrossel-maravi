@@ -213,12 +213,12 @@ def test_tamanho_cabe_na_leitura():
 
 
 def test_referencia_tem_as_secoes():
-    """Os nove pontos de `referencia.md`, em ordem, e os comandos e seções do `estilo.md` que o modelo vai citar."""
+    """Os dez pontos de `referencia.md`, em ordem, e os comandos e seções do `estilo.md` que o modelo vai citar."""
     texto = _ler("referencia.md")
     titulos = list(_secoes(texto))
     esperado = ["De onde vêm", "Pelo navegador", "Guardar", "O que separar", "Medir", "O que perguntar",
-                "Escrever o estilo", "Como usar depois", "Limite ético"]
-    assert len(titulos) == 9, titulos
+                "Escrever o estilo", "Como usar depois", "Fazer igual a um post", "Limite ético"]
+    assert len(titulos) == len(esperado), titulos
     for n, (titulo, trecho) in enumerate(zip(titulos, esperado), 1):
         assert titulo.startswith("%d. " % n) and trecho in titulo, "ponto %d: %r" % (n, titulo)
     for comando in ("cm referencia guardar", "cm referencia estilo", "cm referencia listar", "--gravar",
@@ -233,6 +233,18 @@ def test_referencia_tem_as_secoes():
     for termo in ("cm referencia ficha", "--identidade", "[medido:", "[visto:", "[dito]", "[dúvida]",
                   "`## Dúvidas`", "ficha: 2"):                                     # a ficha de estilo
         assert termo in texto, "referencia.md não fala de %s" % termo
+
+
+def test_referencia_ensina_a_fazer_igual_a_um_post():
+    """A seção do "faz igual a esse post": o comando, o rascunho, onde vão capa e fecho, e o que não cede."""
+    corpo = next(v for k, v in _secoes(_ler("referencia.md")).items() if "Fazer igual a um post" in k)
+    for termo in ("cm referencia estrutura", "--rascunho", "--gravar", "capa", "fecho", "E1", "regra 8",
+                  "× 1080", "× 1350", "identidade", "rosto"):
+        assert termo in corpo, "a seção Fazer igual a um post não fala de %s" % termo
+    from motor import estrutura
+    for forma in estrutura.FORMAS_DO_REPERTORIO:
+        assert "`%s`" % forma in corpo, "a seção não diz que a forma %s vale" % forma
+        assert "## " + forma in _ler("repertorio.md"), "a forma %s não é do repertório" % forma
 
 
 def test_ficha_campos_batem_com_o_motor():

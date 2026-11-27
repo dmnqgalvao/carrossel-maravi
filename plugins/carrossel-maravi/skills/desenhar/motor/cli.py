@@ -14,8 +14,8 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, conferir, ficha, fontes, foto, furo, marca, origens, previa, projeto,  # noqa: E402
-                   referencia, render, repertorio)
+from motor import (buscar, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
+                   projeto, referencia, render, repertorio)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -396,6 +396,27 @@ def _referencia_estilo(a):
     print("a marca não tem estilo aprendido" if texto is None else texto)   # é uma resposta, não um erro: sai com 0
 
 
+def _referencia_estrutura(a):
+    paginas = _intervalo(a.paginas) if a.paginas else None
+    if a.rascunho:
+        _mostrar(estrutura.rascunho(a.marca, a.rotulo, paginas))
+    elif a.gravar:
+        try:
+            with open(a.gravar, encoding="utf-8") as f:
+                dados = json.load(f)
+        except OSError as e:
+            raise ErroReferencia("não consegui abrir %s: %s" % (a.gravar, e))
+        except ValueError as e:
+            raise ErroReferencia("%s não é JSON válido: %s" % (a.gravar, e))
+        print(estrutura.gravar(a.marca, a.rotulo, dados))
+    else:
+        guardada = estrutura.ler(a.marca, a.rotulo, paginas)
+        if guardada is None:   # é uma resposta, não um erro: sai com 0
+            print("a referência %s não tem estrutura guardada dessas páginas: comece com --rascunho" % a.rotulo)
+        else:
+            _mostrar(guardada)
+
+
 def registrar_referencia(sub):
     rf = sub.add_parser("referencia", help="aprende o estilo de uma marca a partir de designs existentes"
                         ).add_subparsers(dest="acao", required=True, metavar="ação")
@@ -432,6 +453,15 @@ def registrar_referencia(sub):
     grupo.add_argument("--gravar", metavar="arquivo.md")
     grupo.add_argument("--identidade", action="store_true", help="a marca parcial pra cm marca criar ou mudar")
     p.set_defaults(func=_referencia_estilo)
+    p = rf.add_parser("estrutura", help="o modelo de estrutura de um post da referência, card a card, pra fazer "
+                      "igual (sem opção: mostra o guardado)")
+    p.add_argument("marca")
+    p.add_argument("rotulo", help="o rótulo da referência (um post)")
+    p.add_argument("--paginas", metavar="A-B", help="só estas páginas da referência (os números delas)")
+    grupo = p.add_mutually_exclusive_group()
+    grupo.add_argument("--rascunho", action="store_true", help="imprime o rascunho que sai das medidas, em JSON")
+    grupo.add_argument("--gravar", metavar="arquivo.json", help="confere e guarda o modelo corrigido")
+    p.set_defaults(func=_referencia_estrutura)
 
 
 def _repertorio_listar(a):
