@@ -3,7 +3,8 @@
 Entra arquivo local (PDF do Canva, prints e imagens do Instagram, pastas deles); o que vem de link é
 baixado antes pelo `origens.trazer`. Este módulo não vai pra rede, e nada é gravado fora de
 `<dados>/marcas/<slug>/`. Em `referencias/<rótulo>/` ficam as páginas
-(540 px de largura), as folhas de contato, as medidas por página e um resumo. O estilo que o modelo
+(540 px de largura), as folhas de contato, as medidas por página (o texto do PDF e, de toda página, a medida da
+imagem: cores lisas, foto, moldura, forma estimada) e um resumo. O estilo que o modelo
 escreve depois fica em `<dados>/marcas/<slug>/estilo.md`.
 """
 
@@ -19,6 +20,7 @@ from collections import Counter
 from PIL import Image, ImageOps
 
 from motor import foto, marca, previa
+from motor import medida as medida_imagem
 from motor.foto import ErroFoto
 from motor.projeto import contar_palavras
 
@@ -286,6 +288,7 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None, proveniencia=None):
                 numero = num_pdf if paginas is not None else i + 1
                 img.save(os.path.join(tmp, "paginas", "p%03d.jpg" % numero), "JPEG", quality=QUALIDADE)
                 fundos.update(marca.cores_dominantes(img, 3)[:2])
+                medida["imagem"] = medida_imagem.medir(img)
                 medidas.append(medida)
                 numeros.append(numero)
                 ocupadas.append((arquivo, numero))
@@ -294,6 +297,7 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None, proveniencia=None):
                 doc.close()
         _folhas(tmp, numeros)
         resumo = _resumo(medidas, fundos)
+        resumo["imagem"] = medida_imagem.resumir([m["imagem"] for m in medidas], numeros)
         _gravar_json(os.path.join(tmp, "medidas.json"), medidas)
         _gravar_json(os.path.join(tmp, "resumo.json"), resumo)
         if proveniencia is not None:
@@ -337,6 +341,35 @@ def listar(nome_marca):
         saida.append({"rotulo": nome, "paginas": len(medidas), "medidas_de_texto": any(m["textos"] for m in medidas),
                       "de": _de(os.path.join(raiz, nome, "origem.json"))})
     return saida
+
+
+def medidas(nome_marca, rotulo):
+    """As medidas por página de uma referência guardada, cada uma com a medida da imagem (`imagem`). De
+    referência guardada antes dessa medida existir, ela é calculada agora das páginas em `paginas/` (o
+    `medidas.json` não é regravado)."""
+    raiz = _pasta_referencias(nome_marca)
+    if rotulo is None:
+        raise ErroReferencia("diga o rótulo da referência (veja `cm referencia listar`)")
+    _rotulo(raiz, rotulo)          # só letras minúsculas, números e hífen: nada de sair da pasta
+    pasta = os.path.join(raiz, rotulo)
+    arq = os.path.join(pasta, "medidas.json")
+    if not os.path.isfile(arq):
+        raise ErroReferencia("a marca não tem a referência %s (veja `cm referencia listar`)" % rotulo)
+    with open(arq, encoding="utf-8") as f:
+        lista = json.load(f)
+    if all("imagem" in m for m in lista):
+        return lista
+    dir_paginas = os.path.join(pasta, "paginas")
+    paginas = [n for n in (os.listdir(dir_paginas) if os.path.isdir(dir_paginas) else [])
+               if re.match(r"^p\d{3,}\.jpg$", n)]
+    if len(paginas) != len(lista):
+        raise ErroReferencia("a referência %s está incompleta (%d medidas, %d páginas): guarde de novo"
+                             % (rotulo, len(lista), len(paginas)))
+    for m, nome in zip(lista, sorted(paginas, key=lambda n: int(n[1:-4]))):
+        if "imagem" not in m:
+            with Image.open(os.path.join(pasta, "paginas", nome)) as im:
+                m["imagem"] = medida_imagem.medir(im.convert("RGB"))
+    return lista
 
 
 # ---------------------------------------------------------------- estilo
@@ -391,4 +424,15 @@ def descrever(resumo):
     else:
         linhas.append("sem texto medido (só imagem): tamanhos e margem são estimativa a olho")
     linhas.append("cores de fundo: " + ", ".join(resumo["cores_fundo"]))
+    im = resumo.get("imagem")
+    if im is not None:
+        n = resumo["paginas"]
+        linhas.append("cores lisas: " + (", ".join("%s (em %d de %d páginas, %d%%)" % (
+            p["cor"], len(p["paginas"]), n, round(p["fracao"] * 100)) for p in im["paleta"][:6]) or "nenhuma que volte"))
+        linhas.append("formas (estimativa, confira na folha): "
+                      + ", ".join("%s %d" % kv for kv in im["formas"].items()))
+        m = im["moldura"]
+        linhas.append("moldura: %s" % ("%s, %d px, nas páginas %s" % (m["cor"], m["esp"],
+                                                                     ", ".join(str(p) for p in m["paginas"]))
+                                       if m else "nenhuma"))
     return "\n".join(linhas)

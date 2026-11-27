@@ -63,6 +63,8 @@ Com PDF, `medidas.json` tem, por página, cada trecho de texto com fonte, tamanh
 
 Capa e fecho têm menos texto que o miolo e puxam a mediana pra baixo: calcule o miolo separado, olhando `medidas.json` das páginas do meio. Sem `medidas.json` de texto (prints e imagens), você estima a olho as proporções e escreve que é estimativa: "título em uns 80 px, a julgar pela folha". Estimativa nunca vira número com casa decimal.
 
+Toda página, mesmo a que é só imagem, vem também com a medida da imagem (`imagem` em `medidas.json`, o resumo em `resumo.imagem`). O comando imprime as **cores lisas** (as que voltam em mais de uma página, com em quantas páginas e quanto da área ocupam), a **moldura** (cor, espessura num card de 1080 e em que páginas) e as **formas** (tipografia, foto cheia, card partido, foto em janela), e cada página diz onde fica a foto (`foto.caixa`, em fração do card). Cor lisa e moldura são medida: use o número. A forma é estimativa: céu e parede lisos de uma foto contam como cor lisa, e foto cheia com muito céu sai como card partido. Confira forma por forma na folha antes de contar quantos cards partidos a marca faz. Referência guardada antes dessa medida existir não mostra essas linhas: guarde de novo, com o mesmo `--rotulo`, pra ver.
+
 ## 6. O que perguntar à pessoa
 
 Pergunte o mínimo, e junto, numa mensagem só:

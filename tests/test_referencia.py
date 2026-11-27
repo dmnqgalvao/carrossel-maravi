@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -300,3 +301,80 @@ def test_motor_usa_o_nome_novo_do_pymupdf():
         if nome.endswith(".py"):
             with open(os.path.join(motor, nome), encoding="utf-8") as f:
                 assert "import fitz" not in f.read(), nome
+
+
+def _mentira():
+    import importlib.util
+    raiz = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("marca_de_mentira", os.path.join(raiz, "tools", "marca_de_mentira.py"))
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+def _post(tmp_path, n=1):
+    mentira = _mentira()
+    pasta = tmp_path / ("post-%d" % n)
+    pasta.mkdir()
+    for i, card in enumerate(mentira.carrossel(n), 1):
+        card.save(str(pasta / ("%02d.png" % i)))
+    return mentira, str(pasta)
+
+
+def test_guardar_mede_as_imagens(dados, tmp_path):
+    mentira, pasta = _post(tmp_path)
+    info = referencia.guardar("m", [pasta], rotulo="post-1")
+    m = medidas(info)
+    espec = mentira.ESPEC["carrosseis"][1]
+    assert [p["imagem"]["forma"] for p in m] == [c["forma"] for c in espec]
+    assert [p["imagem"]["moldura"] is not None for p in m] == [c["moldura"] for c in espec]
+    im = info["resumo"]["imagem"]
+    assert set(im) == {"paleta", "formas", "fundos", "moldura"}
+    assert im["moldura"]["paginas"] == [3, 4] and abs(im["moldura"]["esp"] - 24) <= 3
+    with open(os.path.join(info["pasta"], "resumo.json"), encoding="utf-8") as f:
+        assert json.load(f)["imagem"] == im
+    # PDF também é medido, com os números das páginas do PDF
+    pdf = fazer_pdf(tmp_path / "a.pdf", [[("a", 81, 200, 30)]] * 4)
+    r = referencia.guardar("m", [pdf], paginas=(2, 3))["resumo"]["imagem"]
+    assert r["formas"] == {"tipografia": 2} and r["paleta"][0]["paginas"] == [2, 3]
+
+
+def test_medidas_de_referencia_antiga_sao_calculadas(dados, tmp_path):
+    _, pasta = _post(tmp_path)
+    info = referencia.guardar("m", [pasta], rotulo="post-1")
+    novas = medidas(info)
+    arq = os.path.join(info["pasta"], "medidas.json")
+    with open(arq, "w", encoding="utf-8") as f:
+        json.dump([{k: v for k, v in p.items() if k != "imagem"} for p in novas], f)
+    lidas = referencia.medidas("m", "post-1")
+    assert [p["imagem"]["forma"] for p in lidas] == [p["imagem"]["forma"] for p in novas]
+    assert [p["imagem"]["moldura"] is not None for p in lidas] == [p["imagem"]["moldura"] is not None for p in novas]
+    with open(arq, encoding="utf-8") as f:
+        assert "imagem" not in json.load(f)[0], "ler não regrava o medidas.json"
+    assert referencia.medidas("m", "post-1")[0]["l"] == 1080
+    with pytest.raises(ErroReferencia, match="nada"):
+        referencia.medidas("m", "nada")
+    os.remove(os.path.join(info["pasta"], "paginas", "p005.jpg"))
+    with pytest.raises(ErroReferencia, match="incompleta"):
+        referencia.medidas("m", "post-1")
+    for ruim in ("../post-1", None, ".tmp-x"):
+        with pytest.raises(ErroReferencia, match="rótulo"):
+            referencia.medidas("m", ruim)
+
+
+def test_descrever_fala_das_cores_lisas(dados, tmp_path):
+    _, pasta = _post(tmp_path)
+    texto = referencia.descrever(referencia.guardar("m", [pasta])["resumo"])
+    linhas = {l.split(" ")[0].rstrip(":"): l for l in texto.splitlines()}
+    lisas = [l for l in texto.splitlines() if l.startswith("cores lisas: ")][0]
+    cores = re.findall(r"#[0-9a-f]{6}", lisas)
+    escuro = (0x1f, 0x2a, 0x24)
+    assert any(max(abs(int(c[1 + 2 * k:3 + 2 * k], 16) - escuro[k]) for k in range(3)) <= 8 for c in cores)
+    assert "de 5 páginas" in lisas
+    assert "card-partido 1" in linhas["formas"] and "estimativa" in linhas["formas"]
+    assert linhas["moldura"].startswith("moldura: #d") and "nas páginas 3, 4" in linhas["moldura"]
+    # resumo de antes desta medida continua sendo descrito, sem as linhas novas
+    antigo = {k: v for k, v in referencia.guardar("m", [pasta])["resumo"].items() if k != "imagem"}
+    assert "cores lisas" not in referencia.descrever(antigo)
+    sem = referencia.guardar("m", [fazer_png(tmp_path / "x.png", (10, 20, 30))])["resumo"]
+    assert "moldura: nenhuma" in referencia.descrever(sem)
