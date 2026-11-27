@@ -280,3 +280,13 @@ button {
 .tela-palco .peca-recorte {
   pointer-events: none;
 }
+
+/* o card não herda nada da tela: a entrelinha do bloco de texto depende da fonte herdada, e a medida
+   precisa ser a mesma do render.html (que não define fonte nenhuma) */
+.card {
+  font: initial;
+  color: initial;
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: initial;
+}

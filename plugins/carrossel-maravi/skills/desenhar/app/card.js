@@ -8,9 +8,15 @@
  *     cssFontes blocos @font-face das fontes da marca
  *     semTexto  só as letras ficam transparentes (tarja, sombra, película e degradê continuam)
  *     alvo      elemento onde os cards entram (padrão: #cards, ou o body)
- *   CM.medidas() -> [{card, peca, x, y, l, a, linhas, estoura, largura, altura}] de texto e tarja
+ *   CM.medidas(alvo?) -> [{card, peca, x, y, l, a, linhas, estoura, largura, altura}] de texto e tarja
  *     x, y, l, a      caixa medida no card (alinhada aos eixos, mesmo com rotação)
  *     largura, altura tamanho da peça sem rotação (o que se grava de volta no projeto)
+ *   CM.caixas(alvo?) -> [{card, peca, tipo, x, y, l, a, rot, caixa: {x, y, l, a}}] de todas as peças (sem o fundo)
+ *     x, y, l, a      a peça sem rotação (texto: altura medida; tarja: borda esquerda real, largura e altura medidas)
+ *     caixa           a caixa reta que contém a peça girada
+ *
+ * Cada alvo guarda o projeto que foi desenhado nele; sem `alvo`, medidas e caixas são do último desenho.
+ * Tudo em px do card, mesmo com o card escalado por CSS (a tela): divide-se pela escala da `section`.
  *
  * Tarja: `ancora` diz qual ponto dela fica em `x` (esq, centro ou dir); `y` é sempre o topo.
  *
@@ -39,7 +45,8 @@
   var CURVA_FORCA = 0.15; // realces ou sombras em ±1 sobem/descem o meio da sua metade em 15% (até 1/2π a curva só sobe)
   var SVG_NS = "http://www.w3.org/2000/svg";
 
-  var estado = { alvo: null, projeto: null, filtros: 0, mascaras: 0, desenhos: 0 };
+  var estado = { alvo: null, filtros: 0, mascaras: 0, desenhos: 0 };
+  var porAlvo = new WeakMap(); // alvo -> {projeto} do último desenho nele (alvo que sai da página é esquecido)
 
   function erro(msg) {
     return new Error("CM: " + msg);
@@ -683,7 +690,7 @@
         alvo.appendChild(sec);
       });
       estado.alvo = alvo;
-      estado.projeto = projeto;
+      porAlvo.set(alvo, { projeto: projeto });
       var unicas = ctx.fontes.filter(function (f, i) {
         return ctx.fontes.indexOf(f) === i;
       });
@@ -748,7 +755,16 @@
     return Math.round(v * 100) / 100;
   }
 
-  function medirPeca(sec, div, p) {
+  // px de tela por px do card: 1 na prévia e no PNG, menos que 1 com o card escalado por CSS
+  function escalaDe(sec, card) {
+    var k = sec.getBoundingClientRect().width / CARD_L;
+    if (!(k > 0)) throw erro("o card " + card.id + " não está à vista: não dá pra medir");
+    return k;
+  }
+
+  // Mede sem rotação (em px de tela) e devolve em px do card: a caixa do texto, a da peça inteira
+  // (ox, oy, largura, altura) e a caixa reta da peça girada.
+  function medirPeca(sec, div, p, k) {
     var antes = div.style.transform;
     div.style.transform = "none"; // mede sem rotação e gira a conta depois
     var origem = sec.getBoundingClientRect();
@@ -758,21 +774,23 @@
     var t = p.tipo === "tarja" ? p.texto : p;
     var rets = retangulosDoTexto(bloco);
     var estoura = rets.some(function (r) {
-      return r.right > dentro.right + 1 || r.left < dentro.left - 1;
+      return r.right > dentro.right + k || r.left < dentro.left - k;
     });
-    var linhas = contarLinhas(rets, t.tam * (t.entrelinha == null ? 1.2 : t.entrelinha));
-    var ox = fora.left - origem.left;
-    var oy = fora.top - origem.top;
+    var linhas = contarLinhas(rets, t.tam * (t.entrelinha == null ? 1.2 : t.entrelinha) * k);
+    var ox = (fora.left - origem.left) / k;
+    var oy = (fora.top - origem.top) / k;
+    var largura = fora.width / k;
+    var altura = fora.height / k;
     var m;
     if (p.tipo === "tarja") {
-      m = { x: ox, y: oy, l: fora.width, a: fora.height };
+      m = { x: ox, y: oy, l: largura, a: altura };
     } else {
       var x0 = rets.length ? Math.min.apply(null, rets.map(function (r) { return r.left; })) : dentro.left;
       var x1 = rets.length ? Math.max.apply(null, rets.map(function (r) { return r.right; })) : dentro.left;
-      m = { x: x0 - origem.left, y: dentro.top - origem.top, l: x1 - x0, a: dentro.height };
+      m = { x: (x0 - origem.left) / k, y: (dentro.top - origem.top) / k, l: (x1 - x0) / k, a: dentro.height / k };
     }
     div.style.transform = antes;
-    if (p.rot) m = caixaGirada(m.x, m.y, m.l, m.a, ox + fora.width / 2, oy + fora.height / 2, p.rot);
+    if (p.rot) m = caixaGirada(m.x, m.y, m.l, m.a, ox + largura / 2, oy + altura / 2, p.rot);
     return {
       x: arred(m.x),
       y: arred(m.y),
@@ -780,25 +798,67 @@
       a: arred(m.a),
       linhas: linhas,
       estoura: estoura,
-      largura: arred(fora.width),
-      altura: arred(fora.height),
+      largura: arred(largura),
+      altura: arred(altura),
+      ox: ox,
+      oy: oy,
     };
   }
 
-  function medidas() {
-    if (!estado.alvo) throw erro("nada desenhado ainda: chame CM.desenhar antes");
-    var saida = [];
-    (estado.projeto.cards || []).forEach(function (card) {
-      var sec = estado.alvo.querySelector('section.card[data-id="' + CSS.escape(card.id) + '"]');
+  // o alvo pedido (ou o do último desenho) e o projeto desenhado nele
+  function desenhoDe(alvo) {
+    alvo = alvo || estado.alvo;
+    var guardado = alvo && porAlvo.get(alvo);
+    if (!guardado) throw erro(alvo ? "nada desenhado nesse alvo: chame CM.desenhar antes" : "nada desenhado ainda: chame CM.desenhar antes");
+    return { alvo: alvo, projeto: guardado.projeto };
+  }
+
+  // chama fazer(card, sec, div, p, k) pra cada peça desenhada no alvo, na ordem do projeto
+  function cadaPeca(alvo, fazer) {
+    var d = desenhoDe(alvo);
+    (d.projeto.cards || []).forEach(function (card) {
+      var sec = d.alvo.querySelector('section.card[data-id="' + CSS.escape(card.id) + '"]');
+      var k = escalaDe(sec, card);
       (card.pecas || []).forEach(function (p) {
-        if (p.tipo !== "texto" && p.tipo !== "tarja") return;
-        var div = sec.querySelector('.peca[data-id="' + CSS.escape(p.id) + '"]');
-        var m = medirPeca(sec, div, p);
-        saida.push(Object.assign({ card: card.id, peca: p.id }, m));
+        fazer(card, sec, sec.querySelector('.peca[data-id="' + CSS.escape(p.id) + '"]'), p, k);
+      });
+    });
+  }
+
+  function medidas(alvo) {
+    var saida = [];
+    cadaPeca(alvo, function (card, sec, div, p, k) {
+      if (p.tipo !== "texto" && p.tipo !== "tarja") return;
+      var m = medirPeca(sec, div, p, k);
+      saida.push({
+        card: card.id, peca: p.id, x: m.x, y: m.y, l: m.l, a: m.a,
+        linhas: m.linhas, estoura: m.estoura, largura: m.largura, altura: m.altura,
       });
     });
     return saida;
   }
 
-  window.CM = { desenhar: desenhar, medidas: medidas, janela: janela };
+  function caixas(alvo) {
+    var saida = [];
+    cadaPeca(alvo, function (card, sec, div, p, k) {
+      var c;
+      if (p.tipo === "texto") {
+        c = { x: p.x, y: p.y, l: p.l, a: medirPeca(sec, div, p, k).altura };
+      } else if (p.tipo === "tarja") {
+        var m = medirPeca(sec, div, p, k);
+        c = { x: arred(m.ox), y: arred(m.oy), l: m.largura, a: m.altura };
+      } else {
+        c = { x: p.x, y: p.y, l: p.l || 0, a: p.a || 0 };
+      }
+      var rot = p.rot || 0;
+      var g = caixaGirada(c.x, c.y, c.l, c.a, c.x + c.l / 2, c.y + c.a / 2, rot);
+      saida.push({
+        card: card.id, peca: p.id, tipo: p.tipo, x: c.x, y: c.y, l: c.l, a: c.a, rot: rot,
+        caixa: { x: arred(g.x), y: arred(g.y), l: arred(g.l), a: arred(g.a) },
+      });
+    });
+    return saida;
+  }
+
+  window.CM = { desenhar: desenhar, medidas: medidas, caixas: caixas, janela: janela };
 })();
