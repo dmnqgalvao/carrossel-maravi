@@ -96,7 +96,7 @@ Pra usar o "abrir no Canva" pela primeira vez depois de atualizar o plugin, rode
 
 - **Vídeo dentro do card.**
 - **Peça que atravessa de um card pro outro** (foto panorâmica, elemento na emenda).
-- Foi testado no Mac. No Windows e no Linux ainda não foi rodado.
+- Os testes automáticos rodam no Mac, no Windows e no Linux. No dia a dia, só foi usado no Mac: no Windows, se algo estranhar, conte.
 - Não escreve a copy, não busca foto em banco de imagens e não gera imagem: trabalha com o texto e as fotos que você mandar.
 
 ## Onde ficam as coisas

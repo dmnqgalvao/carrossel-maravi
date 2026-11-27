@@ -263,7 +263,10 @@ def test_atalho_nao_vale_editando_texto(tela):
 def test_assinatura_muda_de_camada(tela):
     t = tela(_cards(), antes=_com_recorte)
     _abrir(t, "c2")
-    _clicar(t, 200, 1215)
+    # no centro da caixa medida da assinatura: a largura do texto muda com a fonte de cada sistema
+    cx = t.pagina.evaluate("""() => { const c = CM.caixas(document.getElementById('palco-card')).find(c => c.peca === 'a1');
+        return [c.x + c.l / 2, c.y + c.a / 2]; }""")
+    _clicar(t, cx[0], cx[1])
     assert t.pagina.evaluate("() => Tela.palco.selecao") == "a1"
     _botao(t, "tras").click()
     esperar(lambda: _ordem_no_disco(t, "c2") == ["a1", "f1", "t2", "r1"])

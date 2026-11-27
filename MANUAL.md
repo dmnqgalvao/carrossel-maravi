@@ -222,7 +222,7 @@ Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de ou
 - **Vídeo dentro do card.**
 - **Peça que atravessa de um card pro outro** (foto panorâmica, elemento na emenda).
 - Não escreve copy, não busca foto em banco de imagens e não gera imagem.
-- Foi testado no Mac. No Windows e no Linux ainda não foi rodado.
+- Os testes automáticos rodam no Mac, no Windows e no Linux. No dia a dia, só foi usado no Mac: no Windows, se algo estranhar, conte.
 
 ## 12. Se der problema
 
