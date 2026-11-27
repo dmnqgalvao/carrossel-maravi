@@ -8,6 +8,7 @@ a página vai com uma CSP que não deixa nada da internet entrar, e nenhuma resp
 """
 
 import email.utils
+import hmac
 import json
 import mimetypes
 import os
@@ -120,6 +121,32 @@ class Servidor:
         self._fontes = tabela
         return {"projeto": dados, "versao": antes, "css_fontes": css, "fontes": {},
                 "falta_fonte": fontes.faltando(m), "guias": {}}
+
+    def _com_marca(self, dados):
+        dados["marca"] = marca.conferir_do_projeto(dados["marca"])
+        return dados
+
+    def gravar_cards(self, cards, base):
+        """(status, resposta) do `PUT /api/projeto`: grava os cards se o arquivo ainda está na `base`.
+        Só os cards: marca, conceito e nome do projeto a tela nunca muda."""
+        try:
+            dados, v = projeto.gravar_cards_se(self.pasta, cards, base)
+            return 200, {"versao": v, "projeto": self._com_marca(dados)}
+        except projeto.ErroConflito as e:
+            try:
+                atual = self._com_marca(e.dados)
+            except ErroMarca as em:
+                return 500, {"erro": "projeto", "msg": str(em)}
+            return 409, {"erro": "conflito", "msg": "o projeto mudou enquanto a tela gravava",
+                         "projeto": atual, "versao": e.versao}
+        except ErroMarca as e:
+            return 500, {"erro": "projeto", "msg": str(e)}
+        except ErroProjeto as e:
+            if getattr(e, "campos", None):
+                return 400, {"erro": "invalido", "msg": "a tela mandou uma mudança que o projeto não aceita",
+                             "campos": e.campos}
+            # arquivo que falta ou sai do projeto (e.arquivos), ou o projeto.json quebrado ou sumido
+            return 400, {"erro": "arquivo", "msg": str(e)}
 
     def dados_da_versao(self):
         try:
@@ -273,7 +300,61 @@ class Servidor:
                     return
                 self._erro(405, "metodo", "a tela não aceita esse pedido")
 
-            do_POST = do_PUT = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _sem_metodo
+            do_POST = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _sem_metodo
+
+            # ------------------------------------------------ escrita
+
+            def _recusar(self, status, codigo, msg):
+                """Erro de um pedido cujo corpo não foi lido: a conexão fecha (o resto do corpo não serve)."""
+                self.close_connection = True
+                self._erro(status, codigo, msg)
+
+            def _escrita_ok(self):
+                """Host, segredo e origem de toda escrita (PUT e POST)."""
+                if not self._host_ok():
+                    self.close_connection = True
+                    return False
+                dado = self.headers.get(CABECALHO_SEGREDO) or ""
+                if not hmac.compare_digest(dado.encode("utf-8"), srv.segredo.encode("utf-8")):
+                    self._recusar(403, "segredo", "esse pedido não veio da tela")
+                    return False
+                origem = self.headers.get("Origin")
+                if origem is not None and origem != "http://" + srv.host:
+                    self._recusar(403, "origem", "esse pedido não veio da tela")
+                    return False
+                return True
+
+            def _corpo_json(self):
+                """O corpo JSON do pedido, ou None (e o erro já respondido)."""
+                tamanho = self.headers.get("Content-Length")
+                if tamanho is None or not tamanho.isdigit():
+                    self._recusar(411, "tamanho", "o pedido veio sem dizer o tamanho")
+                    return None
+                tipo = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if tipo != "application/json":
+                    self._recusar(415, "tipo", "a tela só manda JSON aqui")
+                    return None
+                if int(tamanho) > LIMITE_JSON:
+                    self._recusar(413, "grande", "o pedido é grande demais")
+                    return None
+                try:
+                    return json.loads(self.rfile.read(int(tamanho)).decode("utf-8"))
+                except ValueError:
+                    self._erro(400, "invalido", "o pedido não é um JSON que dê pra ler")
+                    return None
+
+            def do_PUT(self):
+                if not self._escrita_ok():
+                    return
+                if urlsplit(self.path).path != "/api/projeto":
+                    return self._recusar(404, "nao_achei", "isso não existe na tela")
+                corpo = self._corpo_json()
+                if corpo is None:
+                    return
+                if not isinstance(corpo, dict) or not isinstance(corpo.get("cards"), list) \
+                        or not isinstance(corpo.get("base"), str):
+                    return self._erro(400, "invalido", 'o pedido precisa de "cards" (lista) e "base" (a versão)')
+                self._json(*srv.gravar_cards(corpo["cards"], corpo["base"]))
 
         return Atende
 

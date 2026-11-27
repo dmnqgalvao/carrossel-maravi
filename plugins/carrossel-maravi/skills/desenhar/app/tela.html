@@ -13,7 +13,17 @@
 <header class="barra">
   <div class="barra-pilula">
     <span class="barra-nome"><b>carrossel maravi</b> · <span id="nome-projeto"></span></span>
-    <span class="indicador" id="indicador">● salvo</span>
+    <span class="barra-direita">
+      <button type="button" class="botao-icone" id="desfazer" title="desfazer (Cmd+Z)" aria-label="desfazer" disabled>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <path d="M5 3 2 6l3 3M2.5 6H10a4 4 0 0 1 0 8H7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="botao-icone" id="refazer" title="refazer (Shift+Cmd+Z)" aria-label="refazer" disabled>
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" class="espelho">
+          <path d="M5 3 2 6l3 3M2.5 6H10a4 4 0 0 1 0 8H7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="indicador" id="indicador">● salvo</span>
+    </span>
   </div>
 </header>
 <div id="aviso" class="aviso" role="status" hidden></div>
@@ -46,6 +56,7 @@
 </main>
 <script src="/app/card.js"></script>
 <script src="/app/tela/api.js"></script>
+<script src="/app/tela/estado.js"></script>
 <script src="/app/tela/principal.js"></script>
 </body>
 </html>

@@ -1,15 +1,28 @@
 """projeto.json: esquema (versão 1), validação e operações de card e peça."""
 
+import contextlib
 import copy
+import functools
 import hashlib
 import json
 import os
 import re
 import tempfile
+import threading
+import time
 import unicodedata
+
+from motor import dentro
+
+try:
+    import fcntl
+except ImportError:   # Windows
+    fcntl = None
+    import msvcrt
 
 VERSAO = 1
 ARQUIVO = "projeto.json"
+ARQUIVO_TRAVA = ".projeto.trava"   # só no Windows
 
 PAPEIS_CARD = ("capa", "meio", "fecho")
 TIPOS_PECA = ("texto", "foto", "recorte", "forma", "tarja", "desenho")
@@ -39,6 +52,91 @@ AJUSTES_COR = {
 
 class ErroProjeto(Exception):
     """Erro do projeto, com mensagem pronta pra mostrar à pessoa."""
+
+
+class ErroConflito(ErroProjeto):
+    """O projeto mudou depois da versão em que a gravação se baseou. `.dados` é o projeto de agora
+    (com os padrões) e `.versao`, a versão dele."""
+
+    def __init__(self, dados, versao):
+        super().__init__("o projeto mudou enquanto a tela gravava")
+        self.dados = dados
+        self.versao = versao
+
+
+# ---------------------------------------------------------------- trava
+
+_travas = threading.local()   # por thread: caminho real da trava -> [fd, quantas vezes entrou]
+
+
+def _travar(fd):
+    if fcntl is not None:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        return
+    while True:   # Windows: msvcrt.LK_LOCK desiste depois de 10 s; aqui espera o quanto for
+        try:
+            os.lseek(fd, 0, os.SEEK_SET)
+            msvcrt.locking(fd, msvcrt.LK_LOCK, 1)
+            return
+        except OSError:
+            time.sleep(0.05)
+
+
+def _soltar(fd):
+    if fcntl is not None:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+    else:
+        os.lseek(fd, 0, os.SEEK_SET)
+        msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+
+
+@contextlib.contextmanager
+def trava(pasta):
+    """Trava exclusiva do projeto (a da pasta; no Windows, `<pasta>/.projeto.trava`): quem lê e grava o
+    projeto.json faz isso dentro dela, então a tela e o `cm` nunca intercalam leitura e gravação.
+    Reentrante na mesma thread.
+
+    Pasta que não existe não trava nada: a leitura que vem depois é que diz que o projeto não existe."""
+    real = os.path.realpath(pasta)
+    # no Mac e no Linux a trava é a da própria pasta (flock num descritor dela): não deixa arquivo nenhum;
+    # no Windows, que não abre pasta, é a de um arquivo escondido de 1 byte
+    caminho = real if fcntl is not None else os.path.join(real, ARQUIVO_TRAVA)
+    abertas = getattr(_travas, "abertas", None)
+    if abertas is None:
+        abertas = _travas.abertas = {}
+    if caminho in abertas:
+        abertas[caminho][1] += 1
+        try:
+            yield
+        finally:
+            abertas[caminho][1] -= 1
+        return
+    try:
+        fd = os.open(caminho, os.O_RDONLY) if fcntl is not None else os.open(caminho, os.O_RDWR | os.O_CREAT, 0o644)
+    except (FileNotFoundError, NotADirectoryError):
+        fd = None
+    if fd is None:
+        yield
+        return
+    try:
+        _travar(fd)
+        abertas[caminho] = [fd, 1]
+        try:
+            yield
+        finally:
+            del abertas[caminho]
+            _soltar(fd)
+    finally:
+        os.close(fd)
+
+
+def _travado(funcao):
+    """A operação inteira (ler, mudar, gravar) roda dentro da trava do projeto (o 1º argumento é a pasta)."""
+    @functools.wraps(funcao)
+    def dentro_da_trava(pasta, *a, **k):
+        with trava(pasta):
+            return funcao(pasta, *a, **k)
+    return dentro_da_trava
 
 
 # ---------------------------------------------------------------- pasta
@@ -483,6 +581,7 @@ def _achar_peca(card, peca_id):
     raise ErroProjeto("não existe a peça %s no card %s" % (peca_id, card["id"]))
 
 
+@_travado
 def compor(pasta, cards):
     """Troca todos os cards do projeto pelos da lista e devolve os que ficaram, já com os ids."""
     if not isinstance(cards, list):
@@ -500,6 +599,7 @@ def ids(cards):
     return "\n".join("%s %s: %s" % (c["id"], c["papel"], _pecas_do(c)) for c in cards)
 
 
+@_travado
 def adicionar_card(pasta, card, posicao=None):
     """Acrescenta o card (no fim, ou em `posicao`) e devolve o id dele."""
     dados = ler(pasta)
@@ -515,6 +615,7 @@ def adicionar_card(pasta, card, posicao=None):
     return novo_card["id"]
 
 
+@_travado
 def remover_card(pasta, card_id):
     dados = ler(pasta)
     i, _ = _achar_card(dados, card_id)
@@ -522,6 +623,7 @@ def remover_card(pasta, card_id):
     gravar(pasta, dados)
 
 
+@_travado
 def mover_card(pasta, card_id, posicao):
     dados = ler(pasta)
     i, c = _achar_card(dados, card_id)
@@ -530,6 +632,7 @@ def mover_card(pasta, card_id, posicao):
     gravar(pasta, dados)
 
 
+@_travado
 def duplicar_card(pasta, card_id):
     """Copia o card logo depois do original e devolve o id da cópia."""
     dados = ler(pasta)
@@ -541,6 +644,7 @@ def duplicar_card(pasta, card_id):
     return copia["id"]
 
 
+@_travado
 def adicionar_peca(pasta, card_id, peca, posicao=None):
     """Acrescenta a peça (por cima, ou em `posicao`) e devolve o id dela."""
     dados = ler(pasta)
@@ -555,6 +659,7 @@ def adicionar_peca(pasta, card_id, peca, posicao=None):
     return nova["id"]
 
 
+@_travado
 def remover_peca(pasta, card_id, peca_id):
     dados = ler(pasta)
     _, c = _achar_card(dados, card_id)
@@ -599,6 +704,7 @@ def _recusar(obj, mudancas, campos, msg):
             raise ErroProjeto(msg % k)
 
 
+@_travado
 def mudar_peca(pasta, card_id, peca_id, mudancas):
     """Muda campos da peça; nos campos que são objeto (trat, enq, pad, contorno, texto) só o que veio muda."""
     dados = ler(pasta)
@@ -612,6 +718,7 @@ def mudar_peca(pasta, card_id, peca_id, mudancas):
     gravar(pasta, dados)
 
 
+@_travado
 def mudar_card(pasta, card_id, mudancas):
     """Muda campos do card (papel, tipo, fundo) sem tocar nas peças; o fundo mescla como em mudar_peca."""
     dados = ler(pasta)
@@ -624,6 +731,7 @@ def mudar_card(pasta, card_id, mudancas):
     gravar(pasta, dados)
 
 
+@_travado
 def definir_conceito(pasta, texto):
     """Grava a frase que diz o conceito visual do carrossel e devolve o que ficou gravado."""
     if not isinstance(texto, str):
@@ -632,6 +740,61 @@ def definir_conceito(pasta, texto):
     dados["conceito"] = texto.strip()
     gravar(pasta, dados)
     return dados["conceito"]
+
+
+def _arquivos_do_card(card):
+    """(arquivo, o que é) de cada arquivo que o card usa: o do fundo, das fotos, dos recortes e dos desenhos."""
+    fundo = card.get("fundo")
+    if isinstance(fundo, dict) and fundo.get("tipo") == "foto":
+        yield fundo.get("arquivo"), "a foto de fundo"
+    nomes = {"foto": "a foto", "recorte": "o recorte", "desenho": "o desenho"}
+    for p in card.get("pecas") or []:
+        if isinstance(p, dict) and p.get("tipo") in nomes and "arquivo" in p:
+            yield p["arquivo"], nomes[p["tipo"]]
+
+
+def conferir_arquivos(pasta, cards):
+    """Uma frase por arquivo dos cards que não existe ou que sai da pasta do projeto (atalho pra fora)."""
+    raiz = os.path.realpath(pasta)
+    problemas = []
+    for i, card in enumerate(cards, 1):
+        if not isinstance(card, dict):
+            continue
+        for arquivo, oque in _arquivos_do_card(card):
+            if not isinstance(arquivo, str) or not _arquivo_ok(arquivo):
+                problemas.append("%s do card %d (%r) %s" % (oque, i, arquivo, MSG_ARQUIVO))
+                continue
+            real = os.path.realpath(os.path.join(raiz, arquivo))
+            if not dentro(real, raiz):
+                problemas.append("%s do card %d (%s) é um atalho pra fora da pasta do projeto" % (oque, i, arquivo))
+            elif not os.path.isfile(real):
+                problemas.append("não achei %s do card %d: %s" % (oque, i, arquivo))
+    return problemas
+
+
+@_travado
+def gravar_cards_se(pasta, cards, base):
+    """Troca os cards do projeto se ele ainda está na versão `base`; devolve (projeto gravado, versão nova).
+
+    Levanta `ErroConflito` se o arquivo mudou depois da `base` (nada é gravado), e `ErroProjeto` com
+    `.campos` (os problemas do esquema) ou `.arquivos` (os arquivos que faltam ou saem do projeto)."""
+    atual = versao(pasta)
+    dados = ler(pasta)
+    if atual != base:
+        raise ErroConflito(dados, atual)
+    dados["cards"] = copy.deepcopy(cards)
+    erros = validar(dados, exigir_ids=True)
+    if erros:
+        e = ErroProjeto("os cards que a tela mandou estão inválidos:\n" + "\n".join(erros))
+        e.campos = erros
+        raise e
+    faltam = conferir_arquivos(pasta, dados["cards"])
+    if faltam:
+        e = ErroProjeto("\n".join(faltam))
+        e.arquivos = faltam
+        raise e
+    gravar(pasta, dados)
+    return _preencher(dados), versao(pasta)
 
 
 def _pecas_do(card):

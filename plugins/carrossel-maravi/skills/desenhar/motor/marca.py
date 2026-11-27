@@ -394,7 +394,13 @@ def aplicar(pasta_prj, nome):
     """Copia a marca guardada para projeto["marca"], e o logo e os elementos para <projeto>/marca/.
 
     O logo vira marca/logo.<ext> e os elementos ficam em marca/elementos/ com o nome que têm.
-    Aplicar de novo troca a pasta marca/ inteira; nada fora dela é apagado."""
+    Aplicar de novo troca a pasta marca/ inteira; nada fora dela é apagado. Roda dentro da trava do projeto."""
+    from motor import projeto
+    with projeto.trava(pasta_prj):
+        _aplicar(pasta_prj, nome)
+
+
+def _aplicar(pasta_prj, nome):
     from motor import projeto
     m = ler(nome)
     origem = _pasta(nome)

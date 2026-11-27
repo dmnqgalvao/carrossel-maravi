@@ -1,12 +1,21 @@
 /* carrossel maravi: a tela de ajuste (o que liga tudo).
  *
  * Lê o projeto do servidor, desenha a tira de miniaturas e o card aberto com o mesmo card.js da prévia e do
- * PNG, e vigia o arquivo: se o projeto.json mudou por fora (o Claude rodou um `cm`), relê e redesenha.
+ * PNG, guarda o que a pessoa faz como operações (Tela.estado) e grava só os cards, sempre dizendo em que
+ * versão do arquivo se baseou. Se o arquivo mudou por fora (o Claude rodou um `cm`): sem nada pendente,
+ * relê e redesenha; com algo pendente, o servidor recusa a gravação (409) e a tela reaplica só o que não
+ * bate de frente com a mudança do Claude.
  *
- *   Tela.principal.iniciar()   chamado sozinho ao carregar a página
+ *   Tela.principal.iniciar()            chamado sozinho ao carregar a página
+ *   Tela.principal.mudou(op, chave)     um gesto: aplica, redesenha e grava 400 ms depois do último
+ *   Tela.principal.gravarAgora()        grava já (ao soltar um arraste, antes de exportar)
+ *   Tela.principal.desfazer() / refazer()
+ *   Tela.principal.abrir(id)            abre o card no palco
+ *   Tela.principal.segurar(bool)        SÓ PARA TESTE: com true a fila não grava (pra simular duas mãos
+ *                                       ao mesmo tempo); com false grava o que ficou
  *
  * Pros testes: document.documentElement.dataset ganha pronto="1" depois do primeiro desenho, versao (a
- * última lida) e salvo="1".
+ * última gravada ou lida) e salvo="1"|"0".
  */
 (function () {
   "use strict";
@@ -14,14 +23,24 @@
   var CARD_L = 1080;
   var CARD_A = 1350;
   var VIGIA_MS = 1000;
-  var MINIATURA_L = 96;
+  var GRAVAR_MS = 400;
+  var DE_NOVO_MS = 3000; // sem conexão: tenta gravar de novo depois disto
   var AVISO_MS = 6000;
 
-  var S = { projeto: null, versao: null, cssFontes: "", aberto: null, faltaFonte: [] };
+  // o estado da tela: os campos de Tela.estado.criar (base, versao, pendentes, atual, passos, refeitos) e os
+  // da página; `projeto` é sempre o que está desenhado (o atual)
+  var S = { cssFontes: "", aberto: null, faltaFonte: [], atual: null };
+  Object.defineProperty(S, "projeto", {
+    get: function () {
+      return S.atual;
+    },
+  });
   var raiz = document.documentElement;
   var fila = Promise.resolve(); // um desenho por vez, na ordem em que foram pedidos
   var avisoFixo = "";
   var avisoTimer = null;
+  var gravacao = { timer: null, viajando: false, segurada: false, frase: "" };
+  var geracao = 0; // muda a cada gravação: a resposta da vigia pedida antes dela não vale
 
   function el(id) {
     return document.getElementById(id);
@@ -51,15 +70,57 @@
       : "";
   }
 
+  var NOMES_TEXTO = { titulo: "o título", corpo: "o texto", detalhe: "o detalhe", assinatura: "a assinatura" };
+  var NOMES_PECA = { foto: "a foto", recorte: "o recorte", forma: "a forma", tarja: "a tarja", desenho: "o desenho" };
+
+  // "a capa", "o card 3"
+  function nomeDoCard(projeto, id) {
+    var cards = projeto.cards || [];
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].id === id) return i === 0 && cards[i].papel === "capa" ? "a capa" : "o card " + (i + 1);
+    }
+    return "um card";
+  }
+
+  function doCard(projeto, id) {
+    return nomeDoCard(projeto, id).replace(/^a /, "da ").replace(/^o /, "do ").replace(/^um /, "de um ");
+  }
+
+  // "o título da capa", "o fundo do card 3": o que uma operação descartada mexia, em palavras
+  function oQue(op, projeto) {
+    if (op.op === "peca" || op.op === "peca-" || op.op === "peca+") {
+      var id = typeof op.peca === "string" ? op.peca : op.peca.id;
+      var p = window.Tela.estado.acharPeca(projeto, op.card, id) || (typeof op.peca === "object" ? op.peca : {});
+      var nome = p.tipo === "texto" ? NOMES_TEXTO[p.papel] || "o texto" : NOMES_PECA[p.tipo] || "uma peça";
+      return nome + " " + doCard(projeto, op.card);
+    }
+    if (op.op === "card" && op.campos && "fundo" in op.campos) return "o fundo " + doCard(projeto, op.card);
+    if (op.op === "card" || op.op === "card-" || op.op === "card+") {
+      return nomeDoCard(projeto, typeof op.card === "string" ? op.card : op.card.id);
+    }
+    if (op.op === "ordem") return "a ordem dos cards";
+    return "uma mudança";
+  }
+
+  function emPalavras(lista) {
+    var unicos = lista.filter(function (x, i) {
+      return lista.indexOf(x) === i;
+    });
+    if (unicos.length < 2) return unicos.join("");
+    return unicos.slice(0, -1).join(", ") + " e " + unicos[unicos.length - 1];
+  }
+
   // ---------------------------------------------------------------- desenho
 
   function soOCard(card) {
-    return { marca: S.projeto.marca, cards: [card] };
+    return { marca: S.atual.marca, cards: [card] };
   }
 
   function desenharEm(card, alvo) {
     return window.CM.desenhar(soOCard(card), { base: base(), cssFontes: S.cssFontes, alvo: alvo });
   }
+
+  var MINIATURA_L = 96;
 
   function rotulo(i, card) {
     return i + 1 + " · " + (card.papel || "");
@@ -70,7 +131,7 @@
     tira.textContent = "";
     var escala = MINIATURA_L / CARD_L;
     return Promise.all(
-      S.projeto.cards.map(function (card, i) {
+      S.atual.cards.map(function (card, i) {
         var botao = document.createElement("button");
         botao.type = "button";
         botao.className = "miniatura";
@@ -96,9 +157,7 @@
   }
 
   function cardAberto() {
-    var cards = S.projeto.cards;
-    for (var i = 0; i < cards.length; i++) if (cards[i].id === S.aberto) return cards[i];
-    return null;
+    return S.atual ? window.Tela.estado.acharCard(S.atual, S.aberto) : null;
   }
 
   function marcarAberto() {
@@ -136,23 +195,212 @@
     return fila;
   }
 
+  // o card aberto continua aberto; se ele sumiu, abre o que ficou no lugar dele
+  function manterAberto() {
+    var cards = S.atual.cards;
+    if (cardAberto()) {
+      S.posAberto = cards.indexOf(cardAberto());
+      return;
+    }
+    if (!cards.length) {
+      S.aberto = null;
+      return;
+    }
+    var i = Math.min(Math.max(S.posAberto || 0, 0), cards.length - 1);
+    S.aberto = cards[i].id;
+    S.posAberto = i;
+  }
+
+  function redesenhar() {
+    manterAberto();
+    atualizarBotoes();
+    return emFila(function () {
+      return Promise.all([desenharTira(), desenharAberto()]);
+    });
+  }
+
   function abrir(id) {
     S.aberto = id;
+    manterAberto();
     return emFila(desenharAberto);
+  }
+
+  // ---------------------------------------------------------------- gravação
+
+  function indicar() {
+    var pendente = S.pendentes && S.pendentes.length > 0;
+    var texto = gravacao.frase
+      ? "não salvou: " + gravacao.frase
+      : gravacao.viajando || pendente
+        ? "salvando…"
+        : "● salvo";
+    el("indicador").textContent = texto;
+    el("indicador").classList.toggle("erro", !!gravacao.frase);
+    raiz.dataset.salvo = !pendente && !gravacao.viajando ? "1" : "0";
+  }
+
+  function atualizarBotoes() {
+    el("desfazer").disabled = !(S.passos && S.passos.length);
+    el("refazer").disabled = !(S.refeitos && S.refeitos.length);
+  }
+
+  function agendar(ms) {
+    clearTimeout(gravacao.timer);
+    gravacao.timer = setTimeout(gravar, ms);
+  }
+
+  function gravarAgora() {
+    clearTimeout(gravacao.timer);
+    gravar();
+  }
+
+  function gravar() {
+    if (gravacao.viajando || gravacao.segurada || !S.pendentes.length) return;
+    var enviados = S.pendentes.length;
+    var cards = S.atual.cards;
+    gravacao.viajando = true;
+    geracao++;
+    indicar();
+    window.Tela.api
+      .gravar(cards, S.versao)
+      .then(function (r) {
+        gravacao.viajando = false;
+        geracao++;
+        if (r.status === 200) return gravou(r.dados, enviados);
+        if (r.status === 409) return conflito(r.dados);
+        if (r.status === 400) return recusou(r.dados);
+        semGravar((r.dados && r.dados.msg) || "o servidor recusou (" + r.status + ")");
+      })
+      .catch(function () {
+        gravacao.viajando = false;
+        semGravar("a tela perdeu a conexão: o comando cm servir ainda está rodando?");
+      });
+  }
+
+  function gravou(dados, enviados) {
+    var antes = S.atual;
+    gravacao.frase = "";
+    S.base = dados.projeto;
+    S.versao = dados.versao;
+    S.pendentes.splice(0, enviados);
+    S.atual = S.pendentes.reduce(window.Tela.estado.aplicar, S.base);
+    raiz.dataset.versao = S.versao;
+    indicar();
+    if (!window.Tela.estado.igual(antes, S.atual)) redesenhar();
+    if (S.pendentes.length) gravar();
+  }
+
+  function conflito(dados) {
+    var E = window.Tela.estado;
+    var deles = dados.projeto;
+    var marcaMudou = !E.igual(deles.marca, S.base.marca);
+    var r = E.rebase(S.base, deles, S.pendentes);
+    var novo = E.criar(deles, dados.versao);
+    novo.pendentes = r.pendentes;
+    novo.atual = r.pendentes.reduce(E.aplicar, deles);
+    reiniciar(novo);
+    raiz.dataset.versao = S.versao;
+    gravacao.frase = "";
+    if (r.descartados.length) {
+      var quais = r.descartados.map(function (d) {
+        return oQue(d.op, deles);
+      });
+      mostrarAviso("o Claude mudou " + emPalavras(quais) + " ao mesmo tempo; ficou o dele", true);
+    }
+    indicar();
+    var fontes = marcaMudou ? recarregarFontes() : Promise.resolve();
+    fontes.then(redesenhar);
+    if (S.pendentes.length) gravar();
+  }
+
+  function recusou(dados) {
+    var E = window.Tela.estado;
+    reiniciar(E.criar(S.base, S.versao));
+    gravacao.frase = (dados && dados.msg) || "a mudança não coube no projeto";
+    indicar();
+    redesenhar();
+  }
+
+  function semGravar(frase) {
+    gravacao.frase = frase;
+    indicar();
+    agendar(DE_NOVO_MS);
+  }
+
+  function recarregarFontes() {
+    return window.Tela.api.ler().then(function (r) {
+      if (r.status !== 200 || !r.dados) return;
+      S.cssFontes = r.dados.css_fontes || "";
+      S.faltaFonte = r.dados.falta_fonte || [];
+      avisoDasFontes(S.faltaFonte);
+    });
+  }
+
+  function segurar(sim) {
+    gravacao.segurada = !!sim;
+    if (!sim) gravarAgora();
+  }
+
+  // ---------------------------------------------------------------- gestos
+
+  function mudou(op, chave) {
+    if (!S.atual) return;
+    window.Tela.estado.fazer(S, op, chave || null);
+    gravacao.frase = "";
+    indicar();
+    redesenhar();
+    agendar(GRAVAR_MS);
+  }
+
+  function desfazer() {
+    if (!S.atual || !window.Tela.estado.desfazer(S)) return false;
+    indicar();
+    redesenhar();
+    agendar(GRAVAR_MS);
+    return true;
+  }
+
+  function refazer() {
+    if (!S.atual || !window.Tela.estado.refazer(S)) return false;
+    indicar();
+    redesenhar();
+    agendar(GRAVAR_MS);
+    return true;
+  }
+
+  function escrevendo(alvo) {
+    return alvo && (alvo.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName));
+  }
+
+  function teclas(e) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || escrevendo(e.target)) return;
+    var tecla = (e.key || "").toLowerCase();
+    if (tecla === "z" && !e.shiftKey) {
+      e.preventDefault();
+      desfazer();
+    } else if ((tecla === "z" && e.shiftKey) || (tecla === "y" && !e.shiftKey)) {
+      e.preventDefault();
+      refazer();
+    }
   }
 
   // ---------------------------------------------------------------- projeto
 
+  function reiniciar(novo) {
+    Object.keys(novo).forEach(function (k) {
+      S[k] = novo[k];
+    });
+  }
+
   function receber(dados) {
-    S.projeto = dados.projeto;
-    S.versao = dados.versao;
+    reiniciar(window.Tela.estado.criar(dados.projeto, dados.versao));
     S.cssFontes = dados.css_fontes || "";
     S.faltaFonte = dados.falta_fonte || [];
-    if (!cardAberto()) S.aberto = S.projeto.cards.length ? S.projeto.cards[0].id : null;
-    el("nome-projeto").textContent = S.projeto.nome || "";
-    document.title = "carrossel maravi · " + (S.projeto.nome || "");
+    el("nome-projeto").textContent = S.atual.nome || "";
+    document.title = "carrossel maravi · " + (S.atual.nome || "");
     raiz.dataset.versao = S.versao;
-    raiz.dataset.salvo = "1";
+    gravacao.frase = "";
+    indicar();
     avisoDasFontes(S.faltaFonte);
   }
 
@@ -164,26 +412,30 @@
         return false;
       }
       receber(r.dados);
-      return emFila(function () {
-        return Promise.all([desenharTira(), desenharAberto()]).then(function () {
+      return redesenhar()
+        .then(function () {
           mostrarAviso(avisoFixo);
+          raiz.dataset.pronto = "1";
+          return true;
         });
-      }).then(function () {
-        raiz.dataset.pronto = "1";
-        return true;
-      });
     });
   }
 
   // ---------------------------------------------------------------- vigia do arquivo
 
+  function ocupado() {
+    return gravacao.viajando || (S.pendentes && S.pendentes.length > 0);
+  }
+
   function vigiar() {
+    var pedida = geracao;
     window.Tela.api
       .versao()
       .then(function (r) {
         var v = r.dados && r.dados.versao;
-        if (!v || v === S.versao) return null;
-        var tinha = S.projeto !== null;
+        // com algo pendente, quem resolve a mudança de fora é a gravação (409 e rebase)
+        if (!v || v === S.versao || ocupado() || pedida !== geracao) return null;
+        var tinha = S.atual !== null;
         S.versao = v; // não relê de novo a mesma versão se ela estiver quebrada
         return carregar().then(function (ok) {
           if (ok && tinha) mostrarAviso("o Claude mexeu no projeto: já estou mostrando", true);
@@ -200,6 +452,9 @@
   function iniciar() {
     if (window.ResizeObserver) new ResizeObserver(ajustarPalco).observe(el("palco"));
     else window.addEventListener("resize", ajustarPalco);
+    el("desfazer").addEventListener("click", desfazer);
+    el("refazer").addEventListener("click", refazer);
+    document.addEventListener("keydown", teclas);
     carregar()
       .catch(function () {
         mostrarAviso("a tela perdeu a conexão: o comando cm servir ainda está rodando?");
@@ -210,7 +465,18 @@
   }
 
   window.Tela = window.Tela || {};
-  window.Tela.principal = { iniciar: iniciar, abrir: abrir, estado: S };
+  window.Tela.principal = {
+    iniciar: iniciar,
+    abrir: abrir,
+    mudou: mudou,
+    gravarAgora: gravarAgora,
+    desfazer: desfazer,
+    refazer: refazer,
+    segurar: segurar,
+    mostrarAviso: mostrarAviso,
+    desenharEm: desenharEm,
+    estado: S,
+  };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();

@@ -281,17 +281,18 @@ def medir(pasta):
     Tarja com l == 0 é automática: aparece nas medidas, mas nada dela é gravado."""
     with Sessao(pasta) as s:
         medidas = s.medir()
-    dados = projeto.ler(pasta)
     por_peca = {(m["card"], m["peca"]): m for m in medidas}
-    for card in dados["cards"]:
-        for p in card["pecas"]:
-            m = por_peca.get((card["id"], p["id"]))
-            if not m:
-                continue
-            if p["tipo"] == "tarja" and not p.get("l"):
-                continue  # tarja automática continua automática: o tamanho sai do texto a cada desenho
-            p["a"] = round(m["altura"], 2)
-    projeto.gravar(pasta, dados)
+    with projeto.trava(pasta):
+        dados = projeto.ler(pasta)
+        for card in dados["cards"]:
+            for p in card["pecas"]:
+                m = por_peca.get((card["id"], p["id"]))
+                if not m:
+                    continue
+                if p["tipo"] == "tarja" and not p.get("l"):
+                    continue  # tarja automática continua automática: o tamanho sai do texto a cada desenho
+                p["a"] = round(m["altura"], 2)
+        projeto.gravar(pasta, dados)
     return medidas
 
 

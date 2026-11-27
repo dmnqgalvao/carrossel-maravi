@@ -566,3 +566,104 @@ def test_versao_e_o_hash_dos_bytes(prj):
         assert projeto.versao(prj) == hashlib.sha256(f.read()).hexdigest()[:16]
     with pytest.raises(ErroProjeto):
         projeto.versao(os.path.join(prj, "nao-existe"))
+
+
+# ---------------------------------------------------------------- trava e gravação condicional (a tela)
+
+def test_trava_faz_esperar(prj):
+    import threading
+    import time
+    projeto.compor(prj, [card()])
+    segurou, terminou = threading.Event(), []
+
+    def segurar():
+        with projeto.trava(prj):
+            segurou.set()
+            time.sleep(0.3)
+            terminou.append(("segurou", time.monotonic()))
+
+    linha = threading.Thread(target=segurar)
+    linha.start()
+    segurou.wait(2)
+    projeto.mudar_peca(prj, "c1", "p1", {"x": 300})
+    terminou.append(("mudou", time.monotonic()))
+    linha.join()
+    assert [n for n, _ in terminou] == ["segurou", "mudou"]
+    assert projeto.ler(prj)["cards"][0]["pecas"][0]["x"] == 300
+
+
+def test_trava_e_reentrante(prj):
+    projeto.compor(prj, [card()])
+    with projeto.trava(prj):
+        with projeto.trava(prj):
+            projeto.mudar_peca(prj, "c1", "p1", {"x": 10})   # a operação trava de novo por dentro
+        projeto.mudar_peca(prj, "c1", "p1", {"y": 20})
+    p = projeto.ler(prj)["cards"][0]["pecas"][0]
+    assert (p["x"], p["y"]) == (10, 20)
+
+
+def test_trava_de_pasta_que_nao_existe_nao_atrapalha(tmp_path):
+    with pytest.raises(ErroProjeto, match="não achei"):
+        projeto.mudar_peca(str(tmp_path / "nao-existe"), "c1", "p1", {"x": 1})
+
+
+def test_gravar_cards_se_grava_com_a_base_certa(prj):
+    projeto.compor(prj, [card()])
+    base = projeto.versao(prj)
+    cards = projeto.ler(prj)["cards"]
+    cards[0]["pecas"][0]["x"] = 333
+    dados, v = projeto.gravar_cards_se(prj, cards, base)
+    assert v == projeto.versao(prj) != base
+    assert dados["cards"][0]["pecas"][0]["x"] == 333
+    assert dados == projeto.ler(prj)
+
+
+def test_gravar_cards_se_recusa_base_velha(prj):
+    projeto.compor(prj, [card()])
+    velha = projeto.versao(prj)
+    cards = projeto.ler(prj)["cards"]
+    projeto.mudar_peca(prj, "c1", "p1", {"y": 500})
+    agora = projeto.versao(prj)
+    cards[0]["pecas"][0]["x"] = 333
+    with pytest.raises(projeto.ErroConflito) as e:
+        projeto.gravar_cards_se(prj, cards, velha)
+    assert e.value.versao == agora == projeto.versao(prj)
+    assert e.value.dados == projeto.ler(prj)
+    assert projeto.ler(prj)["cards"][0]["pecas"][0]["x"] == 108   # nada gravado
+
+
+def test_gravar_cards_se_nao_muda_marca_nem_conceito(prj):
+    projeto.compor(prj, [card()])
+    projeto.definir_conceito(prj, "um conceito")
+    base = projeto.versao(prj)
+    cards = projeto.ler(prj)["cards"]
+    projeto.gravar_cards_se(prj, cards + [card(papel="fecho", id="c2", pecas=[])], base)
+    d = projeto.ler(prj)
+    assert d["conceito"] == "um conceito" and d["nome"] == "Dica 03" and [c["id"] for c in d["cards"]] == ["c1", "c2"]
+
+
+def test_gravar_cards_se_invalido_diz_os_campos(prj):
+    projeto.compor(prj, [card()])
+    base = projeto.versao(prj)
+    cards = projeto.ler(prj)["cards"]
+    cards[0]["pecas"][0]["tam"] = "grande"
+    with pytest.raises(ErroProjeto) as e:
+        projeto.gravar_cards_se(prj, cards, base)
+    assert e.value.campos == ["cards[0].pecas[0].tam: precisa ser número"]
+    assert projeto.versao(prj) == base
+
+
+def test_conferir_arquivos(prj, tmp_path):
+    fora = tmp_path / "fora.jpg"
+    fora.write_bytes(b"x")
+    os.symlink(str(fora), os.path.join(prj, "fotos", "atalho.jpg"))
+    open(os.path.join(prj, "fotos", "ok.jpg"), "wb").close()
+    cards = [{"id": "c1", "papel": "capa", "fundo": {"tipo": "foto", "arquivo": "fotos/ok.jpg"},
+              "pecas": [{"id": "p1", "tipo": "foto", "arquivo": "fotos/falta.jpg"},
+                        {"id": "p2", "tipo": "recorte", "arquivo": "fotos/atalho.jpg"}]},
+             {"id": "c2", "papel": "meio", "pecas": [{"id": "p1", "tipo": "desenho", "svg": "<svg/>"}]}]
+    problemas = projeto.conferir_arquivos(prj, cards)
+    assert len(problemas) == 2
+    assert "não achei a foto do card 1: fotos/falta.jpg" in problemas
+    assert "o recorte do card 1 (fotos/atalho.jpg) é um atalho pra fora da pasta do projeto" in problemas
+    assert projeto.conferir_arquivos(prj, cards[:1][:0] + [cards[1]]) == []

@@ -5,6 +5,8 @@
  *
  *   Tela.api.ler()    -> Promise<{status, dados}>   GET /api/projeto
  *   Tela.api.versao() -> Promise<{status, dados}>   GET /api/versao
+ *   Tela.api.gravar(cards, base) -> Promise<{status, dados}>   PUT /api/projeto (só os cards, e a versão
+ *                                   em que eles se basearam)
  */
 (function () {
   "use strict";
@@ -50,6 +52,9 @@
     },
     versao: function () {
       return pedir("GET", "/api/versao");
+    },
+    gravar: function (cards, base) {
+      return pedir("PUT", "/api/projeto", { cards: cards, base: base });
     },
   };
 })();

@@ -100,12 +100,51 @@ button {
   font-weight: 700;
 }
 
+.barra-direita {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.botao-icone {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--off);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.botao-icone:hover:not(:disabled) {
+  border-color: var(--rosa);
+  color: var(--rosa-forte);
+}
+
+.botao-icone .espelho {
+  transform: scaleX(-1);
+}
+
+.botao-icone:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .indicador {
+  margin-left: 8px;
   flex: none;
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--rosa-forte);
+}
+
+.indicador.erro {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 /* por cima de tudo, sem empurrar o card aberto */
