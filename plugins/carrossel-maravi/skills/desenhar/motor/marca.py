@@ -44,6 +44,12 @@ PADRAO = {
 }
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+# o recado da marca que não quer a foto tratada: "sem degradê", "sem película", "não quero degradê", "nada de película"
+# ("nada de degradê roxo" fala do degradê colorido de enfeite, não da película da foto)
+_SEM_TRATAR = re.compile(r"\b(sem|nada de|não quero|nao quero|nunca)\s+(degrad[eê]|pel[ií]cula)(?!\s+(roxo|colorid))"
+                         r"|\bn[ãa]o\s+(quero\s+)?(escurecer|degrad[eê]|pel[ií]cula)", re.I)
+# os modos de legibilidade que não mexem na foto
+SEM_TRATAR_FOTO = ("sombra", "suporte")
 _PREFIXO = re.compile(r"^[A-Z]{6}\+")
 
 
@@ -144,6 +150,16 @@ def validar(m):
     if not isinstance(m["observacoes"], list) or not all(isinstance(o, str) for o in m["observacoes"]):
         erros.append("observacoes: precisa ser lista de textos")
     return erros
+
+
+def nao_trata_foto(m):
+    """A marca não quer a foto tratada pra legibilidade (nada de `escurecer` nem `degrade`)? Diz isso o modo
+    `legibilidade` `sombra` ou `suporte`, ou um recado nas `observacoes` ("sem degradê", "sem película")."""
+    m = completar(m if isinstance(m, dict) else {})
+    if m.get("legibilidade") in SEM_TRATAR_FOTO:
+        return True
+    obs = m.get("observacoes") if isinstance(m.get("observacoes"), list) else []
+    return any(isinstance(o, str) and _SEM_TRATAR.search(o) for o in obs)
 
 
 def conferir_do_projeto(m):

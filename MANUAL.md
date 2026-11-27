@@ -76,7 +76,7 @@ Uma marca é salva uma vez e vale pra todos os carrosséis dela. O que informar:
 | Jeito | "limpo, sem enfeite" ou "enfeitado, artesanal" |
 | Cantos | retos ou arredondados |
 | Traço fixo | "moldura de cor em volta dos cards claros" |
-| Sobre a foto | "quando escurecer a foto, usa o azul da marca, não preto" |
+| Sobre a foto | "quando escurecer a foto, usa o azul da marca, não preto", ou "nada de degradê nem película nas fotos" (aí o texto se lê com sombra ou num bloco de cor, e a foto fica como veio) |
 
 **O jeito da marca muda o desenho inteiro.** Numa marca seca, o destaque é só cor e peso de letra. Numa enfeitada entram etiqueta torta, tarja, textura e ilustração.
 

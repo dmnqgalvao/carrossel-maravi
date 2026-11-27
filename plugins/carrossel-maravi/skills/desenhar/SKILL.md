@@ -13,7 +13,7 @@ ensina a tomá-las está em `base/`. Este arquivo é o roteiro; o detalhe de des
 
 Do outro lado está alguém que não é técnico (social media, designer, dona de negócio). Fale em português, em tom
 de conversa, curto. Ela não precisa saber o que é JSON, Chromium ou ambiente Python, nem o nome interno de uma
-peça: diga "o título da capa", "a foto do card 3". Vídeo no card ainda não existe: se ela pedir, diga com naturalidade.
+peça: diga "o título da capa", "a foto do card 3". Vídeo que ela manda pro card é vídeo: o card sai em MP4, com o vídeo na janela.
 
 ## Caminhos
 
@@ -66,10 +66,10 @@ projeto (comandos mais abaixo). Se não está, são dois caminhos:
 fundo escuro, texto claro, texto escuro, acento), a fonte dos títulos e a do texto, a caixa do
 título, a assinatura (logo ou arroba, e o canto) e se o estilo é mais seco ou mais enfeitado.
 Marca sem cor escura própria: `fundo_escuro` recebe o `texto_escuro`, pra painel e película saírem dela.
-Como o texto fica legível na foto (`legibilidade`) e quanto texto vai por card (`texto`) quase ninguém
-responde em abstrato: proponha você. São chutes de partida, que se acertam com `cm marca mudar` depois de
-ver as fotos e o primeiro carrossel, sem refazer a marca. Se ela tem um manual ou um post da marca,
-`cm marca sugerir <pdf ou imagem>` tira dali fontes e cores pra você propor. Salve:
+Como o texto fica legível na foto (`legibilidade`) e quanto texto vai por card (`texto`) quase ninguém responde
+em abstrato: proponha você (marca que não quer foto tratada, sem degradê nem película, leva `sombra` ou `suporte`).
+São chutes de partida, acertados com `cm marca mudar` depois de ver as fotos e o primeiro carrossel, sem refazer a
+marca. Se ela tem um manual ou um post da marca, `cm marca sugerir <pdf ou imagem>` tira dali fontes e cores. Salve:
 
 ```bash
 cm marca criar "<marca>" --json '{
@@ -208,7 +208,7 @@ foto em janela; a de cena com área calma ou massa escura fica de foto cheia, co
 e claro sobre massa escura vale, mesmo com textura); só a de cena sem nenhuma das duas vira card partido (a de textura, sem rosto nem assunto, leva um cartão de leitura por cima: `base/repertorio.md`).
 Capa e fecho com foto são de foto cheia (a capa com a pessoa recortada sobre cor é exceção, bem menos usada). Com foto de cena em todo card o esperado é mistura: saiu tudo
 partido, volte às fotos. O corpo vai liso, sem negrito, no card que já tem título ou tarja (regra 6). O acabamento sai da marca, a assinatura entra
-em todos os cards (regra 20), e a película sai preta se você não disser a cor (`trat.cor`, regra 18).
+em todos os cards (regra 20), e a legibilidade segue a ordem da regra 18 (sombra e bloco antes da película, preta sem `trat.cor`).
 Duas coisas desde a primeira versão: o tamanho da letra sai da quantidade de texto (a escala de
 "Medidas de partida", em `regras.md`: pouco texto, letra grande), e a quebra de linha é feita à mão
 (`\n`), no sentido da frase, em coluna estreita. O ciclo:
@@ -247,11 +247,11 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
     Escurecer mais não adianta, porque ele mede a foto sem tratamento (na massa escura ele já aguenta
     mais textura). Só fica num título de capa ou de fecho com até 6 palavras e `tam` de 90 pra cima (ou
     na peça gigante que atravessa a emenda de propósito), e você conta. Parágrafo nunca se enquadra. A capa não
-    parte (nela o aviso sugere o trecho calmo, outro enquadramento ou a película); o fecho sem área calma parte.
+    parte (nela o aviso sugere o trecho calmo, outro enquadramento, a sombra ou um bloco chapado); o fecho sem área calma parte.
   - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a
     assinatura vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde há área calma.
-  - A13, vídeo com mais de 60 s depois do corte (o Instagram corta): acerte `inicio` e `fim`.
+  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película ou degradê em marca que não trata foto.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de
   perto, abra `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de
   `regras.md`, card por card: são os defeitos que nenhum código acusa (texto em cima do produto,

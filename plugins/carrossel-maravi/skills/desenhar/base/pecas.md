@@ -93,6 +93,8 @@ Dentro do `trat`, que vale igual na peça `foto` e no `fundo` de foto, aplicados
 | `degrade_de` | `baixo`, `cima`, `esq`, `dir` | `baixo` | a borda de onde o degradê parte: a do lado em que o texto está |
 | `cor` | cor | `#000000` | a cor da película e do degradê. Preto no padrão; `fundo_escuro` na marca que escurece com a cor dela (regra 18) |
 
+`escurecer` e `degrade` vêm depois da sombra e do bloco chapado, e ficam em 0 na marca que não trata a foto (regra 18; o `conferir A14` avisa).
+
 ## Vídeo
 
 Um vídeo (`mp4`, `mov`, `m4v` ou `webm`, trazido com `cm fotos --trazer`, que o põe em `fotos/`) numa caixa do card. Tem os campos da foto (`arquivo`, `enq`, `trat`, `raio`) e mais o corte, o quadro parado e o som:

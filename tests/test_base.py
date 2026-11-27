@@ -860,6 +860,22 @@ def test_legibilidade_e_o_padrao_e_nao_o_unico_modo():
     assert "card partido" in regra10 and "`conferir A10`" in regra10
 
 
+def test_legibilidade_tem_ordem_e_marca_que_nao_trata_foto():
+    """Área calma, sombra, bloco chapado, card partido e só então película; na marca que não trata a foto, nenhuma."""
+    regra = re.sub(r"\s+", " ", _linha_da_regra(18))
+    ordem = [regra.find(t) for t in ("área calma", '`apoio: "sombra"`', "bloco chapado", "card partido", "película ou degradê")]
+    assert -1 not in ordem and ordem == sorted(ordem), "a regra 18 não dá a ordem da legibilidade"
+    assert "apagam a foto" in regra, "a regra 18 não diz o motivo de tratar a foto por último"
+    nao_trata, = re.findall(r"\*\*Marca que não trata a foto\.\*\*[^\n]*", _linha_da_regra(18))
+    for termo in ("`sombra`", "`suporte`", "`observacoes`", "`estilo.md`", "sem degradê", "sem película",
+                  "`escurecer`", "`degrade`", "`conferir A14`"):
+        assert termo in nao_trata, "a marca que não trata a foto não fala de %s" % termo
+    assert "texto_claro" in _linha_da_regra(20) and "canto" in _linha_da_regra(20), "a cor da assinatura por canto"
+    cpf = _ler("conteudo-para-forma.md")
+    assert cpf.count("na marca que trata a foto") >= 3 and "nunca na marca que não trata a foto" in cpf
+    assert "não trata a foto" in _ler("pecas.md") and "`nenhuma` quer dizer que a marca não trata a foto" in _ler("referencia.md")
+
+
 def test_ritmo_alterna_foto_cheia_e_card_partido():
     regra = _linha_da_regra(15)
     for termo in ("card partido", "claro", "escuro", "três cards seguidos", "pé do card", "`conferir A8`", "`conferir A7`"):

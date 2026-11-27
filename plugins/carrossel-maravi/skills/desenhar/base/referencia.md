@@ -2,7 +2,7 @@
 
 Use este documento quando a marca já tem um estilo e a pessoa te passa designs que ela fez (ou que fizeram pra ela) pra você seguir esse estilo nos carrosséis novos. Você vai olhar muitas páginas, separar o que é identidade do que é hábito de layout e escrever o resultado numa ficha de estilo (o `estilo.md`), com campos fixos e a evidência de cada afirmação, que serve pra um carrossel que ainda não existe. Aprender o estilo não é copiar um post: o que sai daqui são regras, nunca a descrição de um card nem uma frase da copy dela.
 
-O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A13 do `cm conferir`). Leia `regras.md` antes.
+O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A14 do `cm conferir`). Leia `regras.md` antes.
 
 ## 1. De onde vêm as referências
 
@@ -109,7 +109,7 @@ Ao compor pra essa marca, leia a ficha (`cm referencia estilo <marca>`) junto co
 |---|---|
 | `paleta`, fontes, `caixa do título`, `margem`, `cantos`, `enfeite`, `assinatura`, `legibilidade`, `palavras por card` | já estão na marca (`--identidade`) e vão pro projeto com `cm marca aplicar` |
 | `traço fixo` | desenhe nos cards que ela diz, com a espessura medida (regra 21) |
-| `película` | é a cor da película das fotos com texto (regra 18) |
+| `película` | registra o que a referência faz; é a cor da película das fotos com texto (regra 18). `nenhuma` quer dizer que a marca não trata a foto: nenhum card leva `escurecer` nem `degrade` |
 | Capa: `foto`, `o que carrega`, `texto` | a foto da capa, o tamanho da palavra que carrega e o terço do texto; o rosto continua mandando (E1) |
 | `acento na capa` | diz se a palavra da capa vai em acento (regra 21) |
 | `formas`, `onde a foto entra` | desempatam a escada quando dois degraus servem e dão o lado e a proporção do painel; não pulam degrau |

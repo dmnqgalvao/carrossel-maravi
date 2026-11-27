@@ -53,6 +53,19 @@ def test_validar_rejeita_legibilidade_desconhecida():
     assert any("legibilidade" in e for e in marca.validar(m))
 
 
+def test_marca_que_nao_trata_foto():
+    """`legibilidade` sombra ou suporte, ou um recado nas observações, dizem que a foto não leva película nem degradê."""
+    assert not marca.nao_trata_foto({})                                  # o padrão continua tratando
+    assert marca.completar({})["legibilidade"] == "escurecer"
+    for modo in ("sombra", "suporte"):
+        assert marca.nao_trata_foto({"legibilidade": modo})
+    for recado in ("sem degradê nas fotos", "Sem película", "não quero degradê em nenhuma foto",
+                   "nada de película", "não escurecer a foto", "nada de degradê nem película nas fotos"):
+        assert marca.nao_trata_foto({"observacoes": [recado]}), recado
+    for recado in ("nada de degradê roxo", "degradê colorido nunca", "fotos sem filtro"):
+        assert not marca.nao_trata_foto({"observacoes": [recado]}), recado
+
+
 def test_validar_outros_campos():
     m = marca.completar({})
     m["fontes"]["conversa"] = None
