@@ -15,7 +15,7 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from motor import (buscar, canva, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
-                   projeto, prova, referencia, render, repertorio, servidor)
+                   projeto, prova, referencia, render, repertorio, servidor, versao)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -573,8 +573,33 @@ def registrar_tela(sub):
     p.set_defaults(func=_servir)
 
 
+def _versao(a):
+    if not a.checar:
+        if a.json:
+            _mostrar({"instalada": versao.instalada()})
+        else:
+            print(versao.instalada())
+        return
+    try:                # o aviso nunca atrapalha o carrossel: qualquer problema é silêncio, código 0
+        r = versao.checar()
+    except Exception:
+        return
+    if a.json:
+        _mostrar(r)
+    elif r["aviso"]:
+        print(r["aviso"])
+
+
+def registrar_versao(sub):
+    p = sub.add_parser("versao", help="a versão instalada; --checar avisa se tem versão nova (consulta 1 vez por dia)")
+    p.add_argument("--checar", action="store_true", help="compara com a versão publicada e imprime o aviso, se tiver")
+    p.add_argument("--json", action="store_true", help="a saída em JSON")
+    p.set_defaults(func=_versao)
+
+
 REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
-                 registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela]
+                 registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela,
+                 registrar_versao]
 
 
 def main(argv=None):

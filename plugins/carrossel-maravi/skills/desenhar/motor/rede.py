@@ -5,10 +5,11 @@ respeitado (agente `carrossel-maravi`); redirecionamento é seguido à mão, con
 sem `Referer`; o corpo é lido em pedaços até o limite do tipo; o tipo sai dos primeiros bytes (nunca do
 endereço nem do cabeçalho); imagem é aberta pelo Pillow pra conferir; nada é executado. Qualquer falha apaga
 o que foi gravado. De uma página, `imagem_dos_metadados` acha a imagem de capa (og:image e parentes), que se
-baixa do mesmo jeito.
+baixa do mesmo jeito. `ler_json` lê um JSON pequeno só por https (o aviso de versão nova).
 """
 
 import ipaddress
+import json
 import os
 import re
 import socket
@@ -30,6 +31,7 @@ LIMITE_PDF = 200 * MB
 LIMITE_HTML = 3 * MB
 LIMITE_ROBOTS = 512 * 1024
 LIMITE_CABECA = 256 * 1024     # do HTML, só o começo (até o </head>) é lido atrás dos metadados
+LIMITE_JSON = 64 * 1024
 LIMITE_PIXELS = 60_000_000
 MAX_SALTOS = 5
 TEMPO = 30
@@ -166,7 +168,10 @@ class _SemSeguir(urllib.request.HTTPRedirectHandler):
         return None   # o 3xx volta como HTTPError e o salto é conferido à mão
 
 
-def _abrir(url):
+_ACEITA = "image/*, application/pdf, text/html;q=0.8, */*;q=0.5"
+
+
+def _abrir(url, aceita=_ACEITA, tempo=TEMPO):
     """Um pedido só, sem seguir redirecionamento, sem cookie, sem Referer. Devolve a resposta;
     3xx e erros HTTP vêm como urllib.error.HTTPError."""
     op = urllib.request.OpenerDirector()
@@ -175,9 +180,9 @@ def _abrir(url):
               _SemSeguir(), urllib.request.HTTPErrorProcessor()):
         op.add_handler(h)
     op.addheaders = [("User-Agent", AGENTE)]
-    pedido = urllib.request.Request(url, headers={"Accept": "image/*, application/pdf, text/html;q=0.8, */*;q=0.5"})
+    pedido = urllib.request.Request(url, headers={"Accept": aceita})
     try:
-        return op.open(pedido, timeout=TEMPO)
+        return op.open(pedido, timeout=tempo)
     except urllib.error.HTTPError:
         raise
     except (urllib.error.URLError, OSError, ValueError) as e:
@@ -185,13 +190,13 @@ def _abrir(url):
         raise ErroRede("não consegui abrir %s (%s). Confira o link e a internet." % (url, motivo))
 
 
-def _seguir(url, conferir_salto):
+def _seguir(url, conferir_salto, **abrir):
     """(resposta 2xx, url final), seguindo até MAX_SALTOS redirecionamentos; cada endereço passa por
-    `conferir_salto(url)` antes do pedido."""
+    `conferir_salto(url)` antes do pedido. `abrir` vai pro `_abrir` (aceita, tempo)."""
     for _ in range(MAX_SALTOS + 1):
         conferir_salto(url)
         try:
-            return _abrir(url), url
+            return _abrir(url, **abrir), url
         except urllib.error.HTTPError as e:
             local = e.headers.get("Location") if e.code in _REDIRECIONA else None
             if not local:
@@ -342,6 +347,40 @@ def baixar(url, pasta, nome, pode=None):
             raise ErroRede("não consegui baixar %s (%s)" % (url, e))
         raise
     return {"caminho": caminho, "tipo": tipo, "bytes": total, "url_final": final}
+
+
+# ---------------------------------------------------------------- JSON pequeno por https
+
+def ler_json(url, tempo=5):
+    """O JSON de um endereço https público, até LIMITE_JSON. Cada salto de redirecionamento é conferido
+    (https e site público); sem robots.txt (é um arquivo só, pedido uma vez por dia), sem cookie, sem
+    Referer, só o agente `carrossel-maravi` no cabeçalho. Levanta ErroRede (http só com os testes, em
+    127.0.0.1)."""
+    def conferir_salto(u):
+        try:
+            esquema = urlsplit(u).scheme.lower()
+        except ValueError:
+            raise ErroRede("endereço inválido: %s" % u)
+        if esquema != "https" and not (PERMITIR_HOST_INTERNO and esquema == "http"):
+            raise ErroRede("só leio esse arquivo por https: %s" % u)
+        _conferir_endereco(u)
+
+    try:
+        resp, _ = _seguir(url, conferir_salto, aceita="application/json", tempo=tempo)
+    except urllib.error.HTTPError as e:
+        e.close()
+        raise ErroRede("%s respondeu %d" % (url, e.code))
+    try:
+        with resp:
+            corpo = resp.read(LIMITE_JSON + 1)
+    except OSError as e:
+        raise ErroRede("não consegui ler %s (%s)" % (url, e))
+    if len(corpo) > LIMITE_JSON:
+        raise ErroRede("%s passou do limite de %s" % (url, _mb(LIMITE_JSON)))
+    try:
+        return json.loads(corpo.decode("utf-8"))
+    except ValueError:
+        raise ErroRede("%s não é JSON" % url)
 
 
 # ---------------------------------------------------------------- imagem nos metadados da página
