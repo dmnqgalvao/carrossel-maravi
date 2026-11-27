@@ -98,6 +98,35 @@ def test_foto_cheia():
         assert m["foto"]["fracao"] >= 0.7 and m["foto"]["lum"] < 0.5    # película escura
 
 
+def _cartao_sobre_foto(margem=100, painel="#f4efe6"):
+    """Foto com ruído no card todo e um painel liso arredondado no meio, a `margem` px dos quatro lados."""
+    import numpy as np
+    rng = np.random.default_rng(7)
+    base = np.linspace(60, 200, 1350)[:, None, None] + rng.normal(0, 30, (1350, 1080, 3))
+    card = Image.fromarray(np.clip(base + np.array([30, 0, -20]), 0, 255).astype("uint8"))
+    d = ImageDraw.Draw(card)
+    d.rounded_rectangle((margem, margem, 1080 - margem, 1350 - margem), radius=48, fill=painel)
+    d.text((margem + 80, margem + 120), "um titulo", fill="#1f2a24")
+    return como_guardado(card)
+
+
+def test_painel_liso_no_meio_da_foto_e_cartao_sobre_foto():
+    m = medida.medir(_cartao_sobre_foto())
+    assert m["forma"] == "cartao-sobre-foto", m["forma"]
+    assert m["foto"] is not None and perto(m["chapadas"][0]["cor"], "#f4efe6")
+
+
+def test_painel_encostado_em_duas_bordas_continua_card_partido():
+    import numpy as np
+    rng = np.random.default_rng(3)
+    card = Image.fromarray(np.clip(rng.normal(120, 40, (1350, 1080, 3)), 0, 255).astype("uint8"))
+    ImageDraw.Draw(card).rectangle((0, 700, 1080, 1350), fill="#f4efe6")      # faixa embaixo: três bordas
+    assert medida.medir(como_guardado(card))["forma"] == "card-partido"
+    card = Image.fromarray(np.clip(rng.normal(120, 40, (1350, 1080, 3)), 0, 255).astype("uint8"))
+    ImageDraw.Draw(card).rectangle((440, 600, 1080, 1350), fill="#f4efe6")    # canto: duas bordas
+    assert medida.medir(como_guardado(card))["forma"] == "card-partido"
+
+
 def test_sem_moldura_devolve_none():
     for card in (cards(1)[0], cards(1)[1], cards(1)[4]):
         assert medida.moldura(card) is None

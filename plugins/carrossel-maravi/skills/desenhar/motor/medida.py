@@ -3,7 +3,8 @@
 O card é dividido numa grade. Célula lisa é a que tem quase todos os pixels da mesma cor; as cores lisas que
 voltam em várias células são as cores do design. O que fica perto dessas cores é chapada ou grafismo (texto,
 ícone, forma); o resto é candidato a foto, e só vira foto um bloco grande, com detalhe. A forma do card
-(tipografia, foto cheia, card partido, foto em janela) sai de quanto a foto ocupa e de quantas bordas ela toca.
+(tipografia, foto cheia, card partido, foto em janela, cartão sobre foto) sai de quanto a foto ocupa e de quantas
+bordas ela e o resto (o painel liso) tocam.
 
 Limite conhecido: céu e parede lisos de uma foto contam como cor lisa, então foto cheia com muito céu pode
 sair como card partido. A forma é estimativa pra conferir na folha, e a paleta do `resumir` só fica com cor que
@@ -39,6 +40,8 @@ DETALHE = 8.0              # …e desvio de luminância de pelo menos isto…
 DETALHE_PARTE = 0.25       # …em pelo menos esta fração das células do bloco
 FOTO_CHEIA = 0.85          # foto nesta fração ou mais: foto cheia
 FOTO_CHEIA_BORDAS = 0.70   # foto que toca as quatro bordas e passa disto também é foto cheia
+PARTIDO_BORDAS = 2         # card partido: o painel (o que não é foto) encosta em pelo menos isto de bordas;
+                           # o painel solto no meio da foto é cartão sobre foto
 CLARO = 0.5                # luminância (0 a 1) a partir da qual o fundo é claro
 
 # resumo
@@ -153,6 +156,19 @@ def _componentes(marcadas):
     return grupos
 
 
+def _toca(grupo):
+    """Quantas bordas da grade o grupo de células toca."""
+    return ((min(i for i, _ in grupo) == 0) + (max(i for i, _ in grupo) == LINHAS - 1)
+            + (min(j for _, j in grupo) == 0) + (max(j for _, j in grupo) == COLUNAS - 1))
+
+
+def _bordas_do_painel(da_foto):
+    """Quantas bordas o painel toca: o maior pedaço do card que não é foto (chapada e grafismo juntos)."""
+    resto = {(i, j) for i in range(LINHAS) for j in range(COLUNAS)} - da_foto
+    pedacos = _componentes(resto)
+    return _toca(max(pedacos, key=len)) if pedacos else 0
+
+
 def medir(img):
     """A medida de uma página que é imagem:
 
@@ -160,7 +176,8 @@ def medir(img):
      "chapadas": [{"cor", "fracao"}] (cores lisas do card, a moldura junto, da mais presente pra menos),
      "foto": {"fracao", "caixa": {x, y, l, a em fração do card}, "lum" (0 a 1)} | None,
      "grafismo": [caixas em fração do card] (texto, ícone, forma, letra gigante),
-     "forma": "tipografia" | "foto-cheia" | "card-partido" | "foto-em-janela" (estimativa),
+     "forma": "tipografia" | "foto-cheia" | "card-partido" | "foto-em-janela" | "cartao-sobre-foto"
+              (estimativa),
      "fundo": "claro" | "escuro" | "foto"}.
     Com moldura, a grade cobre só o miolo."""
     a = _matriz(img)
@@ -219,15 +236,15 @@ def medir(img):
         pixels = px[[i * COLUNAS + j for i, j in da_foto]].reshape(-1, 3)
         foto = {"fracao": round(fracao * parte, 3), "caixa": caixa(da_foto),
                 "lum": round(float(_lum(pixels).mean()) / 255, 2)}
-        i0, i1 = min(i for i, _ in da_foto), max(i for i, _ in da_foto)
-        j0, j1 = min(j for _, j in da_foto), max(j for _, j in da_foto)
-        toca = (i0 == 0) + (i1 == LINHAS - 1) + (j0 == 0) + (j1 == COLUNAS - 1)
+        toca = _toca(da_foto)
         if fracao >= FOTO_CHEIA or (toca == 4 and fracao > FOTO_CHEIA_BORDAS):
             forma = "foto-cheia"
         elif toca <= 1:
             forma = "foto-em-janela"
-        else:
+        elif _bordas_do_painel(set(da_foto)) >= PARTIDO_BORDAS:
             forma = "card-partido"
+        else:
+            forma = "cartao-sobre-foto"
 
     chapadas = [(cor, n / float(total) * parte) for cor, n in cores]
     if mold is not None:
