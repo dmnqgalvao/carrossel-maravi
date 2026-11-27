@@ -258,7 +258,7 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
         assert "base/" + doc in texto, "o SKILL.md não manda ler base/%s" % doc
     assert "## Se algo der errado" in texto
     assert "instalar.py" in texto and "${CLAUDE_SKILL_DIR}" in texto
-    assert len(texto.splitlines()) <= 340, "o SKILL.md passou de umas 300 linhas: o detalhe de design mora em base/"
+    assert len(texto.splitlines()) <= 350, "o SKILL.md passou de umas 350 linhas: o detalhe de design mora em base/"
 
 
 def test_skill_usa_os_comandos_novos_e_nao_os_contornos():

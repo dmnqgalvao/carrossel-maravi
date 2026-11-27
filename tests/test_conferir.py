@@ -229,19 +229,31 @@ def test_a1_tamanhos():
 
 
 def test_a2_destaques():
-    dois = txt(trecho={"sublinhado": True})
-    dois["trechos"].append({"t": " e ", "voz": "conversa", "cor": "texto_escuro"})
-    dois["trechos"].append({"t": "marcado", "voz": "conversa", "cor": "texto_escuro", "marca_texto": "#ffee00"})
-    assert "A2" in ids(regras_de([card([dois])], [med("p1")]))
+    """Mais de um destaque pode: um manda e os outros apoiam. Só a partir de quatro no mesmo card é ruído."""
+    tres = txt(trecho={"sublinhado": True})
+    tres["trechos"].append({"t": " e ", "voz": "conversa", "cor": "texto_escuro"})
+    tres["trechos"].append({"t": "marcado", "voz": "conversa", "cor": "texto_escuro", "marca_texto": "#ffee00"})
+    tres["trechos"].append({"t": " e ", "voz": "conversa", "cor": "texto_escuro"})
+    tres["trechos"].append({"t": "outro", "voz": "conversa", "cor": "texto_escuro", "sublinhado": True})
+    assert "A2" not in ids(regras_de([card([tres])], [med("p1")]))
+    quatro = dict(tres, trechos=tres["trechos"] + [{"t": " e ", "voz": "conversa", "cor": "texto_escuro"},
+                                                    {"t": "mais", "voz": "conversa", "cor": "texto_escuro", "marca_texto": "#ffee00"}])
+    (a,) = [a for a in regras_de([card([quatro])], [med("p1")]) if a["regra"] == "A2"]
+    assert "4 destaques" in a["msg"] and "ruído" in a["msg"] and "fique com um só" not in a["msg"]
     assert "A2" not in ids(regras_de([card([txt(trecho={"sublinhado": True})])], [med("p1")]))
 
 
+def _tarja(id):
+    return {"id": id, "tipo": "tarja", "x": 0, "y": 0, "l": 0, "a": 0, "cor": "acento",
+            "texto": {"tam": 40, "papel": "detalhe", "trechos": [{"t": "oi", "voz": "conversa"}]}}
+
+
 def test_a2_tarja_e_cor_diferente():
-    tarja = {"id": "t", "tipo": "tarja", "x": 0, "y": 0, "l": 0, "a": 0, "cor": "acento",
-             "texto": {"tam": 40, "papel": "detalhe", "trechos": [{"t": "oi", "voz": "conversa"}]}}
     p = txt(t="um texto comprido normal")
     p["trechos"].append({"t": "destaque", "voz": "conversa", "cor": "#ff0000"})
-    assert "A2" in ids(regras_de([card([tarja, p])], [med("p1")]))
+    assert "A2" not in ids(regras_de([card([_tarja("t1"), p])], [med("p1")]))           # dois: pode
+    assert "A2" not in ids(regras_de([card([_tarja("t1"), _tarja("t2"), p])], [med("p1")]))   # três: pode
+    assert "A2" in ids(regras_de([card([_tarja("t1"), _tarja("t2"), _tarja("t3"), p])], [med("p1")]))
 
 
 def _a3(pecas, medidas=(), marca=None, **kw):

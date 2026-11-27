@@ -14,13 +14,14 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import buscar, conferir, fontes, foto, furo, marca, previa, projeto, referencia, render  # noqa: E402
+from motor import buscar, conferir, fontes, foto, furo, marca, previa, projeto, referencia, render, repertorio  # noqa: E402
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
 from motor.projeto import ErroProjeto  # noqa: E402
 from motor.referencia import ErroReferencia  # noqa: E402
 from motor.render import ErroFonteFaltando, ErroRender  # noqa: E402
+from motor.repertorio import ErroRepertorio  # noqa: E402
 
 
 def _json(texto):
@@ -379,8 +380,44 @@ def registrar_referencia(sub):
     p.set_defaults(func=_referencia_estilo)
 
 
+def _repertorio_listar(a):
+    lista = repertorio.listar()
+    if a.json or a.json_geral:
+        _mostrar(dict({"existe": lista is not None, "pasta": repertorio.pasta()},
+                      **(lista or {"catalogos": [], "elementos": []})))
+    else:
+        print(repertorio.descrever(lista))
+
+
+def _repertorio_guardar(a):
+    r = repertorio.guardar(a.origem)
+    print("\n".join("guardado: " + n for n in r["guardados"]))
+    for nome, motivo in r["recusados"]:
+        print("ficou de fora: %s (%s)" % (nome, motivo))
+
+
+def registrar_repertorio(sub):
+    rp = sub.add_parser("repertorio", help="a sua gaveta particular de formas e elementos (sem ação: lista)")
+    rp.add_argument("--json", action="store_true", dest="json_geral", help="a lista em JSON")
+    rp.set_defaults(func=_repertorio_listar, json=False)
+    acoes = rp.add_subparsers(dest="acao", metavar="ação")
+    p = acoes.add_parser("listar", help="os catálogos (nome, tamanho, título) e os elementos da gaveta")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_repertorio_listar)
+    p = acoes.add_parser("mostrar", help="imprime um catálogo da gaveta")
+    p.add_argument("nome", help="o nome do catálogo, com ou sem .md")
+    p.set_defaults(func=lambda a: print(repertorio.mostrar(a.nome), end=""))
+    p = acoes.add_parser("guardar", help="copia catálogos .md, imagens e SVGs pra gaveta (o de mesmo nome é trocado)")
+    p.add_argument("origem", nargs="+", help="arquivo ou pasta")
+    p.set_defaults(func=_repertorio_guardar)
+    p = acoes.add_parser("usar", help="copia um elemento da gaveta pro projeto e imprime o caminho pra peça")
+    p.add_argument("prj")
+    p.add_argument("elemento")
+    p.set_defaults(func=lambda a: print(repertorio.usar(a.prj, a.elemento)))
+
+
 REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
-                 registrar_conferir, registrar_previa, registrar_referencia]
+                 registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio]
 
 
 def main(argv=None):
@@ -394,7 +431,7 @@ def main(argv=None):
     except ErroFonteFaltando as e:
         print(str(e), file=sys.stderr)
         return 3
-    except (ErroProjeto, ErroMarca, ErroFonte, ErroRender, ErroFoto, ErroReferencia) as e:
+    except (ErroProjeto, ErroMarca, ErroFonte, ErroRender, ErroFoto, ErroReferencia, ErroRepertorio) as e:
         print(str(e), file=sys.stderr)
         return 2
     except Exception as e:  # defeito do plugin: uma linha simples; o traceback só pra quem pedir

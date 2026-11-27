@@ -306,12 +306,16 @@ def _destaques(ctx, p):
     return n
 
 
+DESTAQUES_DE_RUIDO = 4    # mais de um destaque pode (um manda, os outros apoiam); a partir daqui é ruído
+
+
 def _a2(ctx):
     for i, card in enumerate(ctx.cards):
         total = sum(_destaques(ctx, p) for p, _ in ctx.textos(card))
-        if total > 1:
-            yield _achado("aviso", "A2", card, None, "O %s tem %d destaques (sublinhado, marca-texto, cor diferente, tarja): fique com um só."
-                          % (_nome_card(i, card), total))
+        if total >= DESTAQUES_DE_RUIDO:
+            yield _achado("aviso", "A2", card, None,
+                          "O %s tem %d destaques (sublinhado, marca-texto, cor diferente, tarja): com quatro ou mais já "
+                          "é ruído. Deixe um mandar e só o que apoia ele; tire o resto." % (_nome_card(i, card), total))
 
 
 def _ate_as_bordas(caixa):
@@ -767,21 +771,26 @@ def regras(projeto, medidas, analises, fundos, fotos=None):
 
 # ---------------------------------------------------------------- tudo junto
 
-def _da_marca(arquivo):
-    """O arquivo vem de marca/ (textura, elemento, logo)? Vale o caminho normalizado: `./marca/x` também é."""
-    return posixpath.normpath(arquivo.replace("\\", "/")).startswith("marca/")
+PASTAS_SEM_ANALISE = ("marca", "repertorio")   # o que a marca trouxe e o que veio da gaveta particular
+
+
+def _sem_analise(arquivo):
+    """O arquivo vem de marca/ (textura, elemento, logo) ou de repertorio/ (elemento da gaveta)? Vale o caminho
+    normalizado: `./marca/x` também é."""
+    partes = posixpath.normpath(arquivo.replace("\\", "/")).split("/")
+    return len(partes) > 1 and partes[0] in PASTAS_SEM_ANALISE
 
 
 def _fotos_usadas(projeto):
-    """Os arquivos de foto que os cards usam, sem repetir. Só o que vem de marca/ (textura, elemento) fica de
-    fora: não tem rosto pra proteger nem área calma pra medir. Todo o resto vai pra análise, e o que ela não
+    """Os arquivos de foto que os cards usam, sem repetir. Só o que vem de marca/ ou de repertorio/ (textura,
+    elemento) fica de fora: não tem rosto pra proteger nem área calma pra medir. Todo o resto vai pra análise, e o que ela não
     conseguir abrir sai no A0 (`./fotos/x.jpg` e `Fotos/x.jpg` são fotos escritas de outro jeito, não exceção)."""
     usadas = []
     for card in projeto["cards"]:
         itens = ([card["fundo"]] if card.get("fundo", {}).get("tipo") == "foto" else []) + \
             [p for p in card.get("pecas", []) if p["tipo"] in ("foto", "recorte")]
         for f in itens:
-            if f.get("arquivo") and not _da_marca(f["arquivo"]) and f["arquivo"] not in usadas:
+            if f.get("arquivo") and not _sem_analise(f["arquivo"]) and f["arquivo"] not in usadas:
                 usadas.append(f["arquivo"])
     return usadas
 

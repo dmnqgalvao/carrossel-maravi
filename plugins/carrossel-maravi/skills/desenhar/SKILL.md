@@ -26,8 +26,8 @@ Canva e vídeo no card. Por enquanto os ajustes são no chat e a entrega são PN
   abreviações deste texto, e nada fica guardado entre um comando e outro.
 - Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`, `conceitos.md`, `referencia.md`, `pecas.md`).
 - Projetos: `./carrossel-maravi/<nome>/` na pasta atual, com `projeto.json`, `fotos/`, `marca/`
-  (logo e elementos da marca), `previa/` e `exportados/`.
-- Marcas salvas, referências e fontes que a pessoa mandou: `~/.carrossel-maravi/`.
+  (logo e elementos da marca), `repertorio/` (o que veio da gaveta), `previa/` e `exportados/`.
+- Marcas salvas, referências, fontes e a gaveta particular (`repertorio/`): `~/.carrossel-maravi/`.
 
 ## 1. Preparar
 
@@ -136,6 +136,13 @@ campos da marca e as medidas), `base/conteudo-para-forma.md` (as três formas de
 e uma receita por tipo de conteúdo, com exemplos pra adaptar) e `base/conceitos.md`
 (o conceito visual). Se a marca tem estilo aprendido, leia também: `cm referencia estilo <marca>`.
 Onde o estilo e as regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra.
+
+Logo antes de escolher as formas, rode `cm repertorio`: é a gaveta particular dela, com os templates e
+elementos que ela guardou (`cm repertorio guardar <arquivo ou pasta>…` põe coisa nova lá). Se tiver catálogo,
+leia o que serve a esta copy com `cm repertorio mostrar <nome>`: uma forma de lá pode entrar, adaptada às regras
+daqui; um elemento entra com `cm repertorio usar "$PRJ" <elemento>`, que copia pro projeto e imprime o caminho
+pra peça `desenho` ou `foto` (`cm repertorio listar --json` dá a lista crua). O que está na gaveta é material
+dela: não copie pra fora do computador dela nem cite (nome de pack, de autor, de página) em nada que vá pro público.
 
 1. **Classifique cada card** pela tabela do começo de `conteudo-para-forma.md` e olhe a sequência
    inteira: que foto abre e que foto fecha, o que alterna de um card pro outro, onde entra um respiro.
