@@ -96,12 +96,11 @@ substitui a marca inteira. Pra mexer numa marca salva, mude só o campo, com
 só o que veio muda, e `"+ texto"` acrescenta uma observação. A mudança vale pra todos os projetos da
 marca dali em diante (diga isso à pessoa); o projeto aberto pega com `marca aplicar` de novo.
 
-**Nova, com referência** (link do Canva, prints do Instagram, pasta de designs). Siga
-`base/referencia.md` inteiro antes de qualquer card. Em resumo:
-`cm referencia guardar <marca> <pdf, imagem ou pasta>… [--rotulo R] [--paginas A-B]` guarda e
-mede; você abre todas as folhas que ele imprime, escreve o `estilo.md`, mostra pra pessoa, grava
-com `cm referencia estilo <marca> --gravar estilo.md` e salva a identidade com `cm marca criar`.
-(`cm referencia listar <marca>` mostra o que já foi guardado.) Só depois componha.
+**Nova, com referência** (link do Drive, do Canva ou do Instagram, prints, pasta de designs). Siga
+`base/referencia.md` inteiro antes de qualquer card. Em resumo: `cm referencia trazer <marca> <link, pdf,
+imagem ou pasta>… [--rotulo R]` traz e mede (só arquivo local: `cm referencia guardar`); você abre todas as
+folhas, escreve o `estilo.md`, mostra pra pessoa, grava com `cm referencia estilo <marca> --gravar estilo.md`
+e salva a identidade com `cm marca criar`. (`cm referencia listar <marca>` mostra o que já veio.) Só depois componha.
 
 Em qualquer caso:
 
@@ -333,6 +332,7 @@ Diga em que pasta ficaram; os números são a ordem de postar. Exportar de novo 
 | 1 | o `cm conferir` achou erro de design |
 | 2 | erro do projeto, da marca, da foto, da referência ou do desenho: a frase diz o que corrigir |
 | 3 | falta o arquivo de uma fonte (no `cm fonte conferir` e ao desenhar) |
+| 4 | o motor não traz esse link sozinho: a frase diz o que você faz (navegador da pessoa, conector, ou pedir os arquivos) |
 | 70 | defeito do plugin: não repita o comando; conte pra pessoa o que saiu e que é um erro do plugin |
 
 - **"falta o arquivo da fonte: X"**: a marca pede uma fonte que o computador não tem (ou que o

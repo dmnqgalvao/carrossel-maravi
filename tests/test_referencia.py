@@ -200,8 +200,42 @@ def test_listar(dados, tmp_path):
     pdf = fazer_pdf(tmp_path / "a.pdf", [[("a", 81, 200, 30)]] * 2)
     referencia.guardar("m", [pdf])
     referencia.guardar("m", [fazer_png(tmp_path / "x.png", (1, 2, 3))])
-    assert referencia.listar("m") == [{"rotulo": "ref-1", "paginas": 2, "medidas_de_texto": True},
-                                      {"rotulo": "ref-2", "paginas": 1, "medidas_de_texto": False}]
+    assert referencia.listar("m") == [{"rotulo": "ref-1", "paginas": 2, "medidas_de_texto": True, "de": None},
+                                      {"rotulo": "ref-2", "paginas": 1, "medidas_de_texto": False, "de": None}]
+
+
+def test_guardar_grava_origem_json(dados, tmp_path):
+    pdf = fazer_pdf(tmp_path / "a.pdf", [[("a", 81, 200, 30)]] * 3)
+    png = fazer_png(tmp_path / "001.png", (1, 2, 3))
+    info = referencia.guardar("m", [png, pdf], proveniencia={"de": ["https://exemplo.com/a.jpg", str(pdf)],
+                                                             "nomes": {png: "a.jpg"}})
+    with open(os.path.join(info["pasta"], "origem.json"), encoding="utf-8") as f:
+        o = json.load(f)
+    assert set(o) == {"trazido_em", "de", "arquivos"} and len(o["trazido_em"]) == 10
+    assert o["de"] == ["https://exemplo.com/a.jpg", str(pdf)]
+    assert o["arquivos"] == [{"nome": "a.jpg", "paginas": [1, 1]}, {"nome": "a.pdf", "paginas": [2, 4]}]
+    info = referencia.guardar("m", [pdf], paginas=(2, 3), proveniencia={"de": [str(pdf)]})
+    with open(os.path.join(info["pasta"], "origem.json"), encoding="utf-8") as f:
+        assert json.load(f)["arquivos"] == [{"nome": "a.pdf", "paginas": [2, 3]}]
+    sem = referencia.guardar("m", [pdf])                          # sem proveniência: sem origem.json
+    assert not os.path.exists(os.path.join(sem["pasta"], "origem.json"))
+
+
+def test_listar_mostra_de_onde_veio(dados, tmp_path):
+    png = fazer_png(tmp_path / "x.png", (1, 2, 3))
+    referencia.guardar("m", [png], rotulo="post-1", proveniencia={"de": ["https://www.instagram.com/p/ABC123/"]})
+    referencia.guardar("m", [png], rotulo="solto")
+    os.makedirs(os.path.join(dados, "marcas", "m", "referencias", "quebrado"))
+    with open(os.path.join(dados, "marcas", "m", "referencias", "quebrado", "medidas.json"), "w") as f:
+        f.write("[]")
+    with open(os.path.join(dados, "marcas", "m", "referencias", "quebrado", "origem.json"), "w") as f:
+        f.write("{nao e json")
+    assert [(r["rotulo"], r["de"]) for r in referencia.listar("m")] == [
+        ("post-1", ["https://www.instagram.com/p/ABC123/"]), ("quebrado", None), ("solto", None)]
+    r = rodar(dados, "referencia", "listar", "m")
+    assert r.returncode == 0
+    assert r.stdout.splitlines()[0] == "post-1: 1 páginas, só imagem, de https://www.instagram.com/p/ABC123/"
+    assert r.stdout.splitlines()[2] == "solto: 1 páginas, só imagem"
 
 
 def test_origem_inexistente_da_erro_claro(dados, tmp_path):

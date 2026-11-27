@@ -222,7 +222,7 @@ def test_referencia_tem_as_secoes():
     for n, (titulo, trecho) in enumerate(zip(titulos, esperado), 1):
         assert titulo.startswith("%d. " % n) and trecho in titulo, "ponto %d: %r" % (n, titulo)
     for comando in ("cm referencia guardar", "cm referencia estilo", "cm referencia listar", "--gravar",
-                    "--paginas", "cm marca criar", "estilo.md"):
+                    "--paginas", "cm marca criar", "estilo.md", "cm referencia trazer", "código 4"):
         assert comando in texto, "referencia.md não cita `%s`" % comando
     for secao in ("Identidade", "Capa", "Miolo", "Fecho", "Ritmo", "Fotos", "Recursos", "Nunca", "Medidas"):
         assert "`## %s`" % secao in texto, "referencia.md não descreve a seção %s do estilo.md" % secao

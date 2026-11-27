@@ -14,7 +14,8 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import buscar, conferir, fontes, foto, furo, marca, previa, projeto, referencia, render, repertorio  # noqa: E402
+from motor import (buscar, conferir, fontes, foto, furo, marca, origens, previa, projeto, referencia,  # noqa: E402
+                   render, repertorio)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -342,10 +343,25 @@ def _referencia_guardar(a):
     print(referencia.descrever(r["resumo"]))
 
 
+def _referencia_trazer(a):
+    paginas = _intervalo(a.paginas) if a.paginas else None
+    r = origens.trazer(a.marca, a.origem, a.rotulo, paginas, a.de)
+    if a.json:
+        _mostrar(r)
+    elif r["guardado"]:
+        print("\n".join(r["guardado"]["folhas"]))
+        print(referencia.descrever(r["guardado"]["resumo"]))
+    for p in r["pendentes"]:
+        print("%s: %s" % (p["origem"], p["frase"]), file=sys.stderr)
+    if r["pendentes"]:
+        a.saida = 4
+
+
 def _referencia_listar(a):
     for r in referencia.listar(a.marca):
-        print("%s: %d páginas, %s" % (r["rotulo"], r["paginas"],
-                                      "com medidas de texto" if r["medidas_de_texto"] else "só imagem"))
+        print("%s: %d páginas, %s%s" % (r["rotulo"], r["paginas"],
+                                        "com medidas de texto" if r["medidas_de_texto"] else "só imagem",
+                                        ", de " + ", ".join(r["de"]) if r["de"] else ""))
 
 
 def _referencia_estilo(a):
@@ -371,7 +387,16 @@ def registrar_referencia(sub):
     p.add_argument("--paginas", metavar="A-B", help="só estas páginas, de um PDF único (o limite é 600 por chamada)")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=_referencia_guardar)
-    p = rf.add_parser("listar", help="as referências guardadas da marca")
+    p = rf.add_parser("trazer", help="traz links (Drive, imagem, PDF), arquivos e pastas e guarda como o guardar; "
+                      "o que não traz sozinho sai em stderr com o que fazer (código 4)")
+    p.add_argument("marca")
+    p.add_argument("origem", nargs="+", help="link, PDF, imagem ou pasta de imagens")
+    p.add_argument("--rotulo", help="nome da referência (padrão: ref-1, ref-2…; repetir substitui)")
+    p.add_argument("--paginas", metavar="A-B", help="só estas páginas, de um PDF único (o limite é 600 por chamada)")
+    p.add_argument("--de", metavar="endereço", help="o link de onde vieram os arquivos (prints de um post)")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_referencia_trazer)
+    p = rf.add_parser("listar", help="as referências guardadas da marca (e de que link vieram)")
     p.add_argument("marca")
     p.set_defaults(func=_referencia_listar)
     p = rf.add_parser("estilo", help="mostra o estilo.md da marca, ou grava um novo com --gravar")

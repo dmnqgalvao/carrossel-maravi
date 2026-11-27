@@ -6,23 +6,27 @@ O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto
 
 ## 1. De onde vêm as referências
 
-O motor só recebe arquivos locais. Buscar, exportar e baixar é com você e com as suas ferramentas, e nada disso entra no repositório nem num projeto: a pasta de referências fica na pasta de dados da pessoa, porque pode ter trabalho de terceiros.
+A pasta de referências fica na pasta de dados da pessoa, nunca no repositório nem num projeto, porque pode ter trabalho de terceiros. O motor traz sozinho o que é público e direto; o que pede login ele não tenta (nem entrar por conta de terceiros, nem raspar a página) e devolve pra você com o que fazer.
 
-- **Link do Canva.** Se esta sessão tem o conector do Canva, exporte o design em PDF por ele, em lotes de 50 páginas (um PDF pesado falha no meio e você perde o lote todo), e baixe os arquivos. Se não tem, peça pra pessoa baixar em PDF no Canva (Compartilhar, Baixar, PDF) e mandar o arquivo. Prefira PDF a imagem: só o PDF deixa você medir.
-- **Instagram.** Peça prints ou imagens salvas dos posts, de preferência carrosséis inteiros, na ordem. Sem login não dá pra ler o Instagram de forma confiável, e você não tenta burlar isso: nem entrar por conta de terceiros, nem raspar a página. Se a pessoa só tem o link, explique e peça os prints.
-- **Pasta de imagens.** Vale a pasta inteira (só o primeiro nível). Os nomes ordenam as páginas, então peça `01.png`, `02.png`… quando a ordem importa.
+| o que a pessoa mandou | o que você faz |
+|---|---|
+| link do Google Drive (pasta ou arquivo), link direto de imagem ou PDF | passe o link pro `cm referencia trazer` |
+| link do Instagram, do Pinterest, do Canva ou de uma página qualquer | passe o link também; se o comando sair com o código 4, faça o que a frase diz (navegador da pessoa, conector do Canva, ou pedir os arquivos) |
+| PDF, prints, imagens ou pasta deles | passe os caminhos |
+
+Do Canva, prefira sempre o PDF (pelo conector, em lotes de 50 páginas: um PDF pesado falha no meio e você perde o lote todo; sem conector, a pessoa baixa em Compartilhar, Baixar, PDF): só o PDF deixa você medir. Do Instagram, peça carrosséis inteiros, na ordem. Numa pasta de imagens vale só o primeiro nível, e os nomes ordenam as páginas: peça `01.png`, `02.png`… quando a ordem importa.
 
 Quanto mais carrosséis inteiros, melhor: um post só mostra uma decisão, dez mostram o hábito. Pergunte quais são os mais recentes e quais ela mais gosta, porque marca muda de estilo com o tempo.
 
 ## 2. Guardar e olhar tudo
 
 ```
-cm referencia guardar <marca> <origem>… [--rotulo R] [--paginas A-B]
+cm referencia trazer <marca> <link, pdf, imagem ou pasta>… [--rotulo R] [--paginas A-B] [--de <link>]
 ```
 
-A marca não precisa existir ainda. Cada chamada cria `referencias/<rótulo>/` com as páginas (`paginas/pNNN.jpg`), as folhas de contato (`folhas/`), `medidas.json` e `resumo.json`; sem `--rotulo` sai `ref-1`, `ref-2`…, e repetir um rótulo substitui aquela pasta. A numeração segue a ordem das origens que você deu e, dentro do PDF, a ordem das páginas. O limite é 600 páginas por chamada: num PDF maior, rode em partes (`--paginas 1-200`, depois `201-400`); `--paginas` só vale com um PDF único e os números das páginas continuam os do PDF.
+A marca não precisa existir ainda. Cada chamada cria `referencias/<rótulo>/` com as páginas (`paginas/pNNN.jpg`), as folhas de contato (`folhas/`), `medidas.json`, `resumo.json` e `origem.json` (de que link ou arquivo veio cada página); sem `--rotulo` sai `ref-1`, `ref-2`…, e repetir um rótulo substitui aquela pasta. A numeração segue a ordem das origens que você deu e, dentro do PDF, a ordem das páginas. O limite é 600 páginas e 60 arquivos baixados por chamada: num PDF maior, rode em partes (`--paginas 1-200`, depois `201-400`); `--paginas` só vale com um PDF único e os números das páginas continuam os do PDF. Prints que você salvou de um post entram como pasta, com `--de <link do post>` pra ficar anotado de onde vieram. Saída 0: trouxe tudo. Saída 2: erro em alguma origem, nada foi guardado, e a frase diz o que corrigir. Saída com código 4: guardou o que deu e escreveu, uma linha por origem, o que você faz com cada link que ele não traz sozinho. Só com arquivos do computador, `cm referencia guardar <marca> <pdf, imagem ou pasta>…` faz o mesmo, sem rede.
 
-O comando imprime os caminhos das folhas, uma por linha (20 páginas cada), e o resumo. **Abra todas as folhas como imagem.** O resumo não substitui o olho: ele diz que a fonte do título tem 72 px, e só a folha mostra que a capa é uma foto com uma palavra gigante. Pule uma folha e você descreve a marca pela metade. `cm referencia listar <marca>` mostra o que já foi guardado.
+O comando imprime os caminhos das folhas, uma por linha (20 páginas cada), e o resumo. **Abra todas as folhas como imagem.** O resumo não substitui o olho: ele diz que a fonte do título tem 72 px, e só a folha mostra que a capa é uma foto com uma palavra gigante. Pule uma folha e você descreve a marca pela metade. `cm referencia listar <marca>` mostra o que já foi guardado e de que link veio.
 
 ## 3. O que separar
 

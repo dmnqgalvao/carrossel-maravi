@@ -1,11 +1,13 @@
 """Referências de uma marca: guarda e mede designs existentes pra o modelo aprender o estilo deles.
 
-Entra arquivo local (PDF do Canva, prints e imagens do Instagram, pastas deles). Nada vai pra rede e
-nada é gravado fora de `<dados>/marcas/<slug>/`. Em `referencias/<rótulo>/` ficam as páginas
+Entra arquivo local (PDF do Canva, prints e imagens do Instagram, pastas deles); o que vem de link é
+baixado antes pelo `origens.trazer`. Este módulo não vai pra rede, e nada é gravado fora de
+`<dados>/marcas/<slug>/`. Em `referencias/<rótulo>/` ficam as páginas
 (540 px de largura), as folhas de contato, as medidas por página e um resumo. O estilo que o modelo
 escreve depois fica em `<dados>/marcas/<slug>/estilo.md`.
 """
 
+import datetime
 import json
 import os
 import re
@@ -234,11 +236,27 @@ def _rotulo(raiz, rotulo):
     return limpo
 
 
-def guardar(nome_marca, origens, rotulo=None, paginas=None):
+def _origem_json(proveniencia, ocupadas):
+    """O `origem.json`: de onde veio e que páginas cada arquivo ocupou. `proveniencia`: {"de": [...],
+    "nomes": {caminho: nome pra mostrar}}; `ocupadas`: [(arquivo, número da página)] na ordem."""
+    nomes = proveniencia.get("nomes") or {}
+    arquivos = []
+    for arquivo, numero in ocupadas:
+        nome = nomes.get(arquivo, os.path.basename(arquivo))
+        if arquivos and arquivos[-1]["_arquivo"] == arquivo:
+            arquivos[-1]["paginas"][1] = numero
+        else:
+            arquivos.append({"_arquivo": arquivo, "nome": nome, "paginas": [numero, numero]})
+    return {"trazido_em": datetime.date.today().isoformat(), "de": list(proveniencia.get("de") or []),
+            "arquivos": [{"nome": a["nome"], "paginas": a["paginas"]} for a in arquivos]}
+
+
+def guardar(nome_marca, origens, rotulo=None, paginas=None, proveniencia=None):
     """Guarda e mede as referências em `<dados>/marcas/<slug>/referencias/<rótulo>/`.
 
     `origens`: PDFs, imagens ou pastas (sem descer). `paginas`: (de, até) de um PDF só, com os
-    números originais das páginas. Devolve {"pasta", "paginas", "folhas", "resumo"}."""
+    números originais das páginas. `proveniencia` ({"de": [origens como a pessoa deu], "nomes":
+    {caminho: nome}}) grava o `origem.json`. Devolve {"pasta", "paginas", "folhas", "resumo"}."""
     raiz = _pasta_referencias(nome_marca)
     arquivos = _expandir(origens)
     plano = _plano(arquivos, paginas, origens)
@@ -247,7 +265,7 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None):
     tmp = tempfile.mkdtemp(prefix=".tmp-", dir=raiz)
     try:
         os.makedirs(os.path.join(tmp, "paginas"))
-        medidas, numeros, fundos = [], [], Counter()
+        medidas, numeros, fundos, ocupadas = [], [], Counter(), []
         doc, doc_de = None, None
         try:
             for i, (arquivo, num_pdf) in enumerate(plano):
@@ -270,6 +288,7 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None):
                 fundos.update(marca.cores_dominantes(img, 3)[:2])
                 medidas.append(medida)
                 numeros.append(numero)
+                ocupadas.append((arquivo, numero))
         finally:
             if doc is not None:
                 doc.close()
@@ -277,6 +296,8 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None):
         resumo = _resumo(medidas, fundos)
         _gravar_json(os.path.join(tmp, "medidas.json"), medidas)
         _gravar_json(os.path.join(tmp, "resumo.json"), resumo)
+        if proveniencia is not None:
+            _gravar_json(os.path.join(tmp, "origem.json"), _origem_json(proveniencia, ocupadas))
         destino = os.path.join(raiz, rotulo)
         if os.path.isdir(destino):
             shutil.rmtree(destino)
@@ -291,8 +312,18 @@ def guardar(nome_marca, origens, rotulo=None, paginas=None):
     return {"pasta": destino, "paginas": len(medidas), "folhas": folhas, "resumo": resumo}
 
 
+def _de(arquivo):
+    try:
+        with open(arquivo, encoding="utf-8") as f:
+            de = json.load(f).get("de")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return de if isinstance(de, list) else None
+
+
 def listar(nome_marca):
-    """[{"rotulo", "paginas", "medidas_de_texto"}] das referências guardadas, na ordem dos rótulos."""
+    """[{"rotulo", "paginas", "medidas_de_texto", "de"}] das referências guardadas, na ordem dos rótulos.
+    `de` é a lista de origens do `origem.json` (None quando a referência veio do `guardar` sem ele)."""
     raiz = _pasta_referencias(nome_marca)
     if not os.path.isdir(raiz):
         return []
@@ -303,7 +334,8 @@ def listar(nome_marca):
             continue
         with open(arq, encoding="utf-8") as f:
             medidas = json.load(f)
-        saida.append({"rotulo": nome, "paginas": len(medidas), "medidas_de_texto": any(m["textos"] for m in medidas)})
+        saida.append({"rotulo": nome, "paginas": len(medidas), "medidas_de_texto": any(m["textos"] for m in medidas),
+                      "de": _de(os.path.join(raiz, nome, "origem.json"))})
     return saida
 
 
