@@ -179,6 +179,8 @@ def test_parar_mata_a_exportacao(prj, monkeypatch):
     original = subprocess.Popen
 
     def popen(cmd, **kw):
+        if cmd[:1] != [sys.executable]:   # o taskkill do parar (no Windows) passa direto
+            return original(cmd, **kw)
         p = original([sys.executable, "-c", "import time; time.sleep(60)"], **kw)
         abertos.append((p, kw))
         return p

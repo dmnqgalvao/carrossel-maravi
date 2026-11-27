@@ -62,8 +62,26 @@ jobs:
           grep -q "itálico · vem com o plugin" fontes.txt   # a saída chega em UTF-8 (no Windows também)
 
       - name: testes sem navegador
-        run: '"$PY" -m pytest -m "not navegador" -rs -q -p no:cacheprovider'
+        id: sem_navegador
+        run: '"$PY" -m pytest -m "not navegador" -rs -q -p no:cacheprovider --junitxml=junit-sem-navegador.xml'
+
+      - name: falhas sem navegador (anotação)
+        if: failure() && steps.sem_navegador.outcome == 'failure'
+        run: python .github/anotar_falhas.py junit-sem-navegador.xml "falhas (${{ runner.os }} ${{ matrix.python }} sem navegador)"
 
       - name: testes com navegador
+        id: com_navegador
         if: success() || failure()
-        run: '"$PY" -m pytest -m navegador -rs -q -p no:cacheprovider'
+        run: '"$PY" -m pytest -m navegador -rs -q -p no:cacheprovider --junitxml=junit-com-navegador.xml'
+
+      - name: falhas com navegador (anotação)
+        if: failure() && steps.com_navegador.outcome == 'failure'
+        run: python .github/anotar_falhas.py junit-com-navegador.xml "falhas (${{ runner.os }} ${{ matrix.python }} com navegador)"
+
+      - name: junit como artefato
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-${{ matrix.os }}-${{ matrix.python }}
+          path: junit-*.xml
+          if-no-files-found: ignore

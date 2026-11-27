@@ -240,6 +240,8 @@ def test_servir_abre_um_arquivo_e_o_segredo_nao_vai_no_argv(prj, monkeypatch, ca
 
     monkeypatch.setattr(servidor.sys, "platform", "darwin")
     monkeypatch.setattr(servidor.subprocess, "run", run)
+    original = servidor.Servidor     # sem o conferidor: no Windows o parar dele chamaria o taskkill pelo mesmo run
+    monkeypatch.setattr(servidor, "Servidor", lambda pasta, porta=0: original(pasta, porta=porta, conferir=False))
     monkeypatch.setattr(servidor, "_esperar", esperar)
     monkeypatch.setattr(servidor.webbrowser, "open", lambda *a, **k: (_ for _ in ()).throw(_Para()))
     servidor.servir(prj)
@@ -373,6 +375,12 @@ def _fechar(p):
                 p.kill()
 
 
+def _da_tela(t, p):
+    """O `.tela.json` é do processo `p`? No Windows o python.exe do venv é um lançador que abre o Python de
+    verdade como outro processo: lá o pid gravado é o do filho, e o que se confere é que é um pid."""
+    return isinstance(t["pid"], int) and t["pid"] > 0 if WINDOWS else t["pid"] == p.pid
+
+
 def _tela_json(prj):
     import json
     with open(os.path.join(prj, ".tela.json"), encoding="utf-8") as f:
@@ -386,12 +394,12 @@ def test_servir_de_novo_repete_o_endereco(prj, dados):
     try:
         assert re.match(r"\Ahttp://127\.0\.0\.1:\d+/#s=\S+\Z", endereco)
         t = _tela_json(prj)
-        assert t["pid"] == p.pid and endereco == "http://127.0.0.1:%d/#s=%s" % (t["porta"], t["segredo"])
+        assert _da_tela(t, p) and endereco == "http://127.0.0.1:%d/#s=%s" % (t["porta"], t["segredo"])
         r = subprocess.run([sys.executable, os.path.join(_SKILL, "motor", "cli.py"), "servir", prj, "--sem-abrir"],
                            capture_output=True, encoding="utf-8", timeout=30, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
         assert r.returncode == 0, r.stderr
         assert "tela aberta em %s" % endereco in r.stdout and "já estava aberta" in r.stdout
-        assert _tela_json(prj)["pid"] == p.pid          # o arquivo continua o da tela de verdade
+        assert _tela_json(prj) == t                       # o arquivo continua o da tela de verdade
     finally:
         _fechar(p)
     assert p.returncode == 0
@@ -422,7 +430,7 @@ def test_tela_json_de_processo_morto_e_trocado(prj, dados, conteudo):
     p, endereco = _ligar(prj, dados)
     try:
         t = _tela_json(prj)
-        assert t["pid"] == p.pid and t["segredo"] != "velho" and "#s=velho" not in endereco
+        assert _da_tela(t, p) and t["segredo"] != "velho" and "#s=velho" not in endereco
     finally:
         _fechar(p)
 

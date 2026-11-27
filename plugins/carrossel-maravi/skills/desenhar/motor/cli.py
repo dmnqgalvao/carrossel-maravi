@@ -284,7 +284,7 @@ def _fotos(a):
         print(foto.descrever(os.path.basename(a.descartar_correcao), r))
         return
     if a.ver:
-        print(os.path.join(os.path.abspath(a.prj), foto.conferencia(a.prj)))
+        print(os.path.normpath(os.path.join(os.path.abspath(a.prj), foto.conferencia(a.prj))))
         return
     pasta = os.path.join(a.prj, "fotos")
     nomes = sorted(n for n in os.listdir(pasta) if foto.eh_foto(n)) if os.path.isdir(pasta) else []
@@ -348,7 +348,7 @@ def registrar_conferir(sub):
 def registrar_previa(sub):
     p = sub.add_parser("previa", help="folha de contato com todos os cards (imprime o caminho da imagem)")
     p.add_argument("prj")
-    p.set_defaults(func=lambda a: print(os.path.join(os.path.abspath(a.prj), previa.gerar(a.prj)["folha"])))
+    p.set_defaults(func=lambda a: print(os.path.normpath(os.path.join(os.path.abspath(a.prj), previa.gerar(a.prj)["folha"]))))
 
 
 def _intervalo(texto):
