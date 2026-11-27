@@ -61,6 +61,13 @@ jobs:
           grep -q "Plus Jakarta Sans" fontes.txt
           grep -q "itálico · vem com o plugin" fontes.txt   # a saída chega em UTF-8 (no Windows também)
 
+      # o vídeo usa o ffmpeg que o instalador trouxe (imageio-ffmpeg), não o do runner: sem ele os testes de vídeo
+      # seriam pulados calados
+      - name: ffmpeg do instalador
+        working-directory: ${{ env.SKILL }}
+        run: |
+          "$PY" -c "from motor import video; import imageio_ffmpeg; e = video.ffmpeg(); print(e); assert e == imageio_ffmpeg.get_ffmpeg_exe(), e"
+
       - name: testes sem navegador
         id: sem_navegador
         run: '"$PY" -m pytest -m "not navegador" -rs -q -p no:cacheprovider --junitxml=junit-sem-navegador.xml'

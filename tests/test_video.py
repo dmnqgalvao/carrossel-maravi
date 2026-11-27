@@ -242,3 +242,11 @@ def test_ffmpeg_sem_janela_no_windows_e_no_grupo_de_quem_chamou(monkeypatch):
     assert sistema.sem_janela() == {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
     monkeypatch.setattr(sistema, "windows", lambda: False)
     assert sistema.sem_janela() == {}     # sem sessão própria: parar o `cm exportar` leva o ffmpeg junto
+
+
+def test_o_ffmpeg_do_instalador_vem_antes_do_sistema(monkeypatch):
+    imageio_ffmpeg = pytest.importorskip("imageio_ffmpeg", reason="o instalador ainda não pôs o imageio-ffmpeg")
+    assert video.ffmpeg() == imageio_ffmpeg.get_ffmpeg_exe()
+    import shutil
+    monkeypatch.setattr(shutil, "which", lambda nome: "/nao/usa/o/do/sistema")
+    assert video.ffmpeg() == imageio_ffmpeg.get_ffmpeg_exe()
