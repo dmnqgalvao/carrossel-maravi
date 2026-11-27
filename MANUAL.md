@@ -82,12 +82,21 @@ Uma marca é salva uma vez e vale pra todos os carrosséis dela. O que informar:
 
 ## 5. As fotos
 
+**Como mandar.** As fotos que você manda são as do conteúdo, e todas entram no carrossel. Dá de três jeitos:
+
+- **anexando ou arrastando os arquivos** na mensagem;
+- **apontando uma pasta** do computador;
+- **colando o link de uma pasta ou de um arquivo do Google Drive**, aberto pra "qualquer pessoa com o link".
+
+Se uma foto tem que ir num card específico, diga na copy: "card 3: usar a foto da vitrine". Se sobrarem fotos pros cards que a copy pede, o Claude conta e propõe o que fazer (um mosaico, um card a mais, ou você escolhe), em vez de deixar alguma de fora calado. Print colado direto na conversa às vezes não chega como arquivo: se ele pedir, mande o arquivo ou o link.
+
+**Onde cada foto vai:**
+
 - **Foto de rosto:** se o material tem uma só, ela vai pra capa.
 - **Print de tela, capa de livro, produto, antes e depois:** aparecem inteiros, numa janela, sem corte e sem texto por cima.
 - **Foto de cena com espaço calmo** (céu, parede, parte escura): fica no card todo, com o texto no espaço calmo.
 - **Foto de cena sem espaço:** o card é partido, com a foto de um lado e o texto num painel liso do outro.
 
-Se quiser uma foto num card específico, diga na copy: "card 3: usar a foto da vitrine".
 
 **Ajuste de cor:** peça na conversa. "Deixa a foto do card 2 em preto e branco", "mais contraste na capa", "clareia as sombras do card 5".
 

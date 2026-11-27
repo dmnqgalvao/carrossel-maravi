@@ -43,7 +43,7 @@ python.org ou pela Microsoft Store. A primeira vez leva minutos e ocupa uns 550 
 A pessoa escreve do jeito dela. Tire do pedido:
 - **a copy**: colada na mensagem, num arquivo, ou num link (leia com as suas ferramentas; se não
   conseguir abrir, peça pra ela colar o texto);
-- **as fotos**: arquivos arrastados, uma pasta ou um link do Google Drive;
+- **as fotos**: arquivos arrastados ou anexados, uma pasta ou um link do Google Drive. Toda foto que ela manda é do conteúdo e entra no carrossel; nenhuma fica de fora sem você dizer qual e por quê (se sobram fotos pros cards, conte e proponha: mosaico, card a mais, ou ela escolhe). Foto marcada na copy ("card 3: a da vitrine") vai naquele card. Imagem colada que não chegou como arquivo você não consegue copiar: peça o arquivo, a pasta ou o link;
 - **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos ("segue esse Canva", "aprende desse perfil");
 - **pedidos soltos**: "capa com a foto da vitrine", "sem rosa", "bem limpo", "7 cards", "faz igual a esse post" (seguir card a card um post das referências: `base/referencia.md`, seção 9).
 
