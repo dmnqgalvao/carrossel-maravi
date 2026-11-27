@@ -1705,7 +1705,7 @@ def test_exemplos_obedecem_as_regras_que_ensinam():
 
 PARTES_DO_REPERTORIO = ["Quando", "Montagem", "Texto", "Foto", "O que varia", "Erro comum", "Quanto cabe"]
 # os avisos que uma forma do repertório mantém de propósito, com o motivo escrito nela
-AVISOS_DO_REPERTORIO = {("empilhado-com-etiqueta", "A11"), ("pessoa-recortada-sobre-cor", "A6")}
+AVISOS_DO_REPERTORIO = {("empilhado-com-etiqueta", "A11")}
 
 
 def _repertorio():

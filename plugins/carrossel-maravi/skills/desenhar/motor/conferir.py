@@ -491,8 +491,8 @@ def _a5(ctx):
 
 
 def _foto_ou_elemento(peca):
-    """Peça foto, ou desenho que vem de arquivo (a ilustração ou o elemento da marca)."""
-    return peca["tipo"] == "foto" or (peca["tipo"] == "desenho" and bool(peca.get("arquivo")))
+    """Peça foto ou recorte (a pessoa recortada é foto), ou desenho que vem de arquivo (a ilustração ou o elemento da marca)."""
+    return peca["tipo"] in ("foto", "recorte") or (peca["tipo"] == "desenho" and bool(peca.get("arquivo")))
 
 
 def _a6(ctx):

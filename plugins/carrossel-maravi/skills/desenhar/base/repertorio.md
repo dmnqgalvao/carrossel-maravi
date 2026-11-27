@@ -336,7 +336,7 @@ Como usar:
 
 **Texto:** título de 150 a 240, numa cor só; aparte de 40 a 46.
 
-**Foto:** o recorte sai da foto inteira (o motor gera na primeira vez que desenha, e demora um pouco por foto). Foto de pessoa nítida, sem cabelo solto contra fundo parecido, que denuncia o recorte; o `enq` escolhe o pedaço do corpo que aparece. O `conferir` avisa A6 (a capa não tem peça `foto`): o aviso fica, e você diz que a capa recortada foi escolha.
+**Foto:** o recorte sai da foto inteira (o motor gera na primeira vez que desenha, e demora um pouco por foto). Foto de pessoa nítida, sem cabelo solto contra fundo parecido, que denuncia o recorte; o `enq` escolhe o pedaço do corpo que aparece.
 
 **O que varia:** o lado da pessoa (o título vai pro lado oposto); duas pessoas lado a lado; no fecho, o recorte subindo de baixo, com a chamada em cima.
 

@@ -1125,3 +1125,9 @@ def test_rodar_projeto_real(tmp_path):
     achados = conferir.rodar(pasta)
     assert "E2" in ids(achados)
     assert all(set(a) == {"nivel", "regra", "card", "peca", "msg"} for a in achados)
+
+
+def test_a6_capa_com_pessoa_recortada_nao_avisa():
+    """A capa recortada sobre cor (variação liberada) tem pessoa: o recorte conta como foto."""
+    recorte = {"id": "r", "tipo": "recorte", "arquivo": "fotos/x.jpg", "x": 100, "y": 400, "l": 800, "a": 950}
+    assert "A6" not in ids(regras_de([card([txt(), recorte], papel="capa")]))

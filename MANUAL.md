@@ -120,7 +120,7 @@ Onde ficam as coisas:
 
 - **Cada carrossel** vira uma pasta `carrossel-maravi/<nome>/` dentro da pasta em que você está trabalhando. As imagens finais ficam em `exportados/`.
 - **Marcas, fontes que você mandou e estilos aprendidos** ficam em `~/.carrossel-maravi/`, no seu computador.
-- **A sua gaveta** (`~/.carrossel-maravi/repertorio/`) é uma pasta só sua pra guardar os templates e elementos que você comprou: catálogos de formas em texto (`.md`) e imagens ou SVGs. Peça "guarda esses templates na minha gaveta" com o arquivo ou a pasta, e o Claude olha a gaveta antes de escolher as formas de cada carrossel, e usa uma forma ou um elemento de lá quando servir. O que está nela é seu: não vai pro plugin, nem pra ninguém.
+- **A sua gaveta** (`~/.carrossel-maravi/repertorio/`) é uma pasta só sua pra guardar os templates e elementos que você comprou: catálogos de formas em texto (`.md`) e imagens ou SVGs. Peça "guarda esses templates na minha gaveta" com o arquivo ou a pasta, e o Claude olha a gaveta antes de escolher as formas de cada carrossel, e usa uma forma ou um elemento de lá quando servir. O que está nela é seu: não vai pro plugin, nem pra ninguém. Pack com subpastas se guarda uma pasta de cada vez.
 
 Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de outra pessoa.
 

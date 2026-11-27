@@ -238,9 +238,9 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
     por isso o título grande pode ir no acento claro sobre fundo claro, e o corpo não.
   - A3, margem: o bloco fica na área segura (margem em cima e embaixo, e 64 px livres acima da assinatura do pé), e
     painel, foto e elemento ou sangram ou recuam pra margem. Resolve-se recuando, nunca com letra abaixo da escala.
-  - A6, capa sem foto e sem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
-  - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um. Card com foto (em
-    janela, partido) ele não conta.
+  - A6, capa sem foto, recorte nem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
+  - A2, quatro destaques ou mais no card: é ruído. Mais de um pode (um manda, os outros apoiam); mosaico pode, de preferência 2 × 2.
+  - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um (card com foto ele não conta).
   - A8, três cards seguidos com o texto do mesmo lado: troque o lado num deles, ou faça dele um
     card partido com o painel do outro lado (`conteudo-para-forma.md`, "O bloco muda de lugar").
   - A9, card de cor com o conteúdo em menos de 38% da altura: é letra pequena pra pouco texto. Suba o
@@ -251,8 +251,8 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
     mais textura). Só fica num título de capa ou de fecho com até 6 palavras e `tam` de 90 pra cima (ou
     na peça gigante que atravessa a emenda de propósito), e você conta. Parágrafo nunca se enquadra. A capa não
     parte (nela o aviso sugere o trecho calmo, outro enquadramento ou a película); o fecho sem área calma parte.
-  - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`;
-    num card partido, a assinatura vai pro painel (seção `card-partido`).
+  - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a
+    assinatura vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde
     há área calma do tamanho do texto, foto em janela onde a foto é o conteúdo.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de
