@@ -10,6 +10,8 @@
  *   Tela.palco.selecao                 o id selecionado ("fundo", ou null)
  *   Tela.palco.desenhou()              o principal chama depois de desenhar o card aberto (ou mudar a escala)
  *   Tela.palco.redimensionar(caixa, alca, dx, dy, opcoes) -> {x, y, l, a}   a conta das alças, pura
+ *   Tela.palco.limiteDaFoto(peca, {l, a}, caixa) -> caixa   a caixa que recorta a foto, presa dentro da foto
+ *   Tela.palco.enqRecortado(peca, {l, a}, caixa) -> enq    o enquadramento que deixa a imagem parada no recorte
  *   Tela.palco.pecaNoPonto(x, y) -> id | null   a peça de cima no ponto da tela (o recorte não conta)
  *   Tela.palco.rostoNoCard(analise, peca) -> {x, y, l, a} | null   a zona do rosto de uma foto (ou fundo de foto)
  *                                      em px do card: a conta de geometria.img_para_card, sem a rotação e com a
@@ -24,7 +26,10 @@
  * 3 px move a peça ao vivo e, ao soltar, grava {"op":"peca","campos":{x,y}} com inteiros; a foto leva junto o
  * recorte dela (mesmo arquivo, mesma caixa), num lote. Setas movem 1 px (Shift: 10), juntando no desfazer.
  * Alças: texto e tarja de largura fixa só as laterais (o `a` vem medido); tarja automática nenhuma; foto,
- * forma e desenho os quatro cantos e as quatro laterais (Shift mantém a proporção). A borda oposta fica
+ * forma e desenho os quatro cantos e as quatro laterais (Shift mantém a proporção). Como no Canva, na foto (e no
+ * desenho de arquivo) o canto escala por igual, sem Shift: o pedaço visível da foto é o mesmo, só maior ou menor;
+ * o lado da foto recorta: a imagem fica parada e do mesmo tamanho (o `enq` é refeito), e a caixa não passa da
+ * borda da foto. Durante o gesto das alças a foto é redesenhada a cada quadro. A borda oposta fica
  * parada; peça girada redimensiona em volta do centro. Mínimo 20 px. O fundo não move nem redimensiona.
  */
 (function () {
@@ -323,7 +328,7 @@
       if (!c || !p) return;
       e.preventDefault();
       gesto = { tipo: "alca", alca: alca.dataset.alca, id: p.id, peca: copia(p), caixa: c, recortes: recortesDa(p),
-                x0: e.clientX, y0: e.clientY, k: escala(), andou: false };
+                img: tamanhoDaImagem(p), x0: e.clientX, y0: e.clientY, k: escala(), andou: false };
       return;
     }
     var id = pecaNoPonto(e.clientX, e.clientY);
@@ -335,11 +340,75 @@
               x0: e.clientX, y0: e.clientY, k: escala(), andou: false };
   }
 
-  // a nova caixa da peça (px do card) no meio de um gesto
+  // o tamanho natural da imagem da foto (ou do desenho de arquivo) já desenhada no palco, ou null
+  function tamanhoDaImagem(p) {
+    if (!p || !(p.tipo === "foto" || (p.tipo === "desenho" && !p.svg && p.arquivo))) return null;
+    var div = divDe(p.id);
+    var img = div && div.querySelector("img");
+    return img && img.naturalWidth ? { l: img.naturalWidth, a: img.naturalHeight } : null;
+  }
+
+  function canto(alca) {
+    return alca.length === 2;
+  }
+
+  // a nova caixa da peça (px do card) no meio de um gesto. Foto e desenho de arquivo: o canto escala por igual
+  // (o pedaço visível da foto é o mesmo); o lado da foto recorta, sem passar da borda da foto
   function caixaNova(g, dx, dy, proporcao) {
     if (g.tipo === "mover") return { x: g.caixa.x + dx, y: g.caixa.y + dy, l: g.caixa.l, a: g.caixa.a };
     var c = { x: g.caixa.x, y: g.caixa.y, l: g.caixa.l, a: g.caixa.a, rot: g.caixa.rot };
-    return redimensionar(c, g.alca, dx, dy, { proporcao: proporcao && alcasDe(g.peca) === TODAS });
+    var todas = alcasDe(g.peca) === TODAS;
+    var escala = todas && (proporcao || (g.img && canto(g.alca)));
+    var n = redimensionar(c, g.alca, dx, dy, { proporcao: escala });
+    if (g.img && g.peca.tipo === "foto" && !canto(g.alca)) n = limiteDaFoto(g.peca, g.img, n);
+    return n;
+  }
+
+  /* Onde a foto inteira cai, em px do card (no eixo da peça): {esq, cima, dir, baixo, sx, sy, k}, com
+   * k = px do card por px da imagem e (sx, sy) o canto da janela na imagem. */
+  function fotoNaCaixa(p, img) {
+    var j = window.CM.janela(img.l, img.a, p.l, p.a, p.enq || {});
+    var k = p.l / j.sl;
+    return { esq: p.x - j.sx * k, cima: p.y - j.sy * k, dir: p.x + (img.l - j.sx) * k, baixo: p.y + (img.a - j.sy) * k,
+             sx: j.sx, sy: j.sy, k: k };
+  }
+
+  // a caixa `n` (recortando a foto `p`) presa dentro da foto: não aparece vazio nem a foto estica
+  function limiteDaFoto(p, img, n) {
+    var b = fotoNaCaixa(p, img);
+    if (p.rot) {
+      // girada: o centro fica parado e a caixa cresce dos dois lados
+      var cx = n.x + n.l / 2;
+      var cy = n.y + n.a / 2;
+      var l = Math.min(n.l, 2 * Math.min(cx - b.esq, b.dir - cx));
+      var a = Math.min(n.a, 2 * Math.min(cy - b.cima, b.baixo - cy));
+      return { x: cx - l / 2, y: cy - a / 2, l: l, a: a };
+    }
+    var x0 = Math.max(n.x, b.esq);
+    var y0 = Math.max(n.y, b.cima);
+    var x1 = Math.min(n.x + n.l, b.dir);
+    var y1 = Math.min(n.y + n.a, b.baixo);
+    return { x: x0, y: y0, l: x1 - x0, a: y1 - y0 };
+  }
+
+  function arred(v, casas) {
+    var k = Math.pow(10, casas);
+    return Math.round(v * k) / k;
+  }
+
+  /* O `enq` da foto `p` recortada na caixa `q` ({x, y, l, a}, px do card): a imagem fica no mesmo lugar e no
+   * mesmo tamanho; só a borda da caixa mostra mais ou menos dela. */
+  function enqRecortado(p, img, q) {
+    var b = fotoNaCaixa(p, img);
+    var sl = q.l / b.k;
+    var sa = q.a / b.k;
+    var sx = b.sx + (q.x - p.x) / b.k;
+    var sy = b.sy + (q.y - p.y) / b.k;
+    return {
+      x: arred((sx + sl / 2) / img.l, 4),
+      y: arred((sy + sa / 2) / img.a, 4),
+      zoom: arred(Math.max(1, b.k / Math.max(q.l / img.l, q.a / img.a)), 4),
+    };
   }
 
   // os campos novos de uma peça, a partir de quanto a caixa andou (a peça guarda x da âncora e l sem a folga)
@@ -351,8 +420,39 @@
     if (g.tipo === "alca") {
       campos.l = Math.round(p.l + dl);
       if (p.tipo !== "texto" && p.tipo !== "tarja") campos.a = Math.round(p.a + (n.a - c.a));
+      // o lado da foto (e do recorte dela) recorta: o enquadramento acompanha pra imagem não andar
+      if (g.img && g.peca.tipo === "foto" && !canto(g.alca) && (p.tipo === "foto" || p.tipo === "recorte")) {
+        campos.enq = enqRecortado(p, g.img, campos);
+      }
     }
     return campos;
+  }
+
+  // a foto redesenhada a cada quadro durante o gesto das alças (a imagem acompanha a caixa, como vai ficar)
+  var previa = { op: null, quadro: false, desenhando: false };
+
+  function desenharPrevia() {
+    previa.quadro = false;
+    if (previa.desenhando || !previa.op) return;
+    var op = previa.op;
+    previa.op = null;
+    previa.desenhando = true;
+    P().previa(op).then(function () {
+      previa.desenhando = false;
+      if (previa.op && !previa.quadro) pedirQuadro();
+    });
+  }
+
+  function pedirQuadro() {
+    previa.quadro = true;
+    window.requestAnimationFrame(desenharPrevia);
+  }
+
+  function opDoGesto(g, n) {
+    var ops = [g.peca].concat(g.recortes).map(function (p) {
+      return { op: "peca", card: palco.card, peca: p.id, campos: camposNovos(g, p, n) };
+    });
+    return ops.length > 1 ? { op: "lote", ops: ops } : ops[0];
   }
 
   function aoMover(e) {
@@ -367,7 +467,11 @@
     }
     var n = caixaNova(g, dxt / g.k, dyt / g.k, e.shiftKey);
     g.ultima = n;
-    [g.peca].concat(g.recortes).forEach(function (p) {
+    if (g.tipo === "alca" && g.img) {
+      previa.op = opDoGesto(g, n);
+      if (!previa.quadro) pedirQuadro();
+    }
+    if (!(g.tipo === "alca" && g.img)) [g.peca].concat(g.recortes).forEach(function (p) {
       var div = divDe(p.id);
       if (!div) return;
       var campos = camposNovos(g, p, n);
@@ -386,10 +490,8 @@
     if (!g) return;
     if (!g.andou || !g.ultima) return;
     S().gesto = false;
-    var ops = [g.peca].concat(g.recortes).map(function (p) {
-      return { op: "peca", card: palco.card, peca: p.id, campos: camposNovos(g, p, g.ultima) };
-    });
-    var op = ops.length > 1 ? { op: "lote", ops: ops } : ops[0];
+    previa.op = null;
+    var op = opDoGesto(g, g.ultima);
     if (g.tipo === "alca" && (g.peca.tipo === "texto" || g.peca.tipo === "tarja")) {
       P().mudouMedindo(op).then(P().gravarAgora);
       return;
@@ -399,6 +501,7 @@
   }
 
   function aoCancelar() {
+    previa.op = null;
     if (gesto && gesto.andou) S().gesto = false;
     gesto = null;
     P().redesenharAberto();
@@ -454,6 +557,8 @@
     selecionar: selecionar,
     desenhou: desenhou,
     redimensionar: redimensionar,
+    limiteDaFoto: limiteDaFoto,
+    enqRecortado: enqRecortado,
     pecaNoPonto: pecaNoPonto,
     rostoNoCard: rostoNoCard,
     analises: analises,

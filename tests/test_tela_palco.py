@@ -252,3 +252,133 @@ def test_guias_no_lugar(tela):
     assert t.pagina.locator("#palco-guias .guia[data-guia=assinatura]").count() == 0
     t.pagina.locator("#guia-margem").click()
     assert t.pagina.locator("#palco-guias").is_hidden()
+
+
+# ---------------------------------------------------------------- foto: canto escala, lado recorta (como no Canva)
+
+def _cards_foto_zoom():
+    return [{"id": "c1", "papel": "meio", "fundo": {"tipo": "cor", "cor": "fundo_claro"}, "pecas": [
+        {"id": "f1", "tipo": "foto", "arquivo": "fotos/quadrantes.jpg", "x": 200, "y": 200, "l": 400, "a": 500,
+         "enq": {"x": 0.4, "y": 0.45, "zoom": 1.6}},
+        {"id": "r1", "tipo": "recorte", "arquivo": "fotos/quadrantes.jpg", "x": 200, "y": 200, "l": 400, "a": 500,
+         "enq": {"x": 0.4, "y": 0.45, "zoom": 1.6}}]}]
+
+
+def _quadrantes(pagina, srv):
+    """Uma foto 1080 × 1350 em quatro cores (vermelho, verde / azul, amarelo) e o recorte dela."""
+    im = Image.new("RGB", (1080, 1350), (220, 30, 30))
+    im.paste((30, 200, 30), (540, 0, 1080, 675))
+    im.paste((30, 30, 220), (0, 675, 540, 1350))
+    im.paste((240, 220, 20), (540, 675, 1080, 1350))
+    im.save(os.path.join(srv.pasta, "fotos", "quadrantes.jpg"))
+    caminho = os.path.join(srv.pasta, "fotos", ".analise", "quadrantes.jpg.recorte.png")
+    os.makedirs(os.path.dirname(caminho), exist_ok=True)
+    Image.new("RGBA", (1080, 1350), (0, 0, 0, 0)).save(caminho)
+
+
+_JANELA = "([p, img]) => CM.janela(img.l, img.a, p.l, p.a, p.enq)"
+
+
+def test_conta_lado_recorta_sem_mexer_na_imagem(tela):
+    t = tela(cards_de_exemplo())
+    img = {"l": 1080, "a": 1350}
+    p = {"x": 200, "y": 200, "l": 400, "a": 500, "enq": {"x": 0.4, "y": 0.45, "zoom": 1.6}}
+    r = t.pagina.evaluate("""([p, img]) => {
+      const antes = CM.janela(img.l, img.a, p.l, p.a, p.enq), k = p.l / antes.sl;
+      const ondeImg = (q, j) => { const kk = q.l / j.sl; return [q.x - j.sx * kk, q.y - j.sy * kk, kk]; };
+      // lado direito puxado 120 px pra dentro; lado esquerdo 50 px pra fora
+      const q1 = {x: 200, y: 200, l: 280, a: 500};
+      const q2 = {x: 150, y: 200, l: 450, a: 500};
+      const out = [];
+      for (const q of [q1, q2]) {
+        const enq = Tela.palco.enqRecortado(p, img, q);
+        out.push(ondeImg(q, CM.janela(img.l, img.a, q.l, q.a, enq)));
+      }
+      // puxar o lado esquerdo muito pra fora para na borda da foto
+      const lim = Tela.palco.limiteDaFoto(p, img, {x: -400, y: 200, l: 1000, a: 500});
+      return {antes: ondeImg(p, antes), depois: out, lim, bordaEsq: p.x - antes.sx * k};
+    }""", [p, img])
+    for depois in r["depois"]:
+        assert depois == pytest.approx(r["antes"], abs=0.5)
+    assert r["lim"]["x"] == pytest.approx(r["bordaEsq"], abs=0.01)
+    assert r["lim"]["x"] + r["lim"]["l"] == pytest.approx(600)
+
+
+def test_conta_canto_mantem_o_pedaco_visivel(tela):
+    t = tela(cards_de_exemplo())
+    img = {"l": 1080, "a": 1350}
+    p = {"x": 200, "y": 200, "l": 400, "a": 500, "enq": {"x": 0.4, "y": 0.45, "zoom": 1.6}}
+    n = t.pagina.evaluate("([p]) => Tela.palco.redimensionar(p, 'se', 120, 0, {proporcao: true})", [p])
+    antes = t.pagina.evaluate(_JANELA, [p, img])
+    depois = t.pagina.evaluate(_JANELA, [dict(p, l=n["l"], a=n["a"]), img])
+    assert n["l"] / n["a"] == pytest.approx(400 / 500)
+    for k in ("sx", "sy", "sl", "sa"):
+        assert depois[k] == pytest.approx(antes[k], abs=0.01)
+
+
+def _img_na_tela(t, peca="f1"):
+    return t.pagina.evaluate("""(id) => {
+      const d = document.querySelector('#palco-card .peca[data-id="' + id + '"]');
+      const i = d.querySelector('img').getBoundingClientRect(), c = d.getBoundingClientRect();
+      return {img: [i.x, i.y, i.width, i.height], caixa: [c.x, c.y, c.width, c.height]};
+    }""", peca)
+
+
+def _relativo(g):
+    i, c = g["img"], g["caixa"]
+    return [(i[0] - c[0]) / c[2], (i[1] - c[1]) / c[3], i[2] / c[2], i[3] / c[3]]
+
+
+def test_canto_da_foto_escala_sem_cortar_e_ao_vivo(tela):
+    t = tela(_cards_foto_zoom(), antes=_quadrantes)
+    _clicar(t, 400, 450)
+    assert _selecao(t) == "f1"
+    antes = _relativo(_img_na_tela(t))
+    sx, sy = _centro(t, "#palco-camada .alca[data-alca=se]")
+    m = t.pagina.mouse
+    m.move(sx, sy)
+    m.down()
+    m.move(sx + 60, sy + 10, steps=6)       # sem Shift: o canto da foto mantém a proporção
+    t.pagina.wait_for_timeout(200)
+    no_meio = _img_na_tela(t)
+    assert no_meio["caixa"][2] > 400 * _k(t) + 5                       # a caixa já cresceu
+    assert _relativo(no_meio) == pytest.approx(antes, abs=0.01)        # e a foto cresceu junto, ao vivo
+    m.up()
+    esperar(lambda: _peca(t, "c1", "f1")["l"] != 400)
+    esperar_salvo(t.pagina)
+    f, r = _peca(t, "c1", "f1"), _peca(t, "c1", "r1")
+    assert f["l"] / f["a"] == pytest.approx(400 / 500, abs=0.01)
+    assert f["enq"] == {"x": 0.4, "y": 0.45, "zoom": 1.6}
+    assert (r["x"], r["y"], r["l"], r["a"], r["enq"]) == (f["x"], f["y"], f["l"], f["a"], f["enq"])
+    t.pagina.wait_for_timeout(200)
+    assert _relativo(_img_na_tela(t)) == pytest.approx(antes, abs=0.01)
+
+
+def test_lado_da_foto_recorta_sem_mexer_na_imagem(tela):
+    t = tela(_cards_foto_zoom(), antes=_quadrantes)
+    _clicar(t, 400, 450)
+    antes = _img_na_tela(t)["img"]
+    sx, sy = _centro(t, "#palco-camada .alca[data-alca=e]")
+    m = t.pagina.mouse
+    m.move(sx, sy)
+    m.down()
+    m.move(sx - 50, sy, steps=6)
+    t.pagina.wait_for_timeout(200)
+    assert _img_na_tela(t)["img"] == pytest.approx(antes, abs=1.5)    # ao vivo: a imagem não anda
+    m.up()
+    esperar(lambda: _peca(t, "c1", "f1")["l"] != 400)
+    esperar_salvo(t.pagina)
+    f = _peca(t, "c1", "f1")
+    assert f["l"] < 400 and (f["x"], f["y"], f["a"]) == (200, 200, 500)
+    assert _peca(t, "c1", "r1")["enq"] == f["enq"]
+    t.pagina.wait_for_timeout(200)
+    assert _img_na_tela(t)["img"] == pytest.approx(antes, abs=1.5)
+    # puxar o lado de cima bem pra fora: para na borda da foto
+    sx, sy = _centro(t, "#palco-camada .alca[data-alca=n]")
+    _arrastar_de(t, sx, sy, 0, -400)
+    esperar(lambda: _peca(t, "c1", "f1")["a"] != 500)
+    esperar_salvo(t.pagina)
+    t.pagina.wait_for_timeout(200)
+    g = _img_na_tela(t)
+    assert g["img"] == pytest.approx(antes, abs=1.5)
+    assert abs(g["caixa"][1] - g["img"][1]) <= 1.5                     # a caixa encosta no alto da foto
