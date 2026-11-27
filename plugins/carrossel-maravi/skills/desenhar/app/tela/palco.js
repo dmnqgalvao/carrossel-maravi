@@ -1,7 +1,7 @@
 /* carrossel maravi: o card aberto da tela (selecionar, arrastar, redimensionar, setas) e as guias.
  *
  * O card é desenhado pelo card.js em #palco-card, escalado por CSS. Seleção, alças e guias ficam em camadas
- * próprias por cima (#palco-guias, #palco-camada), nunca dentro da `section` do card.
+ * próprias por cima (#palco-guias, #palco-rosto, #palco-camada), nunca dentro da `section` do card.
  *
  *   Tela.palco.abrir(card_id)          abre o card no palco (a seleção some se o card é outro)
  *   Tela.palco.escala                  px de tela por px do card
@@ -11,6 +11,10 @@
  *   Tela.palco.desenhou()              o principal chama depois de desenhar o card aberto (ou mudar a escala)
  *   Tela.palco.redimensionar(caixa, alca, dx, dy, opcoes) -> {x, y, l, a}   a conta das alças, pura
  *   Tela.palco.pecaNoPonto(x, y) -> id | null   a peça de cima no ponto da tela (o recorte não conta)
+ *   Tela.palco.rostoNoCard(analise, peca) -> {x, y, l, a} | null   a zona do rosto de uma foto (ou fundo de foto)
+ *                                      em px do card: a conta de geometria.img_para_card, sem a rotação e com a
+ *                                      folga de 6% de cada lado, como o E1 do conferir
+ *   Tela.palco.analises(mapa)          as análises das fotos ({arquivo: {l, a, rosto…}}) que a guia do rosto usa
  *
  * A cada troca de seleção sai o evento `tela:selecao` no document, com {detail: {card, selecao}}; depois de cada
  * desenho do card aberto, `tela:desenhou`.
@@ -35,8 +39,9 @@
   var POSICAO = { nw: [0, 0], n: [50, 0], ne: [100, 0], e: [100, 50], se: [100, 100], s: [50, 100], sw: [0, 100], w: [0, 50] };
   var ANCORA = { centro: 0.5, dir: 1 };
   var SETAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  var FOLGA_ROSTO = 0.06; // a mesma do E1 do conferir
 
-  var palco = { card: null, selecao: null, margem: true };
+  var palco = { card: null, selecao: null, margem: true, rosto: false, analises: {} };
   var gesto = null;
 
   function el(id) {
@@ -94,6 +99,33 @@
     }
     if (rot) return { x: c.x + c.l / 2 - l / 2, y: c.y + c.a / 2 - a / 2, l: l, a: a };
     return { x: sx < 0 ? c.x + c.l - l : c.x, y: sy < 0 ? c.y + c.a - a : c.y, l: l, a: a };
+  }
+
+  // ---------------------------------------------------------------- a zona do rosto (pura)
+
+  function rostoNoCard(analise, p) {
+    if (!analise || !analise.rosto || !analise.l || !analise.a) return null;
+    var r = analise.rosto;
+    var temCaixa = p.x != null;
+    var px = temCaixa ? p.x : 0;
+    var py = temCaixa ? p.y : 0;
+    var pl = temCaixa ? p.l : CARD_L;
+    var pa = temCaixa ? p.a : CARD_A;
+    var j = window.CM.janela(analise.l, analise.a, pl, pa, p.enq || {});
+    var k = pl / j.sl;
+    var x0 = Math.max(r.x * analise.l, j.sx);
+    var y0 = Math.max(r.y * analise.a, j.sy);
+    var x1 = Math.min((r.x + r.l) * analise.l, j.sx + j.sl);
+    var y1 = Math.min((r.y + r.a) * analise.a, j.sy + j.sa);
+    if (x1 < x0 || y1 < y0) return null;
+    var l = (x1 - x0) * k;
+    var a = (y1 - y0) * k;
+    return {
+      x: px + (x0 - j.sx) * k - l * FOLGA_ROSTO,
+      y: py + (y0 - j.sy) * k - a * FOLGA_ROSTO,
+      l: l * (1 + 2 * FOLGA_ROSTO),
+      a: a * (1 + 2 * FOLGA_ROSTO),
+    };
   }
 
   // ---------------------------------------------------------------- o que está no palco
@@ -180,6 +212,33 @@
     if (g.assinatura != null) linha("assinatura", false, g.assinatura, "64 px da assinatura");
   }
 
+  // uma área tracejada sobre o rosto de cada foto (e do fundo de foto) do card aberto
+  function pintarRosto() {
+    var camada = el("palco-rosto");
+    camada.textContent = "";
+    var card = S().atual ? E().acharCard(S().atual, palco.card) : null;
+    camada.hidden = !palco.rosto || !card;
+    if (camada.hidden) return;
+    var k = escala();
+    var fotos = (card.fundo && card.fundo.tipo === "foto" ? [card.fundo] : []).concat((card.pecas || []).filter(function (p) {
+      return p.tipo === "foto";
+    }));
+    fotos.forEach(function (f) {
+      var z = rostoNoCard(palco.analises[f.arquivo], f);
+      if (!z) return;
+      var d = document.createElement("div");
+      d.className = "zona-rosto";
+      d.dataset.arquivo = f.arquivo;
+      porNaCaixa(d, z, k);
+      camada.appendChild(d);
+    });
+  }
+
+  function analises(mapa) {
+    palco.analises = mapa || {};
+    pintarRosto();
+  }
+
   function porNaCaixa(d, c, k) {
     d.style.left = c.x * k + "px";
     d.style.top = c.y * k + "px";
@@ -219,6 +278,7 @@
   function pintar() {
     if (!S().atual) return;
     pintarGuias();
+    pintarRosto();
     pintarSelecao();
   }
 
@@ -385,6 +445,11 @@
       el("guia-margem").setAttribute("aria-pressed", palco.margem ? "true" : "false");
       pintarGuias();
     });
+    el("guia-rosto").addEventListener("click", function () {
+      palco.rosto = !palco.rosto;
+      el("guia-rosto").setAttribute("aria-pressed", palco.rosto ? "true" : "false");
+      pintarRosto();
+    });
   }
 
   window.Tela = window.Tela || {};
@@ -394,6 +459,8 @@
     desenhou: desenhou,
     redimensionar: redimensionar,
     pecaNoPonto: pecaNoPonto,
+    rostoNoCard: rostoNoCard,
+    analises: analises,
   };
   Object.defineProperty(window.Tela.palco, "escala", { get: escala });
   Object.defineProperty(window.Tela.palco, "selecao", {

@@ -46,14 +46,15 @@
       <div class="palco-moldura" id="palco-moldura">
         <div class="palco-card tela-palco" id="palco-card"></div>
         <div class="palco-guias" id="palco-guias" hidden></div>
+        <div class="palco-rosto" id="palco-rosto" hidden></div>
         <div class="palco-camada" id="palco-camada"></div>
       </div>
     </div>
     <footer class="rodape">
       <span class="etiqueta">guias:</span>
       <button type="button" class="guia-botao" id="guia-margem" aria-pressed="true">margem</button>
-      <button type="button" class="guia-botao" id="guia-rosto" aria-pressed="true" disabled
-              title="a guia do rosto chega na próxima versão">rosto</button>
+      <button type="button" class="guia-botao" id="guia-rosto" aria-pressed="false"
+              title="mostra onde está o rosto em cada foto (o texto não pode ficar em cima)">rosto</button>
     </footer>
   </section>
   <aside class="coluna">
@@ -69,6 +70,7 @@
       <p class="etiqueta" id="painel-titulo">texto</p>
       <div class="painel-texto" id="painel-texto" data-painel="texto"></div>
       <div class="painel-foto" id="painel-foto" data-painel="foto" hidden></div>
+      <div class="painel-conferir" id="painel-conferir" data-painel="conferir" hidden></div>
       <p class="painel-vazio" id="painel-vazio" hidden>chega na próxima versão</p>
     </div>
   </aside>
@@ -80,6 +82,7 @@
 <script src="/app/tela/palco.js"></script>
 <script src="/app/tela/texto.js"></script>
 <script src="/app/tela/foto.js"></script>
+<script src="/app/tela/conferir.js"></script>
 <script src="/app/tela/principal.js"></script>
 </body>
 </html>

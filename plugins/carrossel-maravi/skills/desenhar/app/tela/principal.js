@@ -19,6 +19,9 @@
  *   Tela.principal.segurar(bool)        SÓ PARA TESTE: com true a fila não grava (pra simular duas mãos
  *                                       ao mesmo tempo); com false grava o que ficou
  *
+ * A cada consulta da vigia (GET /api/versao, uma por segundo) sai o evento `tela:versao` no document, com a
+ * resposta em `detail` (é por ele que o painel conferir sabe que há resultado novo).
+ *
  * Pros testes: document.documentElement.dataset ganha pronto="1" depois do primeiro desenho, versao (a
  * última gravada ou lida) e salvo="1"|"0".
  */
@@ -537,6 +540,8 @@
       .versao()
       .then(function (r) {
         var v = r.dados && r.dados.versao;
+        // quem mais olha a versão (o conferir) fica sabendo a cada consulta
+        if (r.dados) document.dispatchEvent(new CustomEvent("tela:versao", { detail: r.dados }));
         // com algo pendente, quem resolve a mudança de fora é a gravação (409 e rebase)
         if (!v || v === S.versao || ocupado() || pedida !== geracao) return null;
         var tinha = S.atual !== null;

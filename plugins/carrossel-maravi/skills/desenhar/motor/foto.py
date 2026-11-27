@@ -469,6 +469,20 @@ def analisar(pasta_prj, arquivo, refazer=False):
     return _publica(resultado)
 
 
+def analise_guardada(pasta_prj, arquivo):
+    """O mesmo que `analisar` devolve (com a correção manual), lido do que já foi guardado, sem abrir o modelo.
+    None se a foto ainda não foi analisada, ou se mudou depois da análise."""
+    try:
+        nome, caminho, pasta_analise = _caminhos(pasta_prj, arquivo)
+        cache = os.path.join(pasta_analise, nome + ".json")
+        if not os.path.isfile(caminho) or os.path.getmtime(cache) < os.path.getmtime(caminho):
+            return None
+    except (ErroFoto, OSError):
+        return None
+    guardada = _ler_json(cache)
+    return None if guardada is None else _publica(guardada)
+
+
 def _foto_do_projeto(pasta_prj, arquivo):
     """(nome, caminho da foto, caminho do JSON) de uma foto que está em fotos/; senão ErroFoto."""
     nome, caminho, pasta_analise = _caminhos(pasta_prj, arquivo)

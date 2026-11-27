@@ -151,17 +151,164 @@ class _Http(ThreadingHTTPServer):
         pass   # a página fechou a conexão no meio: nada a fazer
 
 
+CLI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cli.py")
+VIGIA_CONFERIR = 1.0      # de quanto em quanto tempo (s) o conferidor olha se o projeto mudou por fora
+TEMPO_CONFERIR = 600      # uma rodada do `cm conferir` que passa disto é dada como falha
+
+
+class Conferidor:
+    """Roda o `cm conferir <prj> --json` numa thread, sempre na última versão do projeto.
+
+        c = Conferidor(pasta).iniciar()   # já confere a versão de agora
+        c.pedir()                         # o projeto mudou: confere de novo (pedidos no meio de uma rodada viram
+                                          # uma rodada só, depois)
+        c.resultado() -> {"versao", "achados", "analises", "rodando", "erro"}
+        c.parar()
+
+    A thread também olha a versão do projeto a cada segundo e pede sozinha quando ela muda por fora (o Claude
+    rodou um `cm`). Se a versão mudou no meio de uma rodada, o resultado é jogado fora e roda de novo: o que se
+    publica é sempre o conferir da versão que diz. `rodar(pasta) -> (codigo, saida, erro)` troca o subprocesso
+    (nos testes)."""
+
+    def __init__(self, pasta, rodar=None):
+        self.pasta = pasta
+        self._rodar = rodar or self._rodar_cm
+        self._cond = threading.Condition()
+        self._pedido = False
+        self._parado = False
+        self._rodando = False
+        self._vista = None        # a versão que a última rodada (ou pedido) já cobriu
+        self._processo = None
+        self._resultado = {"versao": None, "achados": [], "analises": {}, "rodando": False, "erro": None}
+        self._linha = threading.Thread(target=self._laco, daemon=True)
+
+    def iniciar(self):
+        self._linha.start()
+        return self
+
+    def pedir(self):
+        with self._cond:
+            self._pedido = True
+            self._cond.notify()
+
+    def parar(self):
+        with self._cond:
+            self._parado = True
+            processo = self._processo
+            self._cond.notify()
+        if processo is not None and processo.poll() is None:
+            processo.kill()
+        self._linha.join(timeout=10)
+
+    def resultado(self):
+        with self._cond:
+            r = dict(self._resultado)
+            r["rodando"] = self._rodando or self._pedido
+            return r
+
+    def _versao(self):
+        try:
+            return projeto.versao(self.pasta)
+        except ErroProjeto:
+            return None
+
+    def _rodar_cm(self, pasta):
+        """(codigo, saida, erro) do `cm conferir --json` num processo à parte (que o `parar` pode matar)."""
+        with self._cond:
+            if self._parado:
+                return 70, "", "a tela fechou"
+            self._processo = subprocess.Popen([sys.executable, CLI, "conferir", pasta, "--json"],
+                                              stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            saida, erro = self._processo.communicate(timeout=TEMPO_CONFERIR)
+        except subprocess.TimeoutExpired:
+            self._processo.kill()
+            self._processo.communicate()
+            return 70, "", "o conferir demorou demais e foi interrompido"
+        finally:
+            with self._cond:
+                codigo, self._processo = self._processo.returncode, None
+        return codigo, saida.decode("utf-8", "replace"), erro.decode("utf-8", "replace")
+
+    def _analises(self):
+        """{arquivo: análise guardada} das fotos que os cards usam (só lê o que o conferir guardou)."""
+        try:
+            dados = projeto.ler(self.pasta)
+        except ErroProjeto:
+            return {}
+        saida = {}
+        for arquivo in conferir._fotos_usadas(dados):
+            a = foto.analise_guardada(self.pasta, arquivo)
+            if a is not None:
+                saida[arquivo] = a
+        return saida
+
+    def _publicar(self, versao, codigo, saida, erro):
+        achados, frase = [], None
+        if codigo in (0, 1):
+            try:
+                achados = json.loads(saida)
+            except ValueError:
+                frase = "o conferir respondeu algo que a tela não entendeu"
+            else:
+                if not isinstance(achados, list):
+                    achados, frase = [], "o conferir respondeu algo que a tela não entendeu"
+        else:
+            frase = (erro or "").strip() or "o conferir falhou (código %s)" % codigo
+        analises = self._analises()
+        with self._cond:
+            self._resultado = {"versao": versao, "achados": achados, "analises": analises, "rodando": False,
+                               "erro": frase}
+
+    def _esperar_pedido(self):
+        """Espera um pedido (ou a versão mudar por fora); False se é pra parar."""
+        with self._cond:
+            while True:
+                if self._parado:
+                    return False
+                if self._pedido:
+                    self._pedido = False
+                    self._rodando = True
+                    return True
+                self._cond.wait(VIGIA_CONFERIR)
+                if not self._pedido and not self._parado and self._versao() != self._vista:
+                    self._pedido = True
+
+    def _laco(self):
+        with self._cond:
+            self._pedido = True       # o começo: confere a versão de agora
+        while self._esperar_pedido():
+            try:
+                antes = self._versao()
+                codigo, saida, erro = self._rodar(self.pasta)
+                depois = self._versao()
+                with self._cond:
+                    self._vista = depois
+                    if antes != depois:
+                        self._pedido = True    # mudou no meio: este resultado já nasceu velho
+                        continue
+                self._publicar(depois, codigo, saida, erro)
+            except Exception as e:     # a thread não pode morrer: o erro vira a frase da lista
+                with self._cond:
+                    self._resultado = dict(self._resultado, erro="o conferir deu um erro: %s" % e)
+            finally:
+                with self._cond:
+                    self._rodando = False
+
+
 class Servidor:
     """O servidor da tela de um projeto, numa thread.
 
         srv = Servidor(pasta).iniciar()   # srv.endereco é o que se abre no navegador
         srv.parar()
-    """
 
-    def __init__(self, pasta_prj, porta=0, segredo=None, conferir=True):
+    Com `conferir=True` (o padrão) um `Conferidor` confere o projeto no começo, depois de cada gravação da tela e
+    quando ele muda por fora; `rodar_conferir` troca o subprocesso dele (nos testes)."""
+
+    def __init__(self, pasta_prj, porta=0, segredo=None, conferir=True, rodar_conferir=None):
         self.pasta = os.path.realpath(pasta_prj)
         self.segredo = segredo or secrets.token_urlsafe(32)
-        self.conferir = conferir
+        self.conferidor = Conferidor(self.pasta, rodar=rodar_conferir) if conferir else None
         self._fontes = []   # caminhos dos arquivos de fonte que /fontes/<n>/<nome> serve (refeita a cada projeto)
         self._linha = None
         # uma foto entra por vez (o nome livre é escolhido e gravado sem outra no meio) e um recorte por vez
@@ -177,6 +324,8 @@ class Servidor:
     def iniciar(self):
         self._linha = threading.Thread(target=self.http.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
         self._linha.start()
+        if self.conferidor is not None:
+            self.conferidor.iniciar()
         return self
 
     def parar(self):
@@ -184,6 +333,8 @@ class Servidor:
             self.http.shutdown()
             self._linha.join()
             self._linha = None
+            if self.conferidor is not None:
+                self.conferidor.parar()
         self.http.server_close()
 
     # ------------------------------------------------------------ o que a API devolve
@@ -219,6 +370,8 @@ class Servidor:
         Só os cards: marca, conceito e nome do projeto a tela nunca muda."""
         try:
             dados, v = projeto.gravar_cards_se(self.pasta, cards, base)
+            if self.conferidor is not None:
+                self.conferidor.pedir()
             dados = self._com_marca(dados)
             return 200, {"versao": v, "projeto": dados, "guias": conferir.guias(dados)}
         except projeto.ErroConflito as e:
@@ -242,7 +395,14 @@ class Servidor:
             v = projeto.versao(self.pasta)
         except ErroProjeto:
             v = None
-        return {"versao": v, "conferir": None, "tarefa": None}
+        c = self.dados_do_conferir()
+        return {"versao": v, "conferir": {"versao": c["versao"], "rodando": c["rodando"]}, "tarefa": None}
+
+    def dados_do_conferir(self):
+        """O que `GET /api/conferir` devolve: o último conferir publicado (de que versão) e se está rodando."""
+        if self.conferidor is None:
+            return {"versao": None, "achados": [], "analises": {}, "rodando": False, "erro": None}
+        return self.conferidor.resultado()
 
     def arquivo_da_fonte(self, n, nome):
         """O caminho do arquivo de fonte `n` da tabela, se o nome bate; None se não."""
@@ -437,6 +597,8 @@ class Servidor:
                         self._erro(500, "projeto", str(e))
                 elif rota == "/api/versao":
                     self._json(200, srv.dados_da_versao())
+                elif rota == "/api/conferir":
+                    self._json(200, srv.dados_do_conferir())
                 elif rota.startswith("/app/"):
                     caminho = srv.arquivo_do_app(rota[len("/app/"):])
                     if caminho is None:

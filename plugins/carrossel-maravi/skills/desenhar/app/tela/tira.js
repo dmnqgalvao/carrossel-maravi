@@ -8,6 +8,8 @@
  *   - no [+] do fim, acrescenta um card vazio depois do aberto, ou duplica o aberto
  *
  *   Tela.tira.desenhar(S) -> Promise   (S é o estado da tela: atual, aberto, cssFontes)
+ *   Tela.tira.marcar({card_id: "erro" | "aviso"})   a bolinha do conferir em cada miniatura (rosa-forte com
+ *                                       erro, caramelo só com aviso; sem bolinha no card que não está no mapa)
  */
 (function () {
   "use strict";
@@ -17,7 +19,8 @@
   var LIMIAR_PX = 4;
   var RECADO_MS = 6000;
 
-  var nos = {}; // id do card -> {no, alvo, etiqueta, apagar, chave}
+  var nos = {}; // id do card -> {no, alvo, etiqueta, apagar, chave, bolinha}
+  var niveis = {}; // id do card -> "erro" | "aviso" (o que o conferir achou)
   var S = null;
   var arraste = null;
   var acabouDeArrastar = false;
@@ -238,7 +241,24 @@
     apaga.addEventListener("click", function () {
       apagar(id);
     });
-    return { no: no, alvo: alvo, etiqueta: etiqueta, apagar: apaga, chave: null };
+    var bolinha = document.createElement("span");
+    bolinha.className = "bolinha";
+    bolinha.hidden = true;
+    no.appendChild(bolinha);
+    return { no: no, alvo: alvo, etiqueta: etiqueta, apagar: apaga, chave: null, bolinha: bolinha };
+  }
+
+  function pintarBolinha(id) {
+    var b = nos[id].bolinha;
+    var nivel = niveis[id];
+    b.hidden = !nivel;
+    b.className = nivel ? "bolinha bolinha-" + nivel : "bolinha";
+    b.title = nivel === "erro" ? "o conferir achou erro neste card" : nivel ? "o conferir tem aviso neste card" : "";
+  }
+
+  function marcar(mapa) {
+    niveis = mapa || {};
+    Object.keys(nos).forEach(pintarBolinha);
   }
 
   function desenhar(estado) {
@@ -253,6 +273,7 @@
       var m = nos[card.id] || (nos[card.id] = criarMiniatura(card.id));
       m.etiqueta.textContent = i + 1 + " · " + (card.papel || "");
       m.apagar.hidden = cards.length < 2;
+      pintarBolinha(card.id);
       tira.insertBefore(m.no, el("tira-fim")); // na ordem dos cards; mover não redesenha
       var chave = JSON.stringify(card) + "\n" + comum;
       if (m.chave !== chave) {
@@ -300,7 +321,7 @@
   }
 
   window.Tela = window.Tela || {};
-  window.Tela.tira = { desenhar: desenhar };
+  window.Tela.tira = { desenhar: desenhar, marcar: marcar };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();

@@ -517,6 +517,25 @@ def test_correcao_sobrevive_ao_refazer(tmp_path, prj, monkeypatch):
     assert foto.analisar(prj, "a.jpg") == r
 
 
+def test_analise_guardada_nao_roda_o_modelo(tmp_path, prj, monkeypatch):
+    falso = _usar_modelo(monkeypatch, None)
+    _foto_lisa(tmp_path, prj)
+    assert foto.analise_guardada(prj, "fotos/a.jpg") is None      # ainda não foi analisada
+    assert foto.analise_guardada(prj, "fotos/nao.jpg") is None
+    assert falso.chamadas == 0
+    rosto = {"x": 0.4, "y": 0.1, "l": 0.2, "a": 0.2}
+    corrigida = foto.corrigir(prj, "fotos/a.jpg", {"x": 0.3, "y": 0.0, "l": 0.4, "a": 1.0}, rosto)
+    chamadas = falso.chamadas
+    guardada = foto.analise_guardada(prj, "fotos/a.jpg")
+    assert guardada == corrigida and guardada["rosto"] == rosto
+    assert falso.chamadas == chamadas                               # só leu o que estava guardado
+    # a foto trocada depois da análise: o guardado não vale mais
+    t = os.path.getmtime(os.path.join(prj, "fotos", ".analise", "a.jpg.json"))
+    os.utime(os.path.join(prj, "fotos", "a.jpg"), (t + 10, t + 10))
+    assert foto.analise_guardada(prj, "fotos/a.jpg") is None
+    assert falso.chamadas == chamadas
+
+
 def test_descartar_correcao(tmp_path, prj, monkeypatch):
     falso = _usar_modelo(monkeypatch, (0.0, 0.1, 0.5, 0.9))
     _foto_lisa(tmp_path, prj)

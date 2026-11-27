@@ -6,6 +6,7 @@
  *
  *   Tela.api.ler()    -> Promise<{status, dados}>   GET /api/projeto
  *   Tela.api.versao() -> Promise<{status, dados}>   GET /api/versao
+ *   Tela.api.conferir() -> Promise<{status, dados}>   GET /api/conferir
  *   Tela.api.gravar(cards, base) -> Promise<{status, dados}>   PUT /api/projeto (só os cards, e a versão
  *                                   em que eles se basearam)
  *   Tela.api.enviarFoto(arquivo, nome) -> Promise<{status, dados}>   POST /api/fotos (os bytes da foto)
@@ -84,6 +85,9 @@
     },
     versao: function () {
       return pedir("GET", "/api/versao");
+    },
+    conferir: function () {
+      return pedir("GET", "/api/conferir");
     },
     gravar: function (cards, base) {
       return pedir("PUT", "/api/projeto", { cards: cards, base: base });

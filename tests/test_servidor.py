@@ -100,7 +100,8 @@ def test_versao_muda_quando_o_arquivo_muda(srv, prj):
     projeto.mudar_card(prj, "c2", {"fundo": {"tipo": "cor", "cor": "#00ff00"}})
     _, dados = pedido(srv, "GET", "/api/versao")
     assert dados["versao"] != v1
-    assert dados["conferir"] is None and dados["tarefa"] is None
+    # sem conferidor (conferir=False) o campo diz que não há resultado nem rodada
+    assert dados["conferir"] == {"versao": None, "rodando": False} and dados["tarefa"] is None
 
 
 def test_versao_igual_a_do_projeto(srv, prj):

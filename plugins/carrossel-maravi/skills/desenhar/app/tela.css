@@ -425,14 +425,25 @@ button {
 
 /* camadas por cima do card aberto: guias e seleção (px de tela, nunca dentro da section) */
 .palco-guias,
+.palco-rosto,
 .palco-camada {
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
 
-.palco-guias[hidden] {
+.palco-guias[hidden],
+.palco-rosto[hidden] {
   display: none;
+}
+
+/* a zona do rosto de cada foto (com a folga do E1): o texto não pode ficar aqui */
+.zona-rosto {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px dashed var(--rosa-forte);
+  border-radius: 6px;
+  background: rgba(255, 227, 240, 0.45);
 }
 
 .guia {
@@ -572,6 +583,7 @@ button {
 
 .painel-texto[hidden],
 .painel-foto[hidden],
+.painel-conferir[hidden],
 .painel-vazio[hidden] {
   display: none;
 }
@@ -677,6 +689,98 @@ button {
   border-radius: 8px;
   background: var(--branco);
   font: inherit;
+}
+
+/* bolinha do conferir na miniatura: rosa-forte com erro, caramelo só com aviso */
+.bolinha {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--branco);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.bolinha[hidden] {
+  display: none;
+}
+
+.bolinha-erro {
+  background: var(--rosa-forte);
+}
+
+.bolinha-aviso {
+  background: var(--caramelo);
+}
+
+/* painel conferir */
+.conferir-estado,
+.conferir-tudo-certo,
+.conferir-falha {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: #777777;
+}
+
+.conferir-falha {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--rosa-claro);
+  color: var(--rosa-forte);
+}
+
+.conferir-grupo {
+  margin-top: 14px;
+}
+
+.conferir-card {
+  margin: 0 0 6px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #777777;
+}
+
+.conferir-achado {
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--linha);
+  border-left: 4px solid var(--caramelo);
+  border-radius: 10px;
+  background: var(--off);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.conferir-achado.conferir-erro {
+  border-left-color: var(--rosa-forte);
+}
+
+.conferir-achado:disabled {
+  cursor: default;
+}
+
+.conferir-nivel {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.conferir-erro .conferir-nivel {
+  color: var(--rosa-forte);
+}
+
+.conferir-aviso .conferir-nivel {
+  color: var(--caramelo);
 }
 
 /* painel foto: um deslizante por linha, com o nome e o número */
