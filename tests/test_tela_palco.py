@@ -382,3 +382,62 @@ def test_lado_da_foto_recorta_sem_mexer_na_imagem(tela):
     g = _img_na_tela(t)
     assert g["img"] == pytest.approx(antes, abs=1.5)
     assert abs(g["caixa"][1] - g["img"][1]) <= 1.5                     # a caixa encosta no alto da foto
+
+
+# ---------------------------------------------------------------- encaixe no centro e na margem
+
+def _cards_forma_solta():
+    return [{"id": "c1", "papel": "meio", "fundo": {"tipo": "cor", "cor": "fundo_claro"}, "pecas": [
+        {"id": "g1", "tipo": "forma", "forma": "ret", "x": 100, "y": 100, "l": 200, "a": 100, "cor": "acento"}]}]
+
+
+def test_conta_do_encaixe(tela):
+    t = tela(cards_de_exemplo())
+    enc = "([n, m, livre, girada]) => Tela.palco.encaixar(n, m, livre, girada)"
+    r = t.pagina.evaluate(enc, [{"x": 437, "y": 622, "l": 200, "a": 100}, None, False, False])
+    assert r["caixa"] == {"x": 440, "y": 625, "l": 200, "a": 100}
+    assert sorted(l["nome"] for l in r["linhas"]) == ["centro-h", "centro-v"]
+    r = t.pagina.evaluate(enc, [{"x": 437, "y": 622, "l": 200, "a": 100}, None, True, False])
+    assert r["caixa"]["x"] == 437 and r["linhas"] == []
+    r = t.pagina.evaluate(enc, [{"x": 104, "y": 300, "l": 200, "a": 100}, [108, 108, 108, 108], False, False])
+    assert r["caixa"]["x"] == 108 and [l["nome"] for l in r["linhas"]] == ["esq"]
+    r = t.pagina.evaluate(enc, [{"x": 104, "y": 300, "l": 200, "a": 100}, [108, 108, 108, 108], False, True])
+    assert r["caixa"]["x"] == 104                       # girada: só o centro encaixa
+
+
+def _arrastar_segurando(t, dx_card, dy_card, tecla=None):
+    """Arrasta g1 (centro 200, 150) dx, dy px do card; devolve as linhas de encaixe vistas antes de soltar."""
+    k = _k(t)
+    sx, sy = _na_tela(t, 200, 150)
+    m = t.pagina.mouse
+    if tecla:
+        t.pagina.keyboard.down(tecla)
+    m.move(sx, sy)
+    m.down()
+    m.move(sx + dx_card * k, sy + dy_card * k, steps=8)
+    linhas = t.pagina.evaluate(
+        "() => [...document.querySelectorAll('#palco-encaixe .encaixe')].filter(d => d.offsetParent)"
+        ".map(d => d.dataset.encaixe).sort()")
+    m.up()
+    if tecla:
+        t.pagina.keyboard.up(tecla)
+    return linhas
+
+
+def test_arrastar_encaixa_no_centro_com_a_linha(tela):
+    t = tela(_cards_forma_solta())
+    linhas = _arrastar_segurando(t, 337, 522)
+    assert linhas == ["centro-h", "centro-v"]
+    esperar(lambda: _peca(t, "c1", "g1")["x"] != 100)
+    p = _peca(t, "c1", "g1")
+    assert (p["x"] + p["l"] / 2, p["y"] + p["a"] / 2) == (540, 675)
+    assert t.pagina.locator("#palco-encaixe .encaixe").count() == 0     # some ao soltar
+
+
+def test_arrastar_com_cmd_nao_encaixa(tela):
+    t = tela(_cards_forma_solta())
+    linhas = _arrastar_segurando(t, 337, 522, tecla="Meta")
+    assert linhas == []
+    esperar(lambda: _peca(t, "c1", "g1")["x"] != 100)
+    p = _peca(t, "c1", "g1")
+    assert p["x"] + p["l"] / 2 != 540 and p["y"] + p["a"] / 2 != 675

@@ -461,10 +461,29 @@ button {
 /* camadas por cima do card aberto: guias e seleção (px de tela, nunca dentro da section) */
 .palco-guias,
 .palco-rosto,
-.palco-camada {
+.palco-camada,
+.palco-encaixe {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* a linha de centro (ou da margem) em que a peça arrastada encaixou */
+.encaixe {
+  position: absolute;
+  background: var(--rosa);
+}
+
+.encaixe-v {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+
+.encaixe-h {
+  left: 0;
+  right: 0;
+  height: 1px;
 }
 
 .palco-guias[hidden],

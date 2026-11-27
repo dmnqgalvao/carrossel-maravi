@@ -10,6 +10,7 @@
  *   Tela.palco.selecao                 o id selecionado ("fundo", ou null)
  *   Tela.palco.desenhou()              o principal chama depois de desenhar o card aberto (ou mudar a escala)
  *   Tela.palco.redimensionar(caixa, alca, dx, dy, opcoes) -> {x, y, l, a}   a conta das alças, pura
+ *   Tela.palco.encaixar(caixa, margens, livre, girada) -> {caixa, linhas}   o encaixe no centro e na margem
  *   Tela.palco.limiteDaFoto(peca, {l, a}, caixa) -> caixa   a caixa que recorta a foto, presa dentro da foto
  *   Tela.palco.enqRecortado(peca, {l, a}, caixa) -> enq    o enquadramento que deixa a imagem parada no recorte
  *   Tela.palco.pecaNoPonto(x, y) -> id | null   a peça de cima no ponto da tela (o recorte não conta)
@@ -24,7 +25,8 @@
  * Clique: a peça de cima no ponto (document.elementsFromPoint, que já respeita a rotação); o recorte não recebe
  * clique (tela.css), então o texto atrás da pessoa continua clicável; fora de peça, o fundo. Arrastar mais de
  * 3 px move a peça ao vivo e, ao soltar, grava {"op":"peca","campos":{x,y}} com inteiros; a foto leva junto o
- * recorte dela (mesmo arquivo, mesma caixa), num lote. Setas movem 1 px (Shift: 10), juntando no desfazer.
+ * recorte dela (mesmo arquivo, mesma caixa), num lote. Arrastando, a peça encaixa no centro do card e na margem
+ * (a menos de 6 px do card) e a linha aparece em #palco-encaixe; Cmd/Ctrl segurado não encaixa. Setas movem 1 px (Shift: 10), juntando no desfazer.
  * Alças: texto e tarja de largura fixa só as laterais (o `a` vem medido); tarja automática nenhuma; foto,
  * forma e desenho os quatro cantos e as quatro laterais (Shift mantém a proporção). Como no Canva, na foto (e no
  * desenho de arquivo) o canto escala por igual, sem Shift: o pedaço visível da foto é o mesmo, só maior ou menor;
@@ -45,6 +47,7 @@
   var ANCORA = { centro: 0.5, dir: 1 };
   var SETAS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   var FOLGA_ROSTO = 0.06; // a mesma do E1 do conferir
+  var ENCAIXE = 6; // px do card: a peça arrastada encaixa no centro (ou na margem) a menos disto
 
   var palco = { card: null, selecao: null, margem: true, rosto: false, analises: {} };
   var gesto = null;
@@ -455,6 +458,55 @@
     return ops.length > 1 ? { op: "lote", ops: ops } : ops[0];
   }
 
+  /* Encaixe ao arrastar (como no Canva): o centro da peça cruzando o centro do card (540, 675) encaixa e mostra
+   * a linha de centro; a borda encostando na margem da marca também (só peça sem giro). Pura:
+   * encaixar(caixa, margens | null, livre) -> {caixa, linhas: [{nome, vertical, pos}]}; `livre` (Cmd/Ctrl
+   * segurado) não encaixa, só mostra a linha quando o centro cai exatamente nela. */
+  function encaixar(n, margens, livre, girada) {
+    var c = { x: n.x, y: n.y, l: n.l, a: n.a };
+    var linhas = [];
+    function eixo(vertical) {
+      var pos = vertical ? "x" : "y";
+      var tam = vertical ? "l" : "a";
+      var meio = (vertical ? CARD_L : CARD_A) / 2;
+      var alvos = [{ nome: vertical ? "centro-v" : "centro-h", linha: meio, ponto: c[pos] + c[tam] / 2, desloca: 0.5 }];
+      if (margens && !girada) {
+        var lado = vertical ? CARD_L : CARD_A;
+        var ini = vertical ? margens[0] : margens[1];
+        var fim = lado - (vertical ? margens[2] : margens[3]);
+        alvos.push({ nome: vertical ? "esq" : "cima", linha: ini, ponto: c[pos], desloca: 0 });
+        alvos.push({ nome: vertical ? "dir" : "baixo", linha: fim, ponto: c[pos] + c[tam], desloca: 1 });
+      }
+      for (var i = 0; i < alvos.length; i++) {
+        var a = alvos[i];
+        var falta = a.linha - a.ponto;
+        if (Math.abs(falta) < 1e-6 || (!livre && Math.abs(falta) < ENCAIXE)) {
+          c[pos] = a.linha - c[tam] * a.desloca;
+          linhas.push({ nome: a.nome, vertical: vertical, pos: a.linha });
+          return;
+        }
+      }
+    }
+    eixo(true);
+    eixo(false);
+    return { caixa: c, linhas: linhas };
+  }
+
+  function pintarEncaixe(linhas) {
+    var camada = el("palco-encaixe");
+    if (!camada) return;
+    camada.textContent = "";
+    var k = escala();
+    (linhas || []).forEach(function (l) {
+      var d = document.createElement("div");
+      d.className = "encaixe " + (l.vertical ? "encaixe-v" : "encaixe-h");
+      d.dataset.encaixe = l.nome;
+      if (l.vertical) d.style.left = l.pos * k + "px";
+      else d.style.top = l.pos * k + "px";
+      camada.appendChild(d);
+    });
+  }
+
   function aoMover(e) {
     var g = gesto;
     if (!g) return;
@@ -466,6 +518,15 @@
       S().gesto = true;
     }
     var n = caixaNova(g, dxt / g.k, dyt / g.k, e.shiftKey);
+    var guias = (S().guias || {})[palco.card];
+    if (g.tipo === "mover") {
+      var enc = encaixar(n, guias ? guias.margens : null, e.metaKey || e.ctrlKey, !!(g.caixa && g.caixa.rot));
+      n = enc.caixa;
+      pintarEncaixe(enc.linhas);
+    } else {
+      // redimensionando: só mostra a linha quando o centro cai no centro do card (sem encaixar)
+      pintarEncaixe(encaixar(n, null, true, true).linhas);
+    }
     g.ultima = n;
     if (g.tipo === "alca" && g.img) {
       previa.op = opDoGesto(g, n);
@@ -487,6 +548,7 @@
   function aoSoltar() {
     var g = gesto;
     gesto = null;
+    pintarEncaixe(null);
     if (!g) return;
     if (!g.andou || !g.ultima) return;
     S().gesto = false;
@@ -501,6 +563,7 @@
   }
 
   function aoCancelar() {
+    pintarEncaixe(null);
     previa.op = null;
     if (gesto && gesto.andou) S().gesto = false;
     gesto = null;
@@ -558,6 +621,7 @@
     desenhou: desenhou,
     redimensionar: redimensionar,
     limiteDaFoto: limiteDaFoto,
+    encaixar: encaixar,
     enqRecortado: enqRecortado,
     pecaNoPonto: pecaNoPonto,
     rostoNoCard: rostoNoCard,
