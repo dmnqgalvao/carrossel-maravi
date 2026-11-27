@@ -208,17 +208,17 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
-                       ("referencia.md", 150), ("pecas.md", 170), ("repertorio.md", 600)):
+                       ("referencia.md", 200), ("pecas.md", 170), ("repertorio.md", 600)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 
 def test_referencia_tem_as_secoes():
-    """Os oito pontos de `referencia.md`, em ordem, e os comandos e seções do `estilo.md` que o modelo vai citar."""
+    """Os nove pontos de `referencia.md`, em ordem, e os comandos e seções do `estilo.md` que o modelo vai citar."""
     texto = _ler("referencia.md")
     titulos = list(_secoes(texto))
-    esperado = ["De onde vêm", "Guardar", "O que separar", "Medir", "O que perguntar", "Escrever o estilo",
-                "Como usar depois", "Limite ético"]
-    assert len(titulos) == 8, titulos
+    esperado = ["De onde vêm", "Pelo navegador", "Guardar", "O que separar", "Medir", "O que perguntar",
+                "Escrever o estilo", "Como usar depois", "Limite ético"]
+    assert len(titulos) == 9, titulos
     for n, (titulo, trecho) in enumerate(zip(titulos, esperado), 1):
         assert titulo.startswith("%d. " % n) and trecho in titulo, "ponto %d: %r" % (n, titulo)
     for comando in ("cm referencia guardar", "cm referencia estilo", "cm referencia listar", "--gravar",
@@ -228,6 +228,8 @@ def test_referencia_tem_as_secoes():
         assert "`## %s`" % secao in texto, "referencia.md não descreve a seção %s do estilo.md" % secao
     for termo in ("medidas.json", "folhas", "50 páginas", "600 páginas", "estimativa", "E1", "E2", "E3", "regras.md"):
         assert termo in texto, "referencia.md não fala de %s" % termo
+    for termo in ("--recortar", "--caixa", "só leitura", "login", "um por vez"):   # o roteiro do navegador
+        assert termo in texto.lower(), "referencia.md não fala de %s" % termo
 
 
 # ---------------------------------------------------------------- o que o motor sabe fazer com a foto e a marca

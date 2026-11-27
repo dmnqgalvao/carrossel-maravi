@@ -46,7 +46,7 @@ A pessoa escreve do jeito dela. Tire do pedido:
 - **a copy**: colada na mensagem, num arquivo, ou num link (leia com as suas ferramentas; se não
   conseguir abrir, peça pra ela colar o texto);
 - **as fotos**: arquivos arrastados, uma pasta ou um link do Google Drive;
-- **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos ("segue esse Canva");
+- **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos ("segue esse Canva", "aprende desse perfil");
 - **pedidos soltos**: "capa com a foto da vitrine", "sem rosa", "bem limpo", "7 cards".
 
 Pergunte só o que falta e muda o resultado, uma coisa de cada vez. Sem copy não há carrossel:
@@ -96,11 +96,11 @@ substitui a marca inteira. Pra mexer numa marca salva, mude só o campo, com
 só o que veio muda, e `"+ texto"` acrescenta uma observação. A mudança vale pra todos os projetos da
 marca dali em diante (diga isso à pessoa); o projeto aberto pega com `marca aplicar` de novo.
 
-**Nova, com referência** (link do Drive, do Canva ou do Instagram, prints, pasta de designs). Siga
-`base/referencia.md` inteiro antes de qualquer card. Em resumo: `cm referencia trazer <marca> <link, pdf,
-imagem ou pasta>… [--rotulo R]` traz e mede (só arquivo local: `cm referencia guardar`); você abre todas as
-folhas, escreve o `estilo.md`, mostra pra pessoa, grava com `cm referencia estilo <marca> --gravar estilo.md`
-e salva a identidade com `cm marca criar`. (`cm referencia listar <marca>` mostra o que já veio.) Só depois componha.
+**Nova, com referência** (link do Drive, do Canva, do Instagram ou do Pinterest, prints, designs). Siga `base/referencia.md`
+inteiro antes de qualquer card. Em resumo: `cm referencia trazer <marca> <link, pdf, imagem ou pasta>… [--rotulo R]` traz e
+mede (só arquivo local: `cm referencia guardar`); Instagram e Pinterest vêm pelo navegador dela, por partes, um post por vez,
+em prints que voltam com `--recortar` (`cm referencia listar <marca>` mostra o que já veio). Você abre todas as folhas, escreve
+o `estilo.md`, mostra, grava com `cm referencia estilo <marca> --gravar estilo.md` e salva a identidade com `cm marca criar`.
 
 Em qualquer caso:
 

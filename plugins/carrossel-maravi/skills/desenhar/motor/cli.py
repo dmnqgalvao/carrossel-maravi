@@ -343,12 +343,19 @@ def _referencia_guardar(a):
     print(referencia.descrever(r["resumo"]))
 
 
+_COMO = {"achado": "quadro achado", "inteiro": "inteiro (já tinha a proporção de um post)", "caixa": "caixa dada"}
+
+
 def _referencia_trazer(a):
     paginas = _intervalo(a.paginas) if a.paginas else None
-    r = origens.trazer(a.marca, a.origem, a.rotulo, paginas, a.de)
+    recortar = a.caixa if a.caixa is not None else ("auto" if a.recortar else None)
+    r = origens.trazer(a.marca, a.origem, a.rotulo, paginas, a.de, recortar=recortar, proporcao=a.proporcao)
     if a.json:
         _mostrar(r)
     elif r["guardado"]:
+        for c in r["recortes"]:
+            print("%s: %s, %s" % (c["origem"], _COMO[c["como"]],
+                                  "proporção livre: confira na folha" if c["proporcao"] == "livre" else c["proporcao"]))
         print("\n".join(r["guardado"]["folhas"]))
         print(referencia.descrever(r["guardado"]["resumo"]))
     for p in r["pendentes"]:
@@ -394,6 +401,10 @@ def registrar_referencia(sub):
     p.add_argument("--rotulo", help="nome da referência (padrão: ref-1, ref-2…; repetir substitui)")
     p.add_argument("--paginas", metavar="A-B", help="só estas páginas, de um PDF único (o limite é 600 por chamada)")
     p.add_argument("--de", metavar="endereço", help="o link de onde vieram os arquivos (prints de um post)")
+    p.add_argument("--recortar", action="store_true", help="prints de tela: guarda só o quadro do post de cada um")
+    p.add_argument("--caixa", metavar="x,y,l,a", help="a caixa do post em fração do print, a mesma pra todos "
+                   "(já implica --recortar)")
+    p.add_argument("--proporcao", choices=["4:5", "3:4", "1:1"], help="acerta o quadro recortado nesta proporção")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=_referencia_trazer)
     p = rf.add_parser("listar", help="as referências guardadas da marca (e de que link vieram)")

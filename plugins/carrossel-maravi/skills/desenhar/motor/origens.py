@@ -2,6 +2,7 @@
 
 Arquivo local entra como está. Drive vai pelo gdown; imagem e PDF de endereço direto, pelo `rede.baixar`.
 De página pública vem a imagem de capa que ela declara nos metadados (og:image), quando o site deixa.
+Prints de tela (do navegador da pessoa) entram com `recortar`: o `quadro` tira a interface e fica o post.
 Instagram, Canva e pasta do Pinterest não recebem nenhum pedido: viram pendentes, com a frase que diz ao
 modelo o que fazer (navegador da pessoa, conector ou pedir os arquivos). O que foi baixado fica numa pasta
 temporária dentro de `referencias/` da marca até o `referencia.guardar`, e a pasta é apagada sempre.
@@ -13,7 +14,7 @@ import shutil
 import tempfile
 from urllib.parse import urlsplit
 
-from . import buscar, dentro, marca, referencia, rede
+from . import buscar, dentro, marca, quadro, referencia, rede
 from .foto import ErroFoto
 from .referencia import ErroReferencia
 
@@ -26,21 +27,22 @@ _ESQUEMA = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]+:")
 _PINTEREST = re.compile(r"(^|\.)pinterest\.(com|[a-z]{2}|co\.[a-z]{2}|com\.[a-z]{2})$")
 _POST_INSTAGRAM = re.compile(r"(^|/)(p|reel|reels|tv)/[^/]+")
 
-_NAVEGADOR = "Com navegador na sessão, abra, salve o print"
+_ROTEIRO = "siga 'Pelo navegador da pessoa' em base/referencia.md"
 PASSES = {
-    "pagina": "página que eu não leio sozinho. %s de cada peça e me passe a pasta das imagens; sem navegador, "
-              "peça os arquivos à pessoa." % _NAVEGADOR,
+    "pagina": "página que eu não leio sozinho. Com navegador na sessão, abra, salve o print de cada peça e me passe "
+              "a pasta com --recortar; sem navegador, peça os arquivos.",
     "pinterest_pin": "pin do Pinterest: o site não deixa robô. Abra no navegador da sessão, salve o print do pin e "
-                     "me passe a pasta das imagens; sem navegador, peça a imagem à pessoa.",
+                     "me passe com --recortar; sem navegador, peça a imagem à pessoa.",
     "pinterest_pasta": "pasta do Pinterest: abra no navegador da sessão, combine com a pessoa até 12 pins, salve o "
-                       "print de cada um e me passe a pasta das imagens; sem navegador, peça as imagens.",
+                       "print de cada um e me passe a pasta com --recortar; sem navegador, peça as imagens.",
     "instagram_post": "post do Instagram: eu não leio o Instagram (pede login). Com navegador na sessão e a pessoa "
-                      "logada, salve o print de cada card, na ordem, e me passe a pasta das imagens com --de <link>. "
-                      "Sem navegador que grave print em arquivo, peça os prints do carrossel inteiro, na ordem.",
-    "instagram_perfil": "perfil do Instagram: combine com a pessoa de 3 a 6 carrosséis e traga um por vez, cada um "
-                        "com o seu --rotulo. Pode parar e continuar depois: cm referencia listar mostra o que já veio.",
+                      "logada, %s e me passe a pasta dos prints com --recortar --de <link>. Sem navegador que grave "
+                      "print em arquivo, peça os prints do carrossel inteiro, na ordem." % _ROTEIRO,
+    "instagram_perfil": "perfil do Instagram: combine com a pessoa de 3 a 6 carrosséis e traga um por vez pelo "
+                        "navegador (%s), com --recortar e cada um com o seu --rotulo. Pode parar e continuar "
+                        "depois: cm referencia listar mostra o que já veio." % _ROTEIRO,
     "instagram_midia": "endereço de imagem do Instagram: não baixo por fora do navegador. Salve o print do card e me "
-                       "passe o arquivo.",
+                       "passe o arquivo com --recortar.",
     "canva": "link do Canva: com o conector do Canva na sessão, exporte em PDF em lotes de 50 páginas e me passe os "
              "arquivos; sem conector, peça o PDF (Compartilhar, Baixar, PDF padrão). Prints pelo navegador só em "
              "último caso: PDF deixa medir, print não.",
@@ -250,30 +252,69 @@ class _Trazendo:
         self.origens.append({"origem": dada, "tipo": tipo, "arquivos": nomes})
 
 
-def trazer(nome_marca, origens, rotulo=None, paginas=None, de=None):
+def _conferir_recorte(recortar, proporcao):
+    """Erro antes de qualquer pedido: caixa mal escrita, proporção que não existe ou proporção sem recortar."""
+    if proporcao is not None and recortar is None:
+        raise ErroReferencia("--proporcao só vale com --recortar (ou --caixa)")
+    try:
+        if recortar not in (None, "auto"):
+            quadro.caixa_de_fracao(recortar, 10000, 10000)
+        if proporcao is not None and proporcao not in dict(quadro.PROPORCOES):
+            raise quadro.ErroQuadro("--proporcao precisa ser uma de %s" % ", ".join(dict(quadro.PROPORCOES)))
+    except quadro.ErroQuadro as e:
+        raise ErroReferencia(str(e))
+
+
+def _recortar(t, recortar, proporcao):
+    """Troca os arquivos da chamada pelo quadro do post de cada um. PDF não se recorta: é erro."""
+    arquivos = referencia._expandir(t.arquivos)
+    nomes = {a: t.nomes.get(a, os.path.basename(a)) for a in arquivos}
+    for a in arquivos:
+        if a.lower().endswith(".pdf"):
+            raise ErroReferencia("--recortar é pra prints e imagens, e %s é PDF: traga o PDF numa chamada sem "
+                                 "--recortar" % nomes[a])
+    pasta = os.path.join(t.tmp, "recorte")
+    os.makedirs(pasta)
+    try:
+        feitos = quadro.recortar(arquivos, pasta, None if recortar == "auto" else recortar, proporcao, nomes=nomes)
+    except quadro.ErroQuadro as e:
+        raise ErroReferencia(str(e))
+    t.arquivos = [f["arquivo"] for f in feitos]
+    t.nomes = {f["arquivo"]: nomes[f["origem"]] for f in feitos}
+    return [{"origem": nomes[f["origem"]], "caixa": list(f["caixa"]), "como": f["como"],
+             "proporcao": f["proporcao"]} for f in feitos]
+
+
+def trazer(nome_marca, origens, rotulo=None, paginas=None, de=None, recortar=None, proporcao=None):
     """Traz as origens (links, PDFs, imagens, pastas) e guarda o que deu numa referência só.
 
     Devolve {"guardado": <o dict do referencia.guardar> | None, "origens": [{"origem", "tipo", "arquivos"}],
-    "pendentes": [{"origem", "tipo", "frase"}]}. Erro em qualquer origem cancela tudo, sem resto em disco.
-    `de` (o link de onde vieram prints locais) vai pro `origem.json` no lugar das origens."""
+    "pendentes": [{"origem", "tipo", "frase"}], "recortes": [{"origem", "caixa", "como", "proporcao"}]}.
+    Erro em qualquer origem cancela tudo, sem resto em disco. `de` (o link de onde vieram prints locais) vai
+    pro `origem.json` no lugar das origens. `recortar` ("auto", ou a caixa "x,y,l,a" em fração do print)
+    guarda só o quadro do post de cada imagem; `proporcao` ("4:5", "3:4", "1:1") acerta esse quadro."""
     if not origens:
         raise ErroReferencia("passe pelo menos um link, PDF, imagem ou pasta de imagens")
     tipos = [(o, classificar(o)) for o in origens]      # esquema estranho é erro antes de qualquer pedido
     if de is not None and (not isinstance(de, str) or not de.strip()):
         raise ErroReferencia("--de precisa do endereço de onde vieram os arquivos")
+    _conferir_recorte(recortar, proporcao)
     raiz = _raiz_segura(nome_marca)
     if rotulo is not None:
         referencia._rotulo(raiz, rotulo)               # rótulo inválido é erro antes de baixar
     os.makedirs(raiz, exist_ok=True)
     tmp = tempfile.mkdtemp(prefix=".tmp-trazer-", dir=raiz)
+    recortes = []
     try:
         t = _Trazendo(tmp)
         for origem, tipo in tipos:
             t.uma(origem.strip() if tipo != "local" else origem, tipo, origem)
         guardado = None
         if t.arquivos:
+            if recortar is not None:
+                recortes = _recortar(t, recortar, proporcao)
             proveniencia = {"de": [de.strip()] if de else t.de, "nomes": t.nomes}
             guardado = referencia.guardar(nome_marca, t.arquivos, rotulo, paginas, proveniencia=proveniencia)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return {"guardado": guardado, "origens": t.origens, "pendentes": t.pendentes}
+    return {"guardado": guardado, "origens": t.origens, "pendentes": t.pendentes, "recortes": recortes}

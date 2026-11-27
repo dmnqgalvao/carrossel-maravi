@@ -502,3 +502,96 @@ def test_origem_local_guarda_so_o_nome(dados, tmp_path):
     o = origem_json(r["guardado"])
     assert o["de"] == ["prints", "solto.png"]
     assert str(tmp_path) not in json.dumps(o)
+
+
+# ---------------------------------------------------------------- prints do navegador: --recortar
+
+def prints(pasta, quantos=2):
+    """Prints falsos de celular, um claro e um escuro, com post 4:5 de cor lisa: (pasta, [cores dos posts])."""
+    from test_quadro import tela
+    pasta.mkdir()
+    cores = [(217, 164, 65), (40, 90, 160), (190, 60, 60)][:quantos]
+    for i, cor in enumerate(cores, 1):
+        interface = (255, 255, 255) if i % 2 else (0, 0, 0)
+        tela(interface, cor, (1170, 2532), (0, 420, 1170, 1462)).save(str(pasta / ("%02d.png" % i)))
+    return str(pasta), cores
+
+
+def _dominante(caminho):
+    with Image.open(caminho) as im:
+        return tuple(int(v) for v in im.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0)))
+
+
+def test_trazer_com_recortar_guarda_so_o_quadro(dados, tmp_path):
+    pasta, cores = prints(tmp_path / "prints")
+    r = origens.trazer("m", [pasta], rotulo="post-1", de="https://www.instagram.com/p/ABC123/", recortar="auto")
+    info = r["guardado"]
+    assert info["paginas"] == 2
+    assert [x["como"] for x in r["recortes"]] == ["achado", "achado"]
+    assert [x["origem"] for x in r["recortes"]] == ["01.png", "02.png"]
+    for n, cor in enumerate(cores, 1):
+        pagina = os.path.join(info["pasta"], "paginas", "p%03d.jpg" % n)
+        with Image.open(pagina) as im:
+            assert abs(im.size[0] / im.size[1] - 0.8) < 0.01, im.size
+        # a página é quase toda o post: o retângulo escuro do título puxa um pouco a média
+        assert max(abs(a - b) for a, b in zip(_dominante(pagina), cor)) < 40
+    o = origem_json(info)
+    assert o["de"] == ["https://www.instagram.com/p/ABC123/"]
+    assert [a["nome"] for a in o["arquivos"]] == ["01.png", "02.png"]
+    assert [n for n in os.listdir(os.path.join(dados, "marcas", "m", "referencias")) if n.startswith(".")] == []
+
+
+def test_recortar_com_pdf_e_erro(dados, tmp_path):
+    pasta, _ = prints(tmp_path / "prints", 1)
+    arquivo = tmp_path / "a.pdf"
+    arquivo.write_bytes(pdf(2))
+    with pytest.raises(ErroReferencia, match="PDF"):
+        origens.trazer("m", [pasta, str(arquivo)], recortar="auto")
+    assert referencias(dados) == []
+
+
+def test_recortar_que_nao_acha_o_quadro_e_erro_sem_resto(dados, tmp_path):
+    from test_quadro import tela
+    pasta, _ = prints(tmp_path / "prints", 1)
+    tela((255, 255, 255), (255, 255, 255), (1170, 2532), (0, 420, 1170, 1462)).save(os.path.join(pasta, "02.png"))
+    with pytest.raises(ErroReferencia) as e:
+        origens.trazer("m", [pasta], recortar="auto")
+    assert "02.png" in str(e.value) and "--caixa" in str(e.value)
+    assert referencias(dados) == []
+
+
+def test_recortar_vale_pro_que_veio_de_link(dados, servidor):
+    from test_quadro import tela
+    b = io.BytesIO()
+    tela((255, 255, 255), (217, 164, 65), (1170, 2532), (0, 420, 1170, 1462)).save(b, "PNG")
+    servidor.rotas["/print.png"] = (200, {}, b.getvalue())
+    r = origens.trazer("m", [servidor.url("/print.png")], recortar="auto")
+    assert r["recortes"][0]["origem"] == servidor.url("/print.png")
+    assert origem_json(r["guardado"])["arquivos"][0]["nome"] == servidor.url("/print.png")
+
+
+def test_proporcao_sem_recortar_e_erro(dados, tmp_path):
+    pasta, _ = prints(tmp_path / "prints", 1)
+    with pytest.raises(ErroReferencia, match="--recortar"):
+        origens.trazer("m", [pasta], proporcao="4:5")
+
+
+def test_cli_caixa_implica_recortar(dados, tmp_path, capsys):
+    pasta, _ = prints(tmp_path / "prints", 1)
+    assert cli.main(["referencia", "trazer", "m", pasta, "--caixa", "0,0.1659,1,0.5774"]) == 0
+    saida = capsys.readouterr()
+    assert "01.png: caixa dada, 4:5" in saida.out
+    with Image.open(os.path.join(dados, "marcas", "m", "referencias", "ref-1", "paginas", "p001.jpg")) as im:
+        assert abs(im.size[0] / im.size[1] - 0.8) < 0.01
+    assert cli.main(["referencia", "trazer", "m", pasta, "--recortar", "--proporcao", "4:5", "--rotulo", "post-1"]) == 0
+    assert "01.png: quadro achado, 4:5" in capsys.readouterr().out
+    assert cli.main(["referencia", "trazer", "m", pasta, "--caixa", "0,0,2,1"]) == 2
+    assert "--caixa" in capsys.readouterr().err
+
+
+def test_frases_citam_o_recortar():
+    for tipo in ("pagina", "pinterest_pin", "pinterest_pasta", "instagram_post", "instagram_perfil",
+                 "instagram_midia"):
+        assert "--recortar" in origens.PASSES[tipo], tipo
+    assert "Pelo navegador da pessoa" in origens.PASSES["instagram_post"]
+    assert "--de <link>" in origens.PASSES["instagram_post"]
