@@ -107,7 +107,7 @@ Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Er
 - margem nos quatro lados, e folga acima da assinatura
 - peça quase encostando na borda: ou ela sangra pra fora de propósito, ou respeita a margem
 - blocos que se atropelam
-- mais de um destaque no mesmo card
+- destaque demais no mesmo card (de quatro pra cima: um manda e os outros apoiam)
 - texto sempre do mesmo lado, ou o mesmo layout em vários cards seguidos
 - card de pouco texto com letra pequena, boiando no vazio
 - texto além do teto de palavras da marca
@@ -120,6 +120,7 @@ Onde ficam as coisas:
 
 - **Cada carrossel** vira uma pasta `carrossel-maravi/<nome>/` dentro da pasta em que você está trabalhando. As imagens finais ficam em `exportados/`.
 - **Marcas, fontes que você mandou e estilos aprendidos** ficam em `~/.carrossel-maravi/`, no seu computador.
+- **A sua gaveta** (`~/.carrossel-maravi/repertorio/`) é uma pasta só sua pra guardar os templates e elementos que você comprou: catálogos de formas em texto (`.md`) e imagens ou SVGs. Peça "guarda esses templates na minha gaveta" com o arquivo ou a pasta, e o Claude olha a gaveta antes de escolher as formas de cada carrossel, e usa uma forma ou um elemento de lá quando servir. O que está nela é seu: não vai pro plugin, nem pra ninguém.
 
 Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de outra pessoa.
 

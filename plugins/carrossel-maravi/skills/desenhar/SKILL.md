@@ -24,7 +24,7 @@ Canva e vídeo no card. Por enquanto os ajustes são no chat e a entrega são PN
 - Linha de comando: `"$PY" "${CLAUDE_SKILL_DIR}/motor/cli.py" <comando> ...` (`cli.py --help`
   lista tudo). Aqui embaixo ela aparece como `cm`, e a pasta do projeto como `$PRJ`: são
   abreviações deste texto, e nada fica guardado entre um comando e outro.
-- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`, `conceitos.md`, `referencia.md`, `pecas.md`).
+- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`, `repertorio.md`, `conceitos.md`, `referencia.md`, `pecas.md`).
 - Projetos: `./carrossel-maravi/<nome>/` na pasta atual, com `projeto.json`, `fotos/`, `marca/`
   (logo e elementos da marca), `repertorio/` (o que veio da gaveta), `previa/` e `exportados/`.
 - Marcas salvas, referências, fontes e a gaveta particular (`repertorio/`): `~/.carrossel-maravi/`.
@@ -133,16 +133,17 @@ e diga qual entrou no lugar, e que é aproximação.
 
 Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/regras.md` (as regras, os
 campos da marca e as medidas), `base/conteudo-para-forma.md` (as três formas de pôr a foto no card
-e uma receita por tipo de conteúdo, com exemplos pra adaptar) e `base/conceitos.md`
-(o conceito visual). Se a marca tem estilo aprendido, leia também: `cm referencia estilo <marca>`.
+e uma receita por tipo de conteúdo, com exemplos pra adaptar), `base/repertorio.md` (formas a mais pra montar
+essas receitas, menos óbvias, pra uma ou duas por carrossel) e `base/conceitos.md` (o conceito visual).
+Se a marca tem estilo aprendido, leia também: `cm referencia estilo <marca>`.
 Onde o estilo e as regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra.
 
-Logo antes de escolher as formas, rode `cm repertorio`: é a gaveta particular dela, com os templates e
-elementos que ela guardou (`cm repertorio guardar <arquivo ou pasta>…` põe coisa nova lá). Se tiver catálogo,
-leia o que serve a esta copy com `cm repertorio mostrar <nome>`: uma forma de lá pode entrar, adaptada às regras
-daqui; um elemento entra com `cm repertorio usar "$PRJ" <elemento>`, que copia pro projeto e imprime o caminho
-pra peça `desenho` ou `foto` (`cm repertorio listar --json` dá a lista crua). O que está na gaveta é material
-dela: não copie pra fora do computador dela nem cite (nome de pack, de autor, de página) em nada que vá pro público.
+Logo antes de escolher as formas, rode `cm repertorio`: é a gaveta particular dela, com templates e elementos que
+ela guardou (`cm repertorio guardar <arquivo ou pasta>…` põe coisa nova). Se tiver catálogo, leia o que serve a esta
+copy com `cm repertorio mostrar <nome>`: uma forma de lá pode entrar, adaptada às regras daqui; um elemento entra com
+`cm repertorio usar "$PRJ" <elemento>`, que copia pro projeto e imprime o caminho pra peça `desenho` ou `foto`
+(`cm repertorio listar --json` dá a lista crua). O que está na gaveta é material dela: não copie pra fora do
+computador dela nem cite (nome de pack, de autor, de página) em nada que vá pro público.
 
 1. **Classifique cada card** pela tabela do começo de `conteudo-para-forma.md` e olhe a sequência
    inteira: que foto abre e que foto fecha, o que alterna de um card pro outro, onde entra um respiro.
@@ -207,8 +208,8 @@ exemplos de `conteudo-para-forma.md` (todos os campos, com valores e padrões: `
 Parta do exemplo da receita e adapte à foto e à marca. Como a foto entra sai da escada, percorrida
 foto por foto, sem pular degrau: a que é o conteúdo (print, produto) aparece inteira, numa
 foto em janela; a de cena com área calma ou massa escura fica de foto cheia, com o texto ali (texto curto
-e claro sobre massa escura vale, mesmo com textura); só a de cena sem nenhuma das duas vira card partido.
-Capa e fecho com foto são de foto cheia. Com foto de cena em todo card o esperado é mistura: saiu tudo
+e claro sobre massa escura vale, mesmo com textura); só a de cena sem nenhuma das duas vira card partido (a de textura, sem rosto nem assunto, leva um cartão de leitura por cima: `base/repertorio.md`).
+Capa e fecho com foto são de foto cheia (a capa com a pessoa recortada sobre cor é exceção, bem menos usada). Com foto de cena em todo card o esperado é mistura: saiu tudo
 partido, volte às fotos. O corpo vai liso, sem negrito, no card que já tem título ou tarja (regra 6). O acabamento sai da marca, a assinatura entra
 em todos os cards (regra 20), e a película sai preta se você não disser a cor (`trat.cor`, regra 18).
 Duas coisas desde a primeira versão: o tamanho da letra sai da quantidade de texto (a escala de

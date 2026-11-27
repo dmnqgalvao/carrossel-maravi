@@ -208,7 +208,7 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
-                       ("referencia.md", 150), ("pecas.md", 170)):
+                       ("referencia.md", 150), ("pecas.md", 170), ("repertorio.md", 600)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 
@@ -1698,3 +1698,134 @@ def test_exemplos_obedecem_as_regras_que_ensinam():
         card = dict(card, id="c1", pecas=[dict(p, id="p%d" % i) for i, p in enumerate(card.get("pecas", []), 1)])
         achados = conferir.regras({"versao": 1, "nome": "x", "marca": {}, "cards": [card]}, [], {}, {})
         assert achados == [], "%s, card %s: %s" % (nome, card.get("tipo"), [a["msg"] for a in achados])
+
+
+
+# ---------------------------------------------------------------- o repertório de formas e as quatro decisões
+
+PARTES_DO_REPERTORIO = ["Quando", "Montagem", "Texto", "Foto", "O que varia", "Erro comum", "Quanto cabe"]
+# os avisos que uma forma do repertório mantém de propósito, com o motivo escrito nela
+AVISOS_DO_REPERTORIO = {("empilhado-com-etiqueta", "A11"), ("pessoa-recortada-sobre-cor", "A6")}
+
+
+def _repertorio():
+    return _secoes(_ler("repertorio.md"))
+
+
+def _exemplos_do_repertorio():
+    """[(forma, card)] de todo bloco json de `repertorio.md`, na ordem do documento."""
+    return [(slug, card) for slug, corpo in _repertorio().items() for card in _blocos_json(corpo)]
+
+
+def test_repertorio_tem_as_formas_no_formato_das_receitas():
+    formas = _repertorio()
+    assert len(formas) >= 10, "o repertório tem %d formas" % len(formas)
+    for slug, corpo in formas.items():
+        assert re.match(r"^[a-z]+(-[a-z]+)*$", slug), "%s: o título da forma é um nome curto, como o das receitas" % slug
+        posicoes = [corpo.find("**%s:**" % parte) for parte in PARTES_DO_REPERTORIO]
+        assert -1 not in posicoes, "%s: faltam %s" % (slug, [p for p, i in zip(PARTES_DO_REPERTORIO, posicoes) if i < 0])
+        assert posicoes == sorted(posicoes), "%s: as partes fora de ordem" % slug
+        assert _blocos_json(corpo), "%s: falta o exemplo json" % slug
+        quando = corpo[posicoes[0]:posicoes[1]]
+        assert re.search(r"variação[^.]* `[a-z-]+`|`tipo", quando), "%s: o Quando não diz de que receita é variação" % slug
+    cabeca = _ler("repertorio.md").split("\n## ")[0]
+    assert "conteudo-para-forma.md" in cabeca and "cm repertorio" in cabeca
+
+
+def test_exemplos_do_repertorio_validam_e_usam_o_que_o_motor_conhece():
+    for slug, card in _exemplos_do_repertorio():
+        assert projeto.validar({"versao": 1, "nome": "x", "cards": [card]}) == [], slug
+        assert _campos_estranhos(card) == [], slug
+        for cor in _cores(card):
+            assert cor in projeto.NOMES_PALETA, "%s: cor %s fora da paleta" % (slug, cor)
+        fotos = [card["fundo"]] if card.get("fundo", {}).get("tipo") == "foto" else []
+        for f in fotos + [p for p in card["pecas"] if p["tipo"] in ("foto", "recorte")]:
+            assert re.match(r"^fotos/[a-z0-9-]+\.jpg$", f["arquivo"]), "%s: arquivo %s" % (slug, f["arquivo"])
+        for p in card["pecas"]:
+            if p["tipo"] in ("texto", "tarja"):
+                texto = p if p["tipo"] == "texto" else p["texto"]
+                assert all("cor" in tr for tr in texto["trechos"]), "%s: trecho sem cor" % slug
+
+
+def test_exemplos_do_repertorio_obedecem_as_regras_sem_medir():
+    """Margem nos quatro lados (o que não sangra começa dentro dela) e as regras que não dependem de medir; só os
+    avisos que a forma mantém de propósito ficam, e a receita diz qual é."""
+    formas = _repertorio()
+    for slug, card in _exemplos_do_repertorio():
+        card = dict(card, id="c1", pecas=[dict(p, id="p%d" % i) for i, p in enumerate(card["pecas"], 1)])
+        achados = conferir.regras({"versao": 1, "nome": "x", "marca": {}, "cards": [card]}, [], {}, {})
+        sobra = [a["msg"] for a in achados if (slug, a["regra"]) not in AVISOS_DO_REPERTORIO or a["nivel"] == "erro"]
+        assert sobra == [], (slug, sobra)
+        for p in card["pecas"]:
+            texto = p if p["tipo"] == "texto" else p.get("texto", {})
+            if p["tipo"] in ("texto", "tarja") and texto.get("papel") != "assinatura" and not p.get("sangra"):
+                assert p["y"] >= 108 and p["x"] >= 108, "%s: %s começa fora da margem" % (slug, p["id"])
+    for slug, regra in AVISOS_DO_REPERTORIO:
+        assert regra in formas[slug], "%s mantém o %s e não diz por quê" % (slug, regra)
+
+
+@pytest.mark.navegador
+def test_exemplos_do_repertorio_medidos_sem_erro(tmp_path, dados):
+    """Desenhados de verdade, na ordem do documento: nenhum erro, nada fora da margem nem colado na assinatura (A3),
+    nenhum texto em parte movimentada da foto (A10), nenhum bloco atropelado (A11) e nenhuma fila de partidos (A12),
+    fora o aviso que a forma mantém de propósito."""
+    exemplos = _exemplos_do_repertorio()
+    cards = _arquivos_proprios(_com_ids([card for _, card in exemplos]))
+    achados, _ = _medir_exemplos(str(tmp_path / "prj"), cards)
+    de = {card["id"]: slug for (slug, _), card in zip(exemplos, cards)}
+    ruins = [(de[a["card"]], a["regra"], a["msg"]) for a in achados
+             if a["nivel"] == "erro" or (a["regra"] in ("A3", "A10", "A11", "A12") and (de[a["card"]], a["regra"]) not in AVISOS_DO_REPERTORIO)]
+    assert ruins == [], ruins
+    # o A11 que fica é o da etiqueta pisando no título, e só ele
+    a11 = [a for a in achados if a["regra"] == "A11"]
+    assert [de[a["card"]] for a in a11] == ["empilhado-com-etiqueta"] and "tarja" in a11[0]["msg"]
+
+
+def test_um_destaque_manda_e_os_outros_apoiam():
+    """Decisão 4: mais de um destaque pode; a regra vira hierarquia, e o A2 avisa só a partir de quatro."""
+    regra = _linha_da_regra(5)
+    for termo in ("manda", "apoia", "quatro", "`conferir A2`"):
+        assert termo in regra, "a regra 5 não fala de %s" % termo
+    assert conferir.DESTAQUES_DE_RUIDO == 4
+    velhas = re.compile(r"Um destaque por card|fique com um só|licença pra dois destaques|seriam dois destaques|"
+                        r"conta cada tarja como um destaque|Dois destaques brigam|tarja ali seria um segundo destaque|"
+                        r"não vira um segundo destaque|O `conferir` vai avisar A2")
+    for nome, texto in _todos_os_textos_da_skill().items():
+        m = velhas.search(texto)
+        assert not m, "%s ainda tem a regra antiga: %r" % (nome, m.group(0))
+
+
+def test_escada_tem_o_ramo_da_foto_de_textura():
+    """Decisão 1: foto sem rosto e sem assunto aceita o cartão por cima; com rosto ou assunto, a escada segue."""
+    _, (_, _, tres), _ = _escada()
+    for termo in ("textura", "sem rosto", "assunto", "cartão", "`cartao-sobre-foto`", "repertorio.md"):
+        assert termo in tres, "o terceiro degrau não fala de %s" % termo
+    for n in (2, 18):
+        assert "textura" in _linha_da_regra(n), "a regra %d não fala do cartão sobre a foto de textura" % n
+    assert "textura" in _skill_md().split("## 7. Compor")[1].split("## 8.")[0]
+
+
+def test_capa_recortada_sobre_cor_e_excecao_escrita():
+    """Decisão 2: a capa de foto cheia continua a primeira; a recortada sobre cor é exceção, bem menos."""
+    capa = _receitas()["capa"]
+    linha, = [l for l in capa.splitlines() if l.startswith("- **Pessoa recortada sobre cor")]
+    for termo in ("exceção", "bem menos", "fundo", "enfeitado", "`pessoa-recortada-sobre-cor`", "A6"):
+        assert termo in linha, "a variação recortada da capa não fala de %s" % termo
+    assert "recortada" in _linha_da_regra(3) and "bem menos" in _linha_da_regra(3)
+
+
+def test_mosaico_dois_por_dois_entra_na_regra_da_foto_grande():
+    """Decisão 3: mosaico pode, o ideal é 2 × 2."""
+    regra = _linha_da_regra(12)
+    assert "mosaico" in regra and "2 × 2" in regra
+    assert "2 × 2" in _repertorio()["mosaico"]
+
+
+def test_skill_manda_ler_o_repertorio_junto_com_as_receitas():
+    texto = _skill_md()
+    paragrafo, = [p for p in texto.split("\n\n") if "base/conteudo-para-forma.md" in p and "Leia inteiros" in p]
+    assert "base/repertorio.md" in paragrafo, "o SKILL.md manda ler o repertório no mesmo momento das receitas"
+    decidir = re.sub(r"\s+", " ", texto.split("## 5. Ler a base e decidir")[1].split("## 6.")[0])
+    assert decidir.find("cm repertorio") < decidir.find("1. **Classifique"), "a gaveta vem antes de escolher as formas"
+    for trecho in ("cm repertorio mostrar", "cm repertorio usar", "material", "fora do computador"):
+        assert trecho in decidir, "o passo de decidir não fala de %s" % trecho

@@ -61,3 +61,4 @@ Depois de ver a prévia, peça os ajustes na conversa ("título maior na capa", 
 
 - Cada carrossel vira uma pasta em `carrossel-maravi/<nome>/`, dentro da pasta em que você está trabalhando. As imagens finais ficam em `exportados/`.
 - Marcas salvas, fontes que você mandou e referências de estilo ficam em `~/.carrossel-maravi/`, no seu computador.
+- A sua gaveta, `~/.carrossel-maravi/repertorio/`, é uma pasta só sua pra guardar os templates e elementos que você comprou (catálogos de formas em `.md`, imagens e SVGs). O Claude olha a gaveta antes de escolher as formas e usa o que servir; nada dela sai do seu computador nem entra no plugin.

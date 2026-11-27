@@ -37,7 +37,7 @@ Um candidato só fica se a resposta for sim pras quatro perguntas:
 - **Dá pra montar com as peças?** `forma` (retângulo, elipse, linha), `tarja`, `texto`, tratamento de foto (`escurecer`, `desfoque`, `saturacao`), `recorte` e, pra um traço simples, `desenho` com SVG (seta, check, canto de moldura, sublinhado à mão). Se precisa de ilustração de verdade, não passa: você não gera imagem. Se precisa de texto que a copy não tem (um rótulo, um horário, um nome), também não passa: você não escreve copy.
 - **Cabe no enfeite da marca?** Em `seco`, o conceito mora na foto, na tipografia e na estrutura (uma linha, uma repetição, uma posição, a cor de acento na palavra que carrega um card do miolo ou o fecho), sem objeto nenhum. Na capa sobre foto o título vai numa cor só: a palavra só leva o acento ali se a marca diz que faz isso (`observacoes` ou `estilo.md`) ou se ela é o próprio conceito e volta em acento nos cards seguintes. Em `medio`, um motivo de formas simples. Em `enfeitado`, o motivo pode inclinar, sobrepor e usar os elementos da marca (ficam em `marca/elementos/` no projeto; `cm marca mostrar` lista quais existem). Se a marca tem uma fita, um selo ou um mascote, comece por eles antes de inventar um objeto.
 - **Ajuda a ler, ou só enfeita?** O motivo bom carrega conteúdo: o balão é a fala, a grade é a semana, o círculo é a posição no ranking. Tire o motivo do card: se o card não perdeu nada, era enfeite.
-- **Respeita as regras?** Não cobre rosto, não vira um segundo destaque, não cria um quarto tamanho de texto e só usa cores da paleta.
+- **Respeita as regras?** Não cobre rosto, não disputa com o destaque que manda, não cria um quarto tamanho de texto e só usa cores da paleta.
 
 ## Doze exemplos
 
@@ -61,7 +61,7 @@ Os ganchos são inventados, pra mostrar o caminho do gancho ao motivo e do motiv
 Na hora de montar um motivo:
 
 - **Peça inclinada com texto dentro é `tarja`:** forma e texto giram juntos, e com `l` maior que zero ela tem largura fixa e o texto quebra dentro dela. Uma `forma` e um `texto` separados giram cada um em volta do próprio centro, e o texto escorrega pra fora.
-- **Vários objetos iguais no mesmo card** (balões, caixinhas, dias da grade) são `forma` com `texto` por cima, e não várias tarjas: o `conferir` conta cada tarja como um destaque (A2).
+- **Vários objetos iguais no mesmo card** (balões, caixinhas, dias da grade) são `forma` com `texto` por cima, e não várias tarjas: cada tarja é um destaque, e com quatro no card o `conferir` avisa (A2).
 - **O SVG de um `desenho`** é um traço simples, de uma cor só, com o hex copiado de `marca.cores` e sem texto dentro. Texto é sempre peça `texto`, pra continuar medido, conferido e editável. O motor limpa o SVG antes de desenhar (script, atributo de evento, `foreignObject` e parecidos são tirados) e desenha sem acesso à internet: o que funciona ali é o que está escrito no próprio SVG (forma, caminho, texto, degradê; os dois últimos desenham, mas pelas regras daqui texto é peça `texto` e degradê colorido fica de fora). Nada é carregado de um endereço, então imagem só entra por arquivo do projeto (peça `foto`, ou `desenho` com `arquivo`).
 - **O motivo usa as cores da paleta** e fica atrás do texto na ordem das peças, a não ser que ele seja o suporte do texto.
 
