@@ -1,7 +1,7 @@
 {
   "name": "carrossel-maravi",
   "displayName": "carrossel maravi",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Diagrama carrosséis de Instagram a partir da copy, das fotos e da identidade da marca.",
   "author": { "name": "Domi Galvão", "url": "https://domigalvao.com" },
   "license": "MIT"
