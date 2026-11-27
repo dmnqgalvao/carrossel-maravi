@@ -264,7 +264,7 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
 def test_skill_usa_os_comandos_novos_e_nao_os_contornos():
     texto = _ler(SKILL_MD)
     for trecho in ("--ver", "--corrigir", "--descartar-correcao", "conferencia.jpg", "`ancora`", "A8", "A9",
-                   "cm conceito", "cm card mudar", "cm servir", 'cm exportar "$PRJ" canva',
+                   "cm conceito", "cm card mudar", "cm servir", "cm versao --checar", 'cm exportar "$PRJ" canva',
                    "nunca desfaça o que ela fez na tela", "Importar arquivo", "1080 × 1350"):
         assert trecho in texto, "o SKILL.md não fala de %s" % trecho
     for velho in ("Ainda não existem", "a tela de ajuste no navegador, a ida pro"):

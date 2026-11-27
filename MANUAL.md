@@ -22,6 +22,22 @@ Na primeira vez que você usar, o plugin prepara o computador sozinho: cria uma 
 
 Ele precisa de Python 3.9 ou mais novo. Se o computador não tiver, o Claude avisa e diz o que fazer (no Mac, é aceitar a instalação das "ferramentas de linha de comando" que o próprio sistema oferece).
 
+### Atualizar
+
+Quando sai uma versão nova, o Claude avisa logo no começo da resposta, na hora em que você usa o plugin: "tem versão nova do carrossel maravi". Ele confere uma vez por dia, lendo só o número da versão publicada no GitHub (nada seu vai junto); sem internet, não diz nada e o carrossel segue igual.
+
+Pra atualizar, rode no terminal (ou peça pro Claude rodar):
+
+```
+claude plugin marketplace update carrossel-maravi && claude plugin update carrossel-maravi@carrossel-maravi
+```
+
+Ou pelo próprio Claude Code: digite `/plugin`, abra a aba **Marketplaces**, escolha **carrossel-maravi** e depois **Update marketplace**.
+
+Depois abra uma sessão nova: é nela que a versão nova entra.
+
+**Atualizar sozinho:** o Claude Code só atualiza sozinho os plugins oficiais; o carrossel maravi vem com isso desligado. Pra ligar: `/plugin`, aba **Marketplaces**, **carrossel-maravi**, e ligue a atualização automática (auto-update). Aí ele atualiza sozinho pouco depois de você começar uma sessão, e a versão nova vale a partir da sessão seguinte.
+
 ## 2. O primeiro carrossel
 
 A palavra mágica é **maravi**. Escreva do seu jeito:

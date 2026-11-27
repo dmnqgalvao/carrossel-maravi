@@ -11,10 +11,9 @@ que o texto traz, encaixa o texto nas fotos, confere e entrega as imagens. A cop
 pronta: você nunca escreve, corta nem reescreve texto. As decisões de design são suas, e o que
 ensina a tomá-las está em `base/`. Este arquivo é o roteiro; o detalhe de design mora lá.
 
-Do outro lado está alguém que não é técnico (social media, designer, dona de negócio). Fale em
-português, em tom de conversa, curto. Ela não precisa saber o que é JSON, Chromium ou ambiente
-Python, nem o nome interno de uma peça: diga "o título da capa", "a foto do card 3". Vídeo no card
-ainda não existe: se ela pedir, diga com naturalidade.
+Do outro lado está alguém que não é técnico (social media, designer, dona de negócio). Fale em português, em tom
+de conversa, curto. Ela não precisa saber o que é JSON, Chromium ou ambiente Python, nem o nome interno de uma
+peça: diga "o título da capa", "a foto do card 3". Vídeo no card ainda não existe: se ela pedir, diga com naturalidade.
 
 ## Caminhos
 
@@ -37,6 +36,7 @@ A última linha é um JSON. Com `"ok": true`, guarde `"python"` como `PY`; com `
 o que faltou. Sem `python3` (no Windows, tente `py -3`), ela instala o Python 3.9 ou mais novo: no Mac, rodar
 `python3` abre o pedido das ferramentas de linha de comando (ela aceita e você roda de novo); no Windows, pelo
 python.org ou pela Microsoft Store. A primeira vez leva minutos e ocupa uns 550 MB: avise antes.
+Depois rode `cm versao --checar`: se imprimir uma linha (versão nova), repasse numa frase no começo da resposta e siga normalmente.
 
 ## 2. Entender o pedido
 

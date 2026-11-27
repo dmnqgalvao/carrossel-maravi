@@ -21,6 +21,18 @@ Precisa de Python 3.9 ou mais novo. Se o seu computador não tiver:
 - **Windows:** instale o Python pelo site oficial (python.org, marcando "Add python.exe to PATH") ou pela Microsoft Store, e abra uma sessão nova.
 - **Linux:** instale o `python3` e o `python3-venv` pelo gerenciador de pacotes da sua distribuição.
 
+## Atualizar
+
+Quando sai uma versão nova, o Claude avisa no começo da resposta, na hora em que você usa o plugin (ele confere uma vez por dia; sem internet, não diz nada).
+
+Se você instalou pelo GitHub (`/plugin marketplace add dmnqgalvao/carrossel-maravi`), rode no terminal, ou peça pro Claude rodar:
+
+```
+claude plugin marketplace update carrossel-maravi && claude plugin update carrossel-maravi@carrossel-maravi
+```
+
+Ou no Claude Code: `/plugin`, aba **Marketplaces**, **carrossel-maravi**, **Update marketplace**. Na mesma tela dá pra ligar a atualização automática, que vem desligada pra marketplace que não é oficial. Se você instalou pela pasta do seu computador, atualize a pasta (baixe de novo ou `git pull`). Nos dois casos, abra uma sessão nova depois.
+
 ## Como pedir
 
 Escreva do seu jeito. A palavra mágica é **maravi**:
