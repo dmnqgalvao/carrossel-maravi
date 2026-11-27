@@ -1,0 +1,15 @@
+# Fim de linha LF em todo sistema: no Windows o Git trocaria por CRLF ao baixar o plugin, e o que o motor
+# lê e confere (SKILL.md, base/, app/, esquemas) passaria a vir diferente do Mac.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+*.onnx binary
+# as licenças das fontes ficam como vieram (algumas com CRLF)
+plugins/carrossel-maravi/skills/desenhar/fontes/OFL-*.txt -text

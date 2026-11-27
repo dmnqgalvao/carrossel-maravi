@@ -1,0 +1,69 @@
+# A suíte inteira no Windows, no Mac e no Linux, com o que o instalar.py instala e o Chromium do Playwright.
+name: testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  testes:
+    name: ${{ matrix.os }} · Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, python: "3.9" }
+          - { os: windows-latest, python: "3.12" }
+          - { os: macos-latest, python: "3.12" }
+          - { os: ubuntu-latest, python: "3.12" }
+    defaults:
+      run:
+        shell: bash   # no Windows é o Git Bash, o mesmo shell que o Claude Code usa lá
+    env:
+      SKILL: plugins/carrossel-maravi/skills/desenhar
+      PYTHONFAULTHANDLER: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      # no Linux o navegador precisa de bibliotecas do sistema: o instalador pula a prova do navegador e
+      # o Playwright instala tudo (com as bibliotecas) no passo seguinte
+      - name: instalador (como a pessoa roda)
+        env:
+          CARROSSEL_MARAVI_CHROMIUM: ${{ runner.os == 'Linux' && '1' || '' }}
+        run: |
+          python "$SKILL/instalar.py" --dev | tee instalar.log
+          PY=$(tail -n 1 instalar.log | python -c "import json, sys; print(json.load(sys.stdin)['python'])")
+          echo "python do instalador: $PY"
+          echo "PY=$PY" >> "$GITHUB_ENV"
+
+      - name: navegador com as bibliotecas do sistema (Linux)
+        if: runner.os == 'Linux'
+        run: '"$PY" -m playwright install --with-deps chromium'
+
+      - name: os comandos do SKILL.md no shell
+        run: |
+          mkdir -p "$RUNNER_TEMP/fumaca" && cd "$RUNNER_TEMP/fumaca"
+          export CARROSSEL_MARAVI_DADOS="$RUNNER_TEMP/fumaca-dados"
+          CM="$GITHUB_WORKSPACE/$SKILL/motor/cli.py"
+          "$PY" "$CM" --help > /dev/null
+          PRJ=$("$PY" "$CM" novo "Ação de verão")
+          echo "projeto: $PRJ"
+          test -f "$PRJ/projeto.json"
+          "$PY" "$CM" resumo "$PRJ"
+          "$PY" "$CM" fonte listar | tee fontes.txt
+          grep -q "Plus Jakarta Sans" fontes.txt
+          grep -q "itálico · vem com o plugin" fontes.txt   # a saída chega em UTF-8 (no Windows também)
+
+      - name: testes sem navegador
+        run: '"$PY" -m pytest -m "not navegador" -rs -q -p no:cacheprovider'
+
+      - name: testes com navegador
+        if: success() || failure()
+        run: '"$PY" -m pytest -m navegador -rs -q -p no:cacheprovider'
