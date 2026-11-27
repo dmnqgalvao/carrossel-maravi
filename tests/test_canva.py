@@ -16,7 +16,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 pytest.importorskip("fontTools", reason="o PDF do Canva precisa do fontTools (rode o instalador)")
-import fitz  # noqa: E402
+import pymupdf as fitz  # noqa: E402
 
 from motor import canva, fontes, projeto, render  # noqa: E402
 

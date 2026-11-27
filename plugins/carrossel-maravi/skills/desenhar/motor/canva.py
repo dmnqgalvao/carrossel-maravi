@@ -351,7 +351,7 @@ def _camadas(s, dados, pasta_tmp):
 
 def _embutidas(pdf):
     """(nomes das fontes com nome no PDF, quantas foram como desenho Type3)."""
-    import fitz
+    import pymupdf as fitz
     nomes, desenho = set(), 0
     with fitz.open(pdf) as doc:
         paginas = len(doc)
