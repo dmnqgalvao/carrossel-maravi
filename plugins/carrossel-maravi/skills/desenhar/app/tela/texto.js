@@ -335,8 +335,12 @@
     return f ? f.peso : 400;
   }
 
+  // o peso do negrito: 700, ou o padrão da voz se ele já é mais forte (o grita costuma ser 800), sem passar do
+  // maior peso que a família tem
   function negrito(voz) {
-    return Math.min(700, faixa(voz)[1]);
+    var f = (S().atual.marca.fontes || {})[voz];
+    var padrao = f && f.peso ? f.peso : 400;
+    return Math.min(Math.max(700, padrao), faixa(voz)[1]);
   }
 
   function todos(lista, teste) {

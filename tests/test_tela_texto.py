@@ -236,6 +236,27 @@ def test_peso_fica_na_faixa_da_fonte(tela):
     assert pesos[0] == 100 and pesos[-1] == 1000
 
 
+def test_negrito_nunca_afina_a_letra(tela):
+    t = tela(cards_de_exemplo())
+    t.pagina.mouse.click(*_na_tela(t, 300, 200))       # o título da capa: grita, peso padrão 800
+    t.pagina.locator("#texto-peso").select_option("300")
+    esperar(lambda: _peca(t, "c1", "p1")["trechos"][0]["peso"] == 300)
+    t.pagina.locator("#texto-destaque [data-destaque=negrito]").click()
+    esperar(lambda: _peca(t, "c1", "p1")["trechos"][0]["peso"] == 800)   # não 700, que é mais fino que o padrão
+    _abrir(t, "c2")
+    t.pagina.mouse.click(*_na_tela(t, 200, 320))       # conversa, peso padrão 400
+    t.pagina.locator("#texto-destaque [data-destaque=negrito]").click()
+    esperar(lambda: all(tr["peso"] == 700 for tr in _peca(t, "c2", "p1")["trechos"]))
+
+
+def test_negrito_nao_passa_do_maior_peso_da_fonte(tela):
+    marca = {"fontes": {"grita": {"familia": "Bricolage Grotesque", "peso": 900}}}   # a família vai até 800
+    t = tela(cards_de_exemplo(), marca=marca)
+    t.pagina.mouse.click(*_na_tela(t, 300, 200))
+    t.pagina.locator("#texto-destaque [data-destaque=negrito]").click()
+    esperar(lambda: _peca(t, "c1", "p1")["trechos"][0].get("peso") == 800)
+
+
 def test_editar_texto_da_tarja(tela):
     t = tela(_com_tarja())
     _abrir(t, "c4")
