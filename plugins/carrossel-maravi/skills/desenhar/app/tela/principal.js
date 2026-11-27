@@ -14,6 +14,7 @@
  *                                       que a operação mexe e junta o `a` medido nela (como o `cm medir` gravaria)
  *   Tela.principal.abrir(id)            abre o card no palco
  *   Tela.principal.redesenharAberto()   desenha de novo só o card aberto (um gesto cancelado no meio)
+ *   Tela.principal.previa(op)           desenha o card aberto como ficaria com `op`, sem guardar (deslizante)
  *   Tela.principal.aba(nome)            mostra a aba do painel da direita (texto, foto, estilo, conferir, exportar)
  *   Tela.principal.segurar(bool)        SÓ PARA TESTE: com true a fila não grava (pra simular duas mãos
  *                                       ao mesmo tempo); com false grava o que ficou
@@ -162,6 +163,18 @@
 
   function redesenharAberto() {
     return emFila(desenharAberto);
+  }
+
+  // desenha o card aberto como ficaria com `op`, sem guardar nada (um deslizante no meio do gesto)
+  function previa(op) {
+    return emFila(function () {
+      if (!S.atual) return null;
+      var card = window.Tela.estado.acharCard(window.Tela.estado.aplicar(S.atual, op), S.aberto);
+      if (!card) return null;
+      return desenharEm(card, el("palco-card")).then(function () {
+        window.Tela.palco.desenhou();
+      });
+    });
   }
 
   // ---------------------------------------------------------------- altura dos textos
@@ -584,6 +597,7 @@
     mudouMedindo: mudouMedindo,
     aba: aba,
     redesenharAberto: redesenharAberto,
+    previa: previa,
     gravarAgora: gravarAgora,
     desfazer: desfazer,
     refazer: refazer,

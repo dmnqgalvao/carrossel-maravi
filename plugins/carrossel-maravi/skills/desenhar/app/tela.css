@@ -571,6 +571,7 @@ button {
 }
 
 .painel-texto[hidden],
+.painel-foto[hidden],
 .painel-vazio[hidden] {
   display: none;
 }
@@ -676,6 +677,63 @@ button {
   border-radius: 8px;
   background: var(--branco);
   font: inherit;
+}
+
+/* painel foto: um deslizante por linha, com o nome e o número */
+.linha-ajuste {
+  display: grid;
+  grid-template-columns: 74px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.ajuste-nome {
+  font-size: 12px;
+}
+
+.linha-ajuste input[type="range"] {
+  width: 100%;
+  accent-color: var(--rosa-forte);
+}
+
+.ajuste-numero {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: #777777;
+}
+
+.foto-soltar {
+  padding: 12px;
+  border: 1.5px dashed var(--linha);
+  border-radius: 14px;
+  background: var(--off);
+  text-align: center;
+}
+
+.foto-soltar p {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #777777;
+}
+
+.foto-soltar.por-cima {
+  border-color: var(--rosa-forte);
+  background: var(--rosa-claro);
+}
+
+.foto-situacao {
+  margin: 8px 0 0 !important;
+  color: var(--rosa-forte) !important;
+}
+
+.foto-situacao[hidden] {
+  display: none;
+}
+
+.palco-moldura.enquadrando .tela-palco .peca {
+  cursor: grab;
 }
 
 .tela-palco .texto[contenteditable] {

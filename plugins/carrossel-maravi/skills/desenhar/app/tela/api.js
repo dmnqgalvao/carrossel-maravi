@@ -8,6 +8,8 @@
  *   Tela.api.versao() -> Promise<{status, dados}>   GET /api/versao
  *   Tela.api.gravar(cards, base) -> Promise<{status, dados}>   PUT /api/projeto (só os cards, e a versão
  *                                   em que eles se basearam)
+ *   Tela.api.enviarFoto(arquivo, nome) -> Promise<{status, dados}>   POST /api/fotos (os bytes da foto)
+ *   Tela.api.recortar(arquivo) -> Promise<{status, dados}>   POST /api/recorte
  */
 (function () {
   "use strict";
@@ -38,6 +40,30 @@
 
   var segredo = tirarSegredo();
 
+  function respostaDe(r) {
+    return r
+      .json()
+      .catch(function () {
+        return null;
+      })
+      .then(function (dados) {
+        return { status: r.status, dados: dados };
+      });
+  }
+
+  // os bytes de uma foto (File ou Blob); o nome é só sugestão, quem escolhe o nome final é o servidor
+  function enviarFoto(arquivo, nome) {
+    var cabecalhos = { "Content-Type": "application/octet-stream" };
+    cabecalhos[CABECALHO_SEGREDO] = segredo;
+    return fetch("/api/fotos?nome=" + encodeURIComponent(nome || ""), {
+      method: "POST",
+      headers: cabecalhos,
+      body: arquivo,
+      cache: "no-store",
+      credentials: "omit",
+    }).then(respostaDe);
+  }
+
   function pedir(metodo, rota, corpo) {
     var opcoes = { method: metodo, headers: {}, cache: "no-store", credentials: "omit" };
     if (metodo !== "GET") {
@@ -47,16 +73,7 @@
         opcoes.body = JSON.stringify(corpo);
       }
     }
-    return fetch(rota, opcoes).then(function (r) {
-      return r
-        .json()
-        .catch(function () {
-          return null;
-        })
-        .then(function (dados) {
-          return { status: r.status, dados: dados };
-        });
-    });
+    return fetch(rota, opcoes).then(respostaDe);
   }
 
   window.Tela = window.Tela || {};
@@ -70,6 +87,10 @@
     },
     gravar: function (cards, base) {
       return pedir("PUT", "/api/projeto", { cards: cards, base: base });
+    },
+    enviarFoto: enviarFoto,
+    recortar: function (arquivo) {
+      return pedir("POST", "/api/recorte", { arquivo: arquivo });
     },
   };
 })();

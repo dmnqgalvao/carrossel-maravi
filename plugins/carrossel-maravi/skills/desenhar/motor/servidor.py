@@ -20,11 +20,16 @@ import subprocess
 import sys
 import tempfile
 import threading
+import unicodedata
+import warnings
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import quote, unquote, urlsplit
+from urllib.parse import parse_qs, quote, unquote, urlsplit
 
-from motor import conferir, dentro, fontes, marca, projeto
+from PIL import Image
+
+from motor import conferir, dentro, fontes, foto, marca, projeto
+from motor.foto import ErroFoto
 from motor.marca import ErroMarca
 from motor.projeto import ErroProjeto
 
@@ -48,6 +53,9 @@ TIPOS = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf
 # o único arquivo de pasta escondida que a página pode ler: o PNG do recorte de uma foto de fotos/
 _RECORTE = re.compile(r"\Afotos/\.analise/[^/.][^/]*\.recorte\.png\Z", re.I)
 NAVEGADORES_MAC = ("Google Chrome", "Chromium", "Brave Browser", "Microsoft Edge", "Arc")
+BLOCO_ENVIO = 64 * 1024
+MARCAS_HEIC = (b"heic", b"heix", b"mif1", b"msf1")
+TAMANHO_NOME = 60   # letras do nome da foto que a página manda (o resto é cortado)
 
 
 def _segmentos(caminho):
@@ -69,6 +77,46 @@ def _imagem_que_se_mostra(partes):
     if any(p.startswith(".") for p in partes) and not _RECORTE.match(relativo):
         return False
     return relativo.lower().endswith(EXTENSOES_PROJETO)
+
+
+def tipo_da_imagem(primeiros):
+    """A extensão (".jpg", ".png", ".webp", ".heic") pelos primeiros bytes do arquivo, ou None se não é foto.
+    O nome e o tipo que a página diz não contam: só o conteúdo."""
+    if primeiros[:3] == b"\xff\xd8\xff":
+        return ".jpg"
+    if primeiros[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if primeiros[:4] == b"RIFF" and primeiros[8:12] == b"WEBP":
+        return ".webp"
+    if primeiros[4:8] == b"ftyp" and primeiros[8:12] in MARCAS_HEIC:
+        return ".heic"
+    return None
+
+
+def nome_limpo(nome):
+    """O nome da foto que a página mandou, só como sugestão: sem pastas nem extensão, sem acento, só letras,
+    números, `-`, `_` e `.` (o resto vira `-`), sem ponto no começo (arquivo escondido) e curto. Vazio: "foto"."""
+    nome = (nome or "").replace("\\", "/").rsplit("/", 1)[-1]
+    nome = os.path.splitext(nome)[0]
+    nome = unicodedata.normalize("NFKD", nome).encode("ascii", "ignore").decode("ascii")
+    nome = re.sub(r"[^A-Za-z0-9._-]+", "-", nome)
+    nome = re.sub(r"-{2,}", "-", nome).lstrip(".-")[:TAMANHO_NOME].rstrip(".-")
+    return nome or "foto"
+
+
+def _grande_demais(caminho):
+    """A imagem passa do limite de pixels do Pillow (uma "bomba": arquivo pequeno que abre gigante na memória)?
+    Só lê o cabeçalho. Imagem que nem abre não é daqui: quem diz que ela está quebrada é o importar."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", Image.DecompressionBombWarning)
+        try:
+            with Image.open(caminho) as img:
+                largura, altura = img.size
+        except (Image.DecompressionBombWarning, Image.DecompressionBombError):
+            return True
+        except (OSError, ValueError, SyntaxError):
+            return False
+    return largura * altura > (Image.MAX_IMAGE_PIXELS or largura * altura)
 
 
 def _sem_constante(nome):
@@ -116,6 +164,10 @@ class Servidor:
         self.conferir = conferir
         self._fontes = []   # caminhos dos arquivos de fonte que /fontes/<n>/<nome> serve (refeita a cada projeto)
         self._linha = None
+        # uma foto entra por vez (o nome livre é escolhido e gravado sem outra no meio) e um recorte por vez
+        # (o modelo pesa na memória)
+        self._importando = threading.Lock()
+        self._recortando = threading.Lock()
         self.http = _Http(("127.0.0.1", porta), self._atendente())
         self.porta = self.http.server_address[1]
         self.host = "127.0.0.1:%d" % self.porta
@@ -221,6 +273,79 @@ class Servidor:
         if not _imagem_que_se_mostra(os.path.relpath(caminho, self.pasta).split(os.sep)):
             return None
         return caminho
+
+    # ------------------------------------------------------------ fotos que a página manda
+
+    def pasta_das_fotos(self):
+        """A pasta fotos/ do projeto (criada se falta). ErroFoto se ela é um atalho ou não é pasta: a foto que
+        chega só entra em fotos/ de verdade, dentro do projeto."""
+        pasta = os.path.join(self.pasta, "fotos")
+        if os.path.islink(pasta) or (os.path.lexists(pasta) and not os.path.isdir(pasta)):
+            raise ErroFoto("a pasta fotos/ do projeto é um atalho ou não é uma pasta: a tela só grava foto "
+                           "numa pasta fotos/ de verdade dentro do projeto")
+        os.makedirs(pasta, exist_ok=True)
+        if not dentro(pasta, self.pasta):
+            raise ErroFoto("a pasta fotos/ sai do projeto")
+        return pasta
+
+    def guardar_foto(self, entrada, tamanho, nome):
+        """(status, resposta) do `POST /api/fotos`: lê `tamanho` bytes de `entrada`, confere pelo conteúdo que é
+        foto e a importa em fotos/ com um nome que o servidor escolhe (o `nome` da página é só sugestão).
+        O temporário fica numa pasta escondida dentro de fotos/ e sai sempre."""
+        primeiros = entrada.read(min(tamanho, 16))
+        ext = tipo_da_imagem(primeiros)
+        if ext is None:
+            return 415, {"erro": "nao_e_foto", "msg": "isso não é uma foto: mande um JPG, PNG, WEBP ou HEIC"}
+        try:
+            pasta = self.pasta_das_fotos()
+        except (ErroFoto, OSError) as e:
+            return 400, {"erro": "arquivo", "msg": str(e)}
+        temporaria = tempfile.mkdtemp(prefix=".envio-", dir=pasta)
+        try:
+            caminho = os.path.join(temporaria, nome_limpo(nome) + ext)
+            with open(caminho, "wb") as f:
+                f.write(primeiros)
+                falta = tamanho - len(primeiros)
+                while falta > 0:
+                    bloco = entrada.read(min(falta, BLOCO_ENVIO))
+                    if not bloco:
+                        return 400, {"erro": "incompleto", "msg": "a foto não chegou inteira: tente de novo"}
+                    f.write(bloco)
+                    falta -= len(bloco)
+            if ext != ".heic" and _grande_demais(caminho):
+                return 413, {"erro": "grande", "msg": "a foto tem pixels demais: reduza e mande de novo"}
+            with self._importando:
+                arquivo = foto.importar(caminho, self.pasta)
+        except ErroFoto as e:
+            return 415, {"erro": "nao_e_foto", "msg": str(e)}
+        except OSError as e:
+            return 500, {"erro": "arquivo", "msg": "não consegui gravar a foto (%s)" % (e.strerror or e)}
+        finally:
+            shutil.rmtree(temporaria, ignore_errors=True)
+        final = os.path.join(self.pasta, arquivo)
+        if not dentro(final, pasta) or not os.path.isfile(final):
+            return 500, {"erro": "arquivo", "msg": "a foto não ficou em fotos/"}
+        return 200, {"arquivo": arquivo}
+
+    def foto_do_projeto(self, arquivo):
+        """`arquivo` é uma foto que está em fotos/ (não atalho pra fora, não escondida)? Como no PUT."""
+        if not isinstance(arquivo, str) or not re.match(r"\Afotos/[^/\\]+\Z", arquivo):
+            return False
+        if not projeto._arquivo_ok(arquivo) or not foto.eh_foto(os.path.basename(arquivo)):
+            return False
+        real = os.path.realpath(os.path.join(self.pasta, arquivo))
+        return os.path.isfile(real) and os.path.dirname(real) == os.path.realpath(os.path.join(self.pasta, "fotos"))
+
+    def recortar(self, arquivo):
+        """(status, resposta) do `POST /api/recorte`: o recorte da pessoa de uma foto de fotos/."""
+        if not self.foto_do_projeto(arquivo):
+            return 400, {"erro": "arquivo", "msg": "não achei essa foto em fotos/ do projeto"}
+        try:
+            with self._recortando:
+                rel = foto.recorte(self.pasta, arquivo)
+        except ErroFoto as e:
+            return 400, {"erro": "foto", "msg": str(e)}
+        return 200, {"arquivo": arquivo, "recorte": rel, "tem_pessoa": rel is not None}
 
     def arquivo_do_app(self, resto):
         partes = _segmentos(resto)
@@ -338,7 +463,7 @@ class Servidor:
                     return
                 self._erro(405, "metodo", "a tela não aceita esse pedido")
 
-            do_POST = do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _sem_metodo
+            do_DELETE = do_PATCH = do_OPTIONS = do_HEAD = _sem_metodo
 
             # ------------------------------------------------ escrita
 
@@ -362,21 +487,28 @@ class Servidor:
                     return False
                 return True
 
-            def _corpo_json(self):
-                """O corpo JSON do pedido, ou None (e o erro já respondido)."""
+            def _tamanho(self):
+                """O Content-Length (número), ou None (e o 411 já respondido)."""
                 tamanho = self.headers.get("Content-Length")
                 if tamanho is None or not tamanho.isdigit():
                     self._recusar(411, "tamanho", "o pedido veio sem dizer o tamanho")
+                    return None
+                return int(tamanho)
+
+            def _corpo_json(self):
+                """O corpo JSON do pedido, ou None (e o erro já respondido)."""
+                tamanho = self._tamanho()
+                if tamanho is None:
                     return None
                 tipo = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
                 if tipo != "application/json":
                     self._recusar(415, "tipo", "a tela só manda JSON aqui")
                     return None
-                if int(tamanho) > LIMITE_JSON:
+                if tamanho > LIMITE_JSON:
                     self._recusar(413, "grande", "o pedido é grande demais")
                     return None
                 try:
-                    return json.loads(self.rfile.read(int(tamanho)).decode("utf-8"), parse_constant=_sem_constante)
+                    return json.loads(self.rfile.read(tamanho).decode("utf-8"), parse_constant=_sem_constante)
                 except (ValueError, RecursionError):
                     # inclui NaN e Infinity (o JSON de verdade não tem) e lista aninhada funda demais
                     self._erro(400, "invalido", "o pedido não é um JSON que dê pra ler")
@@ -394,6 +526,39 @@ class Servidor:
                         or not isinstance(corpo.get("base"), str):
                     return self._erro(400, "invalido", 'o pedido precisa de "cards" (lista) e "base" (a versão)')
                 self._json(*srv.gravar_cards(corpo["cards"], corpo["base"]))
+
+            def do_POST(self):
+                if not self._escrita_ok():
+                    return
+                partes = urlsplit(self.path)
+                if partes.path == "/api/fotos":
+                    return self._receber_foto(parse_qs(partes.query).get("nome", [""])[0])
+                if partes.path == "/api/recorte":
+                    corpo = self._corpo_json()
+                    if corpo is None:
+                        return
+                    if not isinstance(corpo, dict):
+                        return self._erro(400, "invalido", 'o pedido precisa de "arquivo"')
+                    return self._json(*srv.recortar(corpo.get("arquivo")))
+                self._recusar(404, "nao_achei", "isso não existe na tela")
+
+            def _receber_foto(self, nome):
+                """Os bytes de uma foto: tamanho conferido antes de ler, tipo pelo conteúdo, nome do servidor."""
+                tamanho = self._tamanho()
+                if tamanho is None:
+                    return
+                tipo = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if tipo != "application/octet-stream":
+                    return self._recusar(415, "tipo", "a foto vem como application/octet-stream")
+                if tamanho > LIMITE_FOTO:
+                    return self._recusar(413, "grande", "a foto passa de %d MB: reduza e mande de novo"
+                                         % (LIMITE_FOTO // (1024 * 1024)))
+                if tamanho == 0:
+                    return self._recusar(415, "nao_e_foto", "o arquivo veio vazio")
+                status, resposta = srv.guardar_foto(self.rfile, tamanho, nome)
+                if status != 200:
+                    self.close_connection = True   # o resto do corpo pode não ter sido lido
+                self._json(status, resposta)
 
         return Atende
 
