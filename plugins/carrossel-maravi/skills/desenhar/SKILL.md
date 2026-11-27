@@ -321,8 +321,8 @@ não fica bom e ofereça o mais perto disso que funciona. Se é só aviso, a dec
 cm exportar "$PRJ" png      # exportados/01.png, 02.png… em 1080x1350; imprime os caminhos
 ```
 
-Exporte quando ela pedir ou disser que está bom, e só com o `conferir` sem erro e a última folha olhada.
-Diga em que pasta ficaram; os números são a ordem de postar. Exportar de novo troca os arquivos antigos.
+Exporte quando ela pedir ou disser que está bom, só com o `conferir` sem erro e a última folha olhada; diga a pasta
+(os números são a ordem de postar; exportar de novo troca os antigos). Pra ela ajustar à mão: `cm servir "$PRJ"` (fica rodando).
 
 ## Se algo der errado
 

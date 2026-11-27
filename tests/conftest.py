@@ -63,6 +63,59 @@ class _Servidor:
         return [p["caminho"] for p in self.pedidos]
 
 
+@pytest.fixture(scope="module")
+def navegador():
+    """Um Chromium sem janela (Playwright) por arquivo de teste."""
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as pw:
+        nav = pw.chromium.launch()
+        yield nav
+        nav.close()
+
+
+class _Tela:
+    """A tela aberta num projeto de teste: `.pagina` (Playwright), `.pasta`, `.srv` e `.cards()` (do disco)."""
+
+    def __init__(self, pagina, pasta, srv):
+        self.pagina, self.pasta, self.srv = pagina, pasta, srv
+
+    def cards(self):
+        from motor import projeto
+        return projeto.ler(self.pasta)["cards"]
+
+
+@pytest.fixture
+def tela(navegador, tmp_path, dados):
+    """tela(cards, marca=None, conferir=False): grava o projeto em tmp_path (com fotos chapadas pras que
+    faltam), liga o servidor da tela e abre a página, esperando o primeiro desenho.
+
+    `antes(pagina, srv)`, se vier, roda antes de abrir o endereço (pra pôr rotas e ouvintes)."""
+    from ajuda_tela import criar_fotos
+    from motor import projeto
+    from motor.servidor import Servidor
+    abertos = []
+
+    def abrir(cards, marca=None, conferir=False, antes=None):
+        pasta = os.path.join(str(tmp_path), "prj%d" % len(abertos))
+        os.makedirs(os.path.join(pasta, "fotos"), exist_ok=True)
+        criar_fotos(pasta, cards)
+        projeto.gravar(pasta, {"versao": 1, "nome": "teste", "marca": marca or {}, "cards": cards})
+        srv = Servidor(pasta, conferir=conferir).iniciar()
+        contexto = navegador.new_context(viewport={"width": 1280, "height": 860})
+        abertos.append((srv, contexto))
+        pagina = contexto.new_page()
+        if antes is not None:
+            antes(pagina, srv)
+        pagina.goto(srv.endereco)
+        pagina.wait_for_function("() => document.documentElement.dataset.pronto === '1'", timeout=15000)
+        return _Tela(pagina, pasta, srv)
+
+    yield abrir
+    for srv, contexto in abertos:
+        contexto.close()
+        srv.parar()
+
+
 @pytest.fixture
 def servidor(monkeypatch):
     """Sobe o servidor de mentira, deixa o `rede` falar com 127.0.0.1 e zera o cache de robots.txt."""

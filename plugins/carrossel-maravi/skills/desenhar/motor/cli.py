@@ -15,7 +15,7 @@ import traceback
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from motor import (buscar, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
-                   projeto, prova, referencia, render, repertorio)
+                   projeto, prova, referencia, render, repertorio, servidor)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -531,8 +531,25 @@ def registrar_repertorio(sub):
     p.set_defaults(func=lambda a: print(repertorio.usar(a.prj, a.elemento)))
 
 
+def _servir(a):
+    _exigir_projeto(a.prj)
+    try:
+        servidor.servir(a.prj, porta=a.porta, abrir=not a.sem_abrir)
+    except OSError as e:   # a porta pedida está ocupada (ou não pode ser usada)
+        raise ErroProjeto("não consegui ligar a tela na porta %d (%s): tire o --porta pra usar uma livre"
+                          % (a.porta, e.strerror or e))
+
+
+def registrar_tela(sub):
+    p = sub.add_parser("servir", help="abre a tela de ajuste do projeto no navegador (Ctrl+C fecha)")
+    p.add_argument("prj")
+    p.add_argument("--porta", type=int, default=0, help="a porta em 127.0.0.1 (padrão: uma livre)")
+    p.add_argument("--sem-abrir", action="store_true", help="só liga a tela e imprime o endereço")
+    p.set_defaults(func=_servir)
+
+
 REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
-                 registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio]
+                 registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela]
 
 
 def main(argv=None):

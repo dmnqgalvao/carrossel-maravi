@@ -1,0 +1,282 @@
+/* carrossel maravi: a tela de ajuste. O card em si é do card.css; aqui só a moldura da tela. */
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("/app/fontes-tela/PublicSans%5Bwght%5D.ttf");
+  font-weight: 100 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Public Sans";
+  src: url("/app/fontes-tela/PublicSans-Italic%5Bwght%5D.ttf");
+  font-weight: 100 900;
+  font-style: italic;
+}
+
+/* Alte Haas Grotesk só se estiver instalada no computador (a licença não deixa vir junto) */
+@font-face {
+  font-family: "Tela Titulo";
+  src: local("Alte Haas Grotesk Bold"), local("AlteHaasGroteskBold"), local("Alte Haas Grotesk");
+  font-weight: 700;
+}
+
+:root {
+  --off: #f7f7f7;
+  --rosa: #fb76b2;
+  --rosa-forte: #c2366f;
+  --rosa-claro: #ffe3f0;
+  --grafite: #2b2b2b;
+  --caramelo: #c98a4b;
+  --raio: 24px;
+  --texto: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --titulo: "Tela Titulo", "Helvetica Neue", Arial, sans-serif;
+  --branco: #ffffff;
+  --linha: #e6e6e6;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--off);
+  color: var(--grafite);
+  font-family: var(--texto);
+  font-size: 14px;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.etiqueta {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--grafite);
+}
+
+/* ---------------------------------------------------------------- barra de cima */
+
+.barra {
+  padding: 14px 16px 0;
+  flex: none;
+}
+
+.barra-pilula {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: var(--branco);
+  border: 1px solid var(--linha);
+}
+
+.barra-nome {
+  font-family: var(--titulo);
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barra-nome b {
+  font-weight: 700;
+}
+
+.indicador {
+  flex: none;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--rosa-forte);
+}
+
+/* por cima de tudo, sem empurrar o card aberto */
+.aviso {
+  position: fixed;
+  z-index: 10;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  box-shadow: 0 6px 24px rgba(43, 43, 43, 0.12);
+  border-radius: 999px;
+  background: var(--rosa-claro);
+  color: var(--rosa-forte);
+  font-weight: 600;
+}
+
+.aviso[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- miolo */
+
+.tela {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 16px;
+  padding: 14px 16px 16px;
+}
+
+.area {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* tira de miniaturas */
+.tira {
+  flex: none;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.miniatura {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+}
+
+.miniatura.aberta {
+  border-color: var(--rosa);
+  background: var(--branco);
+}
+
+.miniatura-card {
+  position: relative;
+  width: 96px;
+  height: 120px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--branco);
+  box-shadow: 0 0 0 1px var(--linha);
+}
+
+.miniatura-card .alvo,
+.palco-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1350px;
+  transform-origin: 0 0;
+}
+
+.miniatura .etiqueta {
+  font-size: 10px;
+}
+
+/* card aberto */
+.palco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.palco-moldura {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 10px 40px rgba(43, 43, 43, 0.12);
+  background: var(--branco);
+}
+
+.rodape {
+  flex: none;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+/* ---------------------------------------------------------------- coluna da direita */
+
+.coluna {
+  flex: none;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--raio);
+  background: var(--branco);
+  border: 1px solid var(--linha);
+  overflow: hidden;
+}
+
+/* faixa de oncinha: manchas grafite com miolo caramelo, num padrão que se repete */
+.oncinha {
+  flex: none;
+  height: 14px;
+  background-color: var(--caramelo);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='14' viewBox='0 0 56 14'%3E%3Cg fill='none' stroke='%232b2b2b' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 4c2-2 5-2 6 0M3 9c1 2 4 3 6 2'/%3E%3Cpath d='M20 10c-2-3 0-6 3-6M27 5c2 1 2 4 0 6'/%3E%3Cpath d='M38 3c3-1 5 1 5 3M37 11c2 1 5 0 6-2'/%3E%3C/g%3E%3Cg fill='%232b2b2b'%3E%3Ccircle cx='15' cy='11' r='1.6'/%3E%3Ccircle cx='32' cy='3' r='1.4'/%3E%3Ccircle cx='50' cy='8' r='1.8'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 56px 14px;
+}
+
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 16px 16px 8px;
+}
+
+.aba {
+  padding: 6px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--off);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.aba.ativa {
+  border-color: var(--rosa);
+  background: var(--rosa);
+  color: var(--branco);
+}
+
+.painel {
+  padding: 12px 16px 16px;
+}
+
+.painel-vazio {
+  margin: 10px 0 0;
+  color: #777777;
+}
+
+/* ---------------------------------------------------------------- dentro do card, só na tela */
+
+.tela-palco .peca-recorte {
+  pointer-events: none;
+}

@@ -9,6 +9,8 @@ baixadas no primeiro uso, peças de terceiros, cada uma com a sua licença:
   Grotesque, DM Sans, DM Serif Display, Figtree, Hanken Grotesk, Instrument Serif, Montserrat,
   Playfair Display, Plus Jakarta Sans, Rubik e Work Sans, todas sob a SIL Open Font License 1.1. O
   texto de cada licença está na mesma pasta (`OFL-<nome>.txt`).
+- **Fonte da tela** em `plugins/carrossel-maravi/skills/desenhar/app/fontes-tela/`: Public Sans, sob a
+  SIL Open Font License 1.1 (texto em `OFL-Public-Sans.txt`, na mesma pasta).
 
 ## Baixado no primeiro uso
 

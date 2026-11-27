@@ -312,16 +312,20 @@ def so_do_sistema(m):
     return [f for f in familias(_marca.completar(m)) if any(a["sistema"] for a in achar(f))]
 
 
-def css(m):
-    """Blocos @font-face de todas as famílias da marca que têm arquivo (URL file:// codificada)."""
+def css(m, url_de=None):
+    """Blocos @font-face de todas as famílias da marca que têm arquivo.
+
+    Sem `url_de`, a URL de cada arquivo é a file:// codificada; com ela, `url_de(caminho_absoluto)` dá a URL
+    (a tela serve as fontes pelo próprio servidor)."""
     blocos = []
     for familia in familias(_marca.completar(m)):
         for a in achar(familia):
             if a["sistema"]:
                 continue  # instalada: o navegador resolve pelo nome
             peso = ("%d %d" % (a["peso_min"], a["peso_max"])) if a["peso_min"] != a["peso_max"] else str(a["peso_min"])
+            caminho = Path(a["arquivo"]).resolve()
+            endereco = caminho.as_uri() if url_de is None else url_de(str(caminho))
             blocos.append(
                 '@font-face {\n  font-family: "%s";\n  src: url("%s");\n  font-weight: %s;\n  font-style: %s;\n}'
-                % (familia.replace('"', ""), Path(a["arquivo"]).resolve().as_uri(), peso,
-                   "italic" if a["italico"] else "normal"))
+                % (familia.replace('"', ""), endereco, peso, "italic" if a["italico"] else "normal"))
     return "\n".join(blocos)

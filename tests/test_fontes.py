@@ -278,3 +278,19 @@ def test_cli_fonte_listar_todas_e_busca(dados):
     r = _cm(dados, "--busca", "fonte que nao existe")
     assert r.returncode == 0 and "fonte que nao existe" in r.stdout and len(r.stdout.splitlines()) == 1
     assert json.loads(_cm(dados, "--busca", "fonte que nao existe", "--json").stdout) == []
+
+
+def test_css_com_url_de(dados):
+    m = marca.completar({})
+    vistos = []
+
+    def url_de(caminho):
+        vistos.append(caminho)
+        return "/fontes/%d/x.ttf" % (len(vistos) - 1)
+
+    css = fontes.css(m, url_de=url_de)
+    assert vistos and all(os.path.isabs(c) and os.path.isfile(c) for c in vistos)
+    assert set(vistos) == {os.path.realpath(a["arquivo"]) for f in fontes.familias(m) for a in fontes.achar(f)}
+    urls = [l.split('url("')[1].split('")')[0] for l in css.splitlines() if "url(" in l]
+    assert urls == ["/fontes/%d/x.ttf" % i for i in range(len(vistos))]
+    assert "file:" not in css and fontes.css(m).count("file://") == len(vistos)

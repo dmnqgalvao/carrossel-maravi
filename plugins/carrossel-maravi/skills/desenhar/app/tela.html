@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- A CSP vem do servidor (cabeçalho): só scripts e estilos daqui, nada da internet. -->
+<title>carrossel maravi</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app/card.css">
+<link rel="stylesheet" href="/app/tela.css">
+</head>
+<body>
+<header class="barra">
+  <div class="barra-pilula">
+    <span class="barra-nome"><b>carrossel maravi</b> · <span id="nome-projeto"></span></span>
+    <span class="indicador" id="indicador">● salvo</span>
+  </div>
+</header>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<main class="tela">
+  <section class="area">
+    <nav class="tira" id="tira" aria-label="cards"></nav>
+    <div class="palco" id="palco">
+      <div class="palco-moldura" id="palco-moldura">
+        <div class="palco-card tela-palco" id="palco-card"></div>
+      </div>
+    </div>
+    <footer class="rodape">
+      <span class="etiqueta">guias: margem · rosto</span>
+    </footer>
+  </section>
+  <aside class="coluna">
+    <div class="oncinha" aria-hidden="true"></div>
+    <div class="abas" role="tablist">
+      <button class="aba ativa" role="tab" data-aba="texto">texto</button>
+      <button class="aba" role="tab" data-aba="foto">foto</button>
+      <button class="aba" role="tab" data-aba="estilo">estilo</button>
+      <button class="aba" role="tab" data-aba="conferir">conferir</button>
+      <button class="aba" role="tab" data-aba="exportar">exportar</button>
+    </div>
+    <div class="painel" id="painel">
+      <p class="etiqueta" id="painel-titulo">texto</p>
+      <p class="painel-vazio">chega na próxima versão</p>
+    </div>
+  </aside>
+</main>
+<script src="/app/card.js"></script>
+<script src="/app/tela/api.js"></script>
+<script src="/app/tela/principal.js"></script>
+</body>
+</html>

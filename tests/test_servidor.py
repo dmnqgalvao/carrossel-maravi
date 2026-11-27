@@ -1,0 +1,174 @@
+"""O servidor da tela, sem navegador: endereço, Host, CSP, o que ele serve e o que ele recusa."""
+
+import os
+import re
+
+import pytest
+
+from ajuda_tela import cards_de_exemplo, criar_fotos, pedido, resposta
+from motor import cli, projeto
+from motor.servidor import CSP, Servidor
+
+
+@pytest.fixture
+def prj(tmp_path, dados):
+    pasta = os.path.join(str(tmp_path), "prj")
+    os.makedirs(os.path.join(pasta, "fotos"))
+    cards = cards_de_exemplo()
+    criar_fotos(pasta, cards)
+    projeto.gravar(pasta, {"versao": 1, "nome": "teste", "marca": {}, "cards": cards})
+    return pasta
+
+
+@pytest.fixture
+def srv(prj):
+    s = Servidor(prj, conferir=False).iniciar()
+    yield s
+    s.parar()
+
+
+def test_escuta_so_em_127(srv):
+    assert srv.http.server_address[0] == "127.0.0.1"
+    assert srv.url == "http://127.0.0.1:%d/" % srv.porta
+    assert srv.endereco == srv.url + "#s=" + srv.segredo
+    assert len(srv.segredo) >= 40
+
+
+def test_porta_livre_cada_um_a_sua(prj):
+    a, b = Servidor(prj, conferir=False).iniciar(), Servidor(prj, conferir=False).iniciar()
+    try:
+        assert a.porta and b.porta and a.porta != b.porta
+        assert a.segredo != b.segredo
+        assert pedido(a, "GET", "/api/versao")[0] == 200 and pedido(b, "GET", "/api/versao")[0] == 200
+    finally:
+        a.parar()
+        b.parar()
+
+
+@pytest.mark.parametrize("host", ["exemplo.com", "localhost:{porta}", "127.0.0.1:1"])
+def test_host_trocado_e_recusado(srv, host):
+    for rota in ("/", "/api/projeto", "/api/versao", "/p/fotos/azul.jpg", "/app/card.js"):
+        status, dados = pedido(srv, "GET", rota, cabecalhos={"Host": host.format(porta=srv.porta)})
+        assert (status, dados.get("erro")) == (403, "host"), rota
+
+
+def test_pagina_tem_csp_sem_internet(srv):
+    status, cab, corpo = resposta(srv, "/")
+    assert status == 200 and b"card.js" in corpo
+    csp = cab["content-security-policy"]
+    assert csp == CSP
+    assert "default-src 'none'" in csp and "connect-src 'self'" in csp
+    assert not re.search(r"https?:|\*", csp)
+    assert cab["x-frame-options"] == "DENY"
+    assert cab["x-content-type-options"] == "nosniff"
+
+
+def test_api_projeto_traz_marca_completa_e_versao(srv, prj):
+    status, dados = pedido(srv, "GET", "/api/projeto")
+    assert status == 200
+    assert dados["versao"] == projeto.versao(prj)
+    m = dados["projeto"]["marca"]
+    assert m["cores"]["acento"] and m["fontes"]["grita"]["familia"] and m["margem"]
+    assert [c["id"] for c in dados["projeto"]["cards"]] == ["c1", "c2", "c3"]
+    assert dados["falta_fonte"] == [] and dados["guias"] == {}
+    assert "@font-face" in dados["css_fontes"]
+    _, cab, _ = resposta(srv, "/api/projeto")
+    assert cab["cache-control"] == "no-store" and cab["referrer-policy"] == "no-referrer"
+
+
+def test_versao_muda_quando_o_arquivo_muda(srv, prj):
+    v1 = pedido(srv, "GET", "/api/versao")[1]["versao"]
+    assert pedido(srv, "GET", "/api/versao")[1]["versao"] == v1      # ninguém gravou: igual
+    projeto.mudar_card(prj, "c2", {"fundo": {"tipo": "cor", "cor": "#00ff00"}})
+    _, dados = pedido(srv, "GET", "/api/versao")
+    assert dados["versao"] != v1
+    assert dados["conferir"] is None and dados["tarefa"] is None
+
+
+def test_versao_igual_a_do_projeto(srv, prj):
+    assert pedido(srv, "GET", "/api/versao")[1]["versao"] == projeto.versao(prj)
+
+
+def test_foto_do_projeto_e_servida(srv, prj):
+    status, cab, corpo = resposta(srv, "/p/fotos/azul.jpg")
+    with open(os.path.join(prj, "fotos", "azul.jpg"), "rb") as f:
+        assert (status, corpo) == (200, f.read())
+    assert cab["content-type"] == "image/jpeg"
+    assert cab["cache-control"] == "no-cache" and cab["etag"]
+    status, _, corpo = resposta(srv, "/p/fotos/azul.jpg", {"If-None-Match": cab["etag"]})
+    assert (status, corpo) == (304, b"")
+
+
+def test_so_imagem_e_servida(srv, prj):
+    os.makedirs(os.path.join(prj, "fotos", ".analise"))
+    for nome in ("x.jpg.json", "x.jpg.recorte.png"):
+        with open(os.path.join(prj, "fotos", ".analise", nome), "wb") as f:
+            f.write(b"\x89PNG qualquer")
+    with open(os.path.join(prj, "fotos", ".escondida.jpg"), "wb") as f:
+        f.write(b"\xff\xd8\xff")
+    for rota in ("/p/projeto.json", "/p/fotos/.analise/x.jpg.json", "/p/fotos/.escondida.jpg", "/app/render.html",
+                 "/app/tela.html", "/p/", "/nada"):
+        assert resposta(srv, rota)[0] == 404, rota
+    assert resposta(srv, "/p/fotos/.analise/x.jpg.recorte.png")[0] == 200   # o recorte da foto passa
+
+
+@pytest.mark.parametrize("rota", ["/p/../projeto.json", "/p/%2e%2e/%2e%2e/x.jpg", "/p/fotos/..%2f..%2fx.jpg",
+                                  "/app/../motor/cli.py", "/app/%2e%2e/motor/cli.py", "/p/fotos//azul.jpg"])
+def test_caminho_pra_fora_e_recusado(srv, prj, rota):
+    with open(os.path.join(os.path.dirname(prj), "x.jpg"), "wb") as f:
+        f.write(b"\xff\xd8\xff fora")
+    status, _, corpo = resposta(srv, rota)
+    assert status == 404 and b"fora" not in corpo and b"import" not in corpo
+
+
+def test_atalho_pra_fora_e_recusado(srv, prj, tmp_path):
+    fora = os.path.join(str(tmp_path), "fora.jpg")
+    with open(fora, "wb") as f:
+        f.write(b"\xff\xd8\xff segredo")
+    os.symlink(fora, os.path.join(prj, "fotos", "a.jpg"))
+    status, _, corpo = resposta(srv, "/p/fotos/a.jpg")
+    assert status == 404 and b"segredo" not in corpo
+
+
+def test_svg_vai_com_sandbox(srv, prj):
+    with open(os.path.join(prj, "fotos", "d.svg"), "w") as f:
+        f.write('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')
+    status, cab, _ = resposta(srv, "/p/fotos/d.svg")
+    assert status == 200 and cab["content-type"] == "image/svg+xml"
+    assert "sandbox" in cab["content-security-policy"] and "default-src 'none'" in cab["content-security-policy"]
+
+
+def test_fonte_da_marca_pelo_indice(srv):
+    _, dados = pedido(srv, "GET", "/api/projeto")
+    urls = re.findall(r'url\("([^"]+)"\)', dados["css_fontes"])
+    assert urls and all(re.match(r"^/fontes/\d+/[^/]+$", u) for u in urls)
+    status, cab, corpo = resposta(srv, urls[0])
+    assert status == 200 and cab["content-type"].startswith("font/") and len(corpo) > 1000
+    n, nome = urls[0].split("/")[2:]
+    assert resposta(srv, "/fontes/999/%s" % nome)[0] == 404
+    assert resposta(srv, "/fontes/%s/outra.ttf" % n)[0] == 404
+    assert resposta(srv, "/fontes/%s/..%%2f%s" % (n, nome))[0] == 404
+
+
+def test_sem_cors(srv):
+    rotas = [("GET", "/"), ("GET", "/api/projeto"), ("GET", "/api/versao"), ("GET", "/p/fotos/azul.jpg"),
+             ("GET", "/app/card.js"), ("GET", "/nada"), ("OPTIONS", "/api/projeto"), ("PUT", "/api/projeto"),
+             ("POST", "/api/fotos")]
+    for metodo, rota in rotas:
+        _, cab, _ = resposta(srv, rota, {"Origin": "https://exemplo.com",
+                                         "Access-Control-Request-Method": "PUT"}, metodo=metodo)
+        assert not [k for k in cab if k.startswith("access-control-")], (metodo, rota)
+
+
+def test_projeto_quebrado_vira_500_com_frase(srv, prj):
+    with open(os.path.join(prj, projeto.ARQUIVO), "w") as f:
+        f.write("{ quebrado")
+    status, dados = pedido(srv, "GET", "/api/projeto")
+    assert status == 500 and dados["erro"] == "projeto" and "quebrado" in dados["msg"]
+    assert pedido(srv, "GET", "/api/versao")[0] == 200
+
+
+def test_cli_servir_projeto_que_nao_existe_sai_com_2(tmp_path, capsys):
+    assert cli.main(["servir", str(tmp_path / "nao-existe"), "--sem-abrir"]) == 2
+    assert "não é a pasta de um projeto" in capsys.readouterr().err
+

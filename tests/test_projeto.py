@@ -552,3 +552,17 @@ def test_cli_card_mudar(tmp_path):
     assert projeto.ler(pasta)["cards"][0]["fundo"]["cor"] == "fundo_escuro"
     r = rodar("card", "mudar", pasta, "c1", "--json", '{"pecas": []}')
     assert r.returncode == 2 and "pecas" in r.stderr
+
+
+def test_versao_e_o_hash_dos_bytes(prj):
+    import hashlib
+    with open(os.path.join(prj, projeto.ARQUIVO), "rb") as f:
+        esperada = hashlib.sha256(f.read()).hexdigest()[:16]
+    assert projeto.versao(prj) == esperada
+    assert projeto.versao(prj) == esperada            # do cache, igual
+    projeto.definir_conceito(prj, "um conceito")
+    assert projeto.versao(prj) != esperada
+    with open(os.path.join(prj, projeto.ARQUIVO), "rb") as f:
+        assert projeto.versao(prj) == hashlib.sha256(f.read()).hexdigest()[:16]
+    with pytest.raises(ErroProjeto):
+        projeto.versao(os.path.join(prj, "nao-existe"))

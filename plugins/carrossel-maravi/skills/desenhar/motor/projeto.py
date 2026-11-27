@@ -1,6 +1,7 @@
 """projeto.json: esquema (versão 1), validação e operações de card e peça."""
 
 import copy
+import hashlib
 import json
 import os
 import re
@@ -80,6 +81,31 @@ def ler(pasta):
     if erros:
         raise ErroProjeto("%s inválido:\n%s" % (ARQUIVO, "\n".join(erros)))
     return _preencher(dados)
+
+
+_versoes = {}   # caminho real do projeto.json -> ((st_mtime_ns, st_size, st_ino), versão)
+
+
+def versao(pasta):
+    """Os 16 primeiros hex do SHA-256 dos bytes do projeto.json: muda a cada gravação que muda o arquivo.
+
+    Guardada por (mtime_ns, tamanho, inode); é o conteúdo e não a hora, então duas gravações no mesmo
+    instante não se confundem."""
+    arq = os.path.realpath(_caminho(pasta))
+    try:
+        st = os.stat(arq)
+        chave = (st.st_mtime_ns, st.st_size, st.st_ino)
+        guardada = _versoes.get(arq)
+        if guardada and guardada[0] == chave:
+            return guardada[1]
+        with open(arq, "rb") as f:
+            st = os.fstat(f.fileno())   # a chave é a do arquivo que foi lido, mesmo se trocaram no meio
+            chave = (st.st_mtime_ns, st.st_size, st.st_ino)
+            v = hashlib.sha256(f.read()).hexdigest()[:16]
+    except FileNotFoundError:
+        raise ErroProjeto("não achei %s" % arq)
+    _versoes[arq] = (chave, v)
+    return v
 
 
 def gravar(pasta, dados):
