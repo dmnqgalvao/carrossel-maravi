@@ -4,7 +4,8 @@ Só `http` e `https`; site que resolve pra endereço que não é público é rec
 respeitado (agente `carrossel-maravi`); redirecionamento é seguido à mão, conferindo cada salto; sem cookie e
 sem `Referer`; o corpo é lido em pedaços até o limite do tipo; o tipo sai dos primeiros bytes (nunca do
 endereço nem do cabeçalho); imagem é aberta pelo Pillow pra conferir; nada é executado. Qualquer falha apaga
-o que foi gravado.
+o que foi gravado. De uma página, `imagem_dos_metadados` acha a imagem de capa (og:image e parentes), que se
+baixa do mesmo jeito.
 """
 
 import ipaddress
@@ -14,6 +15,7 @@ import urllib.error
 import urllib.request
 import urllib.robotparser
 import warnings
+from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 from PIL import Image
@@ -323,3 +325,59 @@ def baixar(url, pasta, nome, pode=None):
             raise ErroRede("não consegui baixar %s (%s)" % (url, e))
         raise
     return {"caminho": caminho, "tipo": tipo, "bytes": total, "url_final": final}
+
+
+# ---------------------------------------------------------------- imagem nos metadados da página
+
+_METADADOS = (("meta", "og:image:secure_url"), ("meta", "og:image"), ("meta", "twitter:image"), ("link", "image_src"))
+
+
+class _Metadados(HTMLParser):
+    """Guarda o primeiro endereço de cada campo de `_METADADOS` (o texto como veio, sem resolver)."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.achados = {}
+
+    def handle_starttag(self, tag, attrs):
+        a = {k: (v or "").strip() for k, v in attrs if k}
+        if tag == "meta":
+            campos = {(a.get("property") or "").lower(), (a.get("name") or "").lower()}
+            valor = a.get("content")
+        elif tag == "link":
+            campos = set((a.get("rel") or "").lower().split())
+            valor = a.get("href")
+        else:
+            return
+        for campo in campos:
+            if valor and (tag, campo) in _METADADOS:
+                self.achados.setdefault((tag, campo), []).append(valor)
+
+    handle_startendtag = handle_starttag
+
+
+def _absoluto(valor, url_base):
+    try:
+        url = urljoin(url_base, valor)
+        esquema, host, _ = _site(url)
+    except ValueError:
+        return None
+    return url if esquema in ("http", "https") and host else None
+
+
+def imagem_dos_metadados(html, url_base):
+    """O endereço da imagem de capa que a página declara, ou None. Ordem: og:image:secure_url, og:image
+    (property ou name), twitter:image, <link rel="image_src">; dentro de um campo vale o primeiro. Relativo
+    vira absoluto a partir de `url_base`; só sai http ou https com site. HTML quebrado não derruba."""
+    leitor = _Metadados()
+    try:
+        leitor.feed(html or "")
+        leitor.close()
+    except Exception:   # o HTMLParser é tolerante, mas não promete nada com lixo: fica o que já leu
+        pass
+    for chave in _METADADOS:
+        for valor in leitor.achados.get(chave, []):
+            url = _absoluto(valor, url_base)
+            if url:
+                return url
+    return None

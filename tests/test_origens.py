@@ -362,3 +362,116 @@ def test_cli_trazer_paginas_e_de(dados, tmp_path, capsys):
     capsys.readouterr()
     info = referencia.listar("m")[0]
     assert info["paginas"] == 2 and info["de"] == ["https://www.canva.com/design/DAAAAAAAAAA/view"]
+
+
+# ---------------------------------------------------------------- página pela imagem dos metadados
+
+def html_com(cabeca):
+    return ("<!doctype html><html><head>%s</head><body>post</body></html>" % cabeca).encode()
+
+
+def test_pagina_com_og_image_guarda_a_imagem(dados, servidor):
+    servidor.rotas["/post/1"] = (200, {"Content-Type": "text/html; charset=utf-8"},
+                                 html_com('<meta property="og:image" content="/img/capa.png">'))
+    servidor.rotas["/img/capa.png"] = (200, {"Content-Type": "image/png"}, png())
+    r = origens.trazer("m", [servidor.url("/post/1")], rotulo="pagina")
+    assert r["pendentes"] == [] and r["guardado"]["paginas"] == 1
+    assert r["origens"] == [{"origem": servidor.url("/post/1"), "tipo": "pagina",
+                             "arquivos": [servidor.url("/post/1")]}]
+    assert servidor.caminhos() == ["/robots.txt", "/post/1", "/img/capa.png"]
+    assert referencias(dados) == ["pagina"]
+
+
+def test_arquivo_direto_que_e_pagina_tambem_le_os_metadados(dados, servidor):
+    servidor.rotas["/a.jpg"] = (200, {"Content-Type": "text/html"},
+                                html_com('<meta name="twitter:image" content="/de-verdade.jpg">'))
+    servidor.rotas["/de-verdade.jpg"] = (200, {}, jpg())
+    r = origens.trazer("m", [servidor.url("/a.jpg")])
+    assert r["pendentes"] == [] and r["guardado"]["paginas"] == 1
+
+
+def test_pagina_sem_metadado_vira_pendente(dados, servidor):
+    servidor.rotas["/post"] = (200, {"Content-Type": "text/html"},
+                               html_com('<meta property="og:title" content="oi">'
+                                        '<meta property="og:image" content="javascript:alert(1)">'))
+    r = origens.trazer("m", [servidor.url("/post")])
+    assert r["guardado"] is None
+    assert r["pendentes"] == [{"origem": servidor.url("/post"), "tipo": "pagina", "frase": origens.PASSES["pagina"]}]
+    assert servidor.caminhos() == ["/robots.txt", "/post"] and referencias(dados) == []
+
+
+def test_pagina_fechada_pelo_robots_vira_pendente(dados, servidor):
+    servidor.rotas["/robots.txt"] = (200, {}, b"User-agent: carrossel-maravi\nDisallow: /posts/\n")
+    servidor.rotas["/posts/1"] = (200, {"Content-Type": "text/html"},
+                                  html_com('<meta property="og:image" content="/a.png">'))
+    r = origens.trazer("m", [servidor.url("/posts/1")])
+    assert r["guardado"] is None and r["pendentes"][0]["tipo"] == "pagina"
+    assert servidor.caminhos() == ["/robots.txt"]
+
+
+def test_og_image_em_site_fechado_vira_pendente(dados, servidor):
+    servidor.rotas["/robots.txt"] = (200, {}, b"User-agent: *\nDisallow: /fechado/\n")
+    servidor.rotas["/post"] = (200, {"Content-Type": "text/html"},
+                               html_com('<meta property="og:image" content="/fechado/a.png">'))
+    servidor.rotas["/fechado/a.png"] = (200, {}, png())
+    r = origens.trazer("m", [servidor.url("/post")])
+    assert r["guardado"] is None
+    assert r["pendentes"] == [{"origem": servidor.url("/post"), "tipo": "pagina", "frase": origens.PASSES["pagina"]}]
+    assert servidor.caminhos() == ["/robots.txt", "/post"] and referencias(dados) == []
+
+
+@pytest.mark.parametrize("problema", ["404", "quebrada", "html"])
+def test_og_image_que_nao_vem_vira_pendente(dados, servidor, problema):
+    servidor.rotas["/post"] = (200, {"Content-Type": "text/html"},
+                               html_com('<meta property="og:image" content="/capa">'))
+    if problema == "quebrada":
+        servidor.rotas["/capa"] = (200, {}, png()[:40])
+    elif problema == "html":   # a imagem é outra página: não segue os metadados dela
+        servidor.rotas["/capa"] = (200, {"Content-Type": "text/html"},
+                                   html_com('<meta property="og:image" content="/outra.png">'))
+        servidor.rotas["/outra.png"] = (200, {}, png())
+    r = origens.trazer("m", [servidor.url("/post")])
+    assert r["guardado"] is None and [p["tipo"] for p in r["pendentes"]] == ["pagina"]
+    assert "/outra.png" not in servidor.caminhos() and referencias(dados) == []
+
+
+def test_og_image_que_aponta_pro_instagram_nao_e_pedida(dados, servidor):
+    servidor.rotas["/post"] = (200, {"Content-Type": "text/html"},
+                               html_com('<meta property="og:image" content="https://scontent.cdninstagram.com/v/a.jpg">'))
+    servidor.rotas["/redireciona"] = (200, {"Content-Type": "text/html"},
+                                      html_com('<meta property="og:image" content="/pula">'))
+    servidor.rotas["/pula"] = (302, {"Location": "https://www.instagram.com/p/ABC123/"}, b"")
+    r = origens.trazer("m", [servidor.url("/post"), servidor.url("/redireciona")])
+    assert r["guardado"] is None and [p["tipo"] for p in r["pendentes"]] == ["pagina", "pagina"]
+    assert servidor.caminhos() == ["/robots.txt", "/post", "/redireciona", "/pula"]
+
+
+def test_pin_tenta_como_pagina_e_usa_a_frase_do_pinterest(dados, monkeypatch):
+    perguntados = []
+
+    def robots_fecha(url):
+        perguntados.append(url)
+        return False
+
+    def proibido(*a, **k):
+        pytest.fail("fez pedido de rede: %r" % (a,))
+    monkeypatch.setattr(rede, "PERMITIR_HOST_INTERNO", True)   # não resolve o nome do site
+    monkeypatch.setattr(rede, "permitido", robots_fecha)
+    monkeypatch.setattr(rede, "_abrir", proibido)
+    pin = "https://www.pinterest.com/pin/123456/"
+    r = origens.trazer("m", [pin])
+    assert perguntados == [pin]
+    assert r["guardado"] is None
+    assert r["pendentes"] == [{"origem": pin, "tipo": "pinterest_pin", "frase": origens.PASSES["pinterest_pin"]}]
+    assert "Pinterest" in origens.PASSES["pinterest_pin"]
+
+
+def test_origem_json_guarda_a_pagina(dados, servidor):
+    servidor.rotas["/post"] = (200, {"Content-Type": "text/html"},
+                               html_com('<meta property="og:image" content="/c.png">'))
+    servidor.rotas["/c.png"] = (200, {}, png())
+    r = origens.trazer("m", [servidor.url("/post")])
+    o = origem_json(r["guardado"])
+    assert o["de"] == [servidor.url("/post")]
+    assert o["arquivos"] == [{"nome": servidor.url("/post"), "paginas": [1, 1]}]
+    assert servidor.url("/c.png") not in json.dumps(o)

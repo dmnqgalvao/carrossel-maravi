@@ -1,6 +1,7 @@
 """`cm referencia trazer`: classifica cada origem pelo endereço, traz o que é público e direto e diz o resto.
 
 Arquivo local entra como está. Drive vai pelo gdown; imagem e PDF de endereço direto, pelo `rede.baixar`.
+De página pública vem a imagem de capa que ela declara nos metadados (og:image), quando o site deixa.
 Instagram, Canva e pasta do Pinterest não recebem nenhum pedido: viram pendentes, com a frase que diz ao
 modelo o que fazer (navegador da pessoa, conector ou pedir os arquivos). O que foi baixado fica numa pasta
 temporária dentro de `referencias/` da marca até o `referencia.guardar`, e a pasta é apagada sempre.
@@ -188,9 +189,28 @@ class _Trazendo:
             self.baixados -= 1
             if e.html is None:
                 raise ErroReferencia("%s não trouxe imagem nem PDF" % url)
-            return tipo if tipo in PASSES else "pagina"   # a Task 2 lê os metadados da página
+            return self._pela_capa(url, tipo, e)
         except rede.ErroRede as e:
             raise ErroReferencia(str(e))
+        return [self._aceitar(r["caminho"], url)]
+
+    def _pela_capa(self, url, tipo, pagina):
+        """A página veio: baixa a imagem que ela declara nos metadados. Sem imagem, imagem fora do que se baixa
+        (Instagram, Drive, Canva: sem pedido), site fechado ou imagem que não vem: o tipo do pendente.
+        O nome guardado é o da página, não o da imagem."""
+        pendente = tipo if tipo in PASSES else "pagina"
+        capa = rede.imagem_dos_metadados(pagina.html, pagina.url_final)
+        try:
+            if capa is None or classificar(capa) not in _BAIXAVEIS:
+                return pendente
+        except ErroReferencia:
+            return pendente
+        numero = self._proximo()
+        try:
+            r = rede.baixar(capa, self.tmp, numero, pode=lambda u: classificar(u) in _BAIXAVEIS)
+        except rede.ErroRede:   # Desvio, Fechado, outra página, 404, quebrada: o site é dela, não da pessoa
+            self.baixados -= 1
+            return pendente
         return [self._aceitar(r["caminho"], url)]
 
     def uma(self, origem, tipo, dada):

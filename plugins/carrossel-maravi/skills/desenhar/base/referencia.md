@@ -14,7 +14,7 @@ A pasta de referências fica na pasta de dados da pessoa, nunca no repositório 
 | link do Instagram, do Pinterest, do Canva ou de uma página qualquer | passe o link também; se o comando sair com o código 4, faça o que a frase diz (navegador da pessoa, conector do Canva, ou pedir os arquivos) |
 | PDF, prints, imagens ou pasta deles | passe os caminhos |
 
-Do Canva, prefira sempre o PDF (pelo conector, em lotes de 50 páginas: um PDF pesado falha no meio e você perde o lote todo; sem conector, a pessoa baixa em Compartilhar, Baixar, PDF): só o PDF deixa você medir. Do Instagram, peça carrosséis inteiros, na ordem. Numa pasta de imagens vale só o primeiro nível, e os nomes ordenam as páginas: peça `01.png`, `02.png`… quando a ordem importa.
+De página pública o motor traz a imagem de capa que a página declara (og:image), quando o site deixa; essa imagem pode ser um cartão de compartilhamento e não a peça: olhe a folha antes de usar. Do Canva, prefira sempre o PDF (pelo conector, em lotes de 50 páginas: um PDF pesado falha no meio e você perde o lote todo; sem conector, a pessoa baixa em Compartilhar, Baixar, PDF): só o PDF deixa você medir. Do Instagram, peça carrosséis inteiros, na ordem. Numa pasta de imagens vale só o primeiro nível, e os nomes ordenam as páginas: peça `01.png`, `02.png`… quando a ordem importa.
 
 Quanto mais carrosséis inteiros, melhor: um post só mostra uma decisão, dez mostram o hábito. Pergunte quais são os mais recentes e quais ela mais gosta, porque marca muda de estilo com o tempo.
 

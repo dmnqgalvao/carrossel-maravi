@@ -232,3 +232,64 @@ def test_tipo_do_arquivo(tmp_path):
         (tmp_path / nome).write_bytes(corpo)
     assert [rede.tipo_do_arquivo(str(tmp_path / n)) for n in sorted(casos)] == \
         ["png", "jpg", "pdf", "webp", "heic", None, None]
+
+
+# ---------------------------------------------------------------- imagem nos metadados da página
+
+def _pagina(cabeca):
+    return "<!doctype html><html><head>%s</head><body>oi</body></html>" % cabeca
+
+
+def test_metadados_na_ordem_de_preferencia():
+    base = "https://exemplo.com/post/1"
+    todos = ['<link rel="image_src" href="https://exemplo.com/d.jpg">',
+             '<meta name="twitter:image" content="https://exemplo.com/c.jpg">',
+             '<meta property="og:image" content="https://exemplo.com/b.jpg">',
+             '<meta property="og:image:secure_url" content="https://exemplo.com/a.jpg">']
+    for i, esperado in enumerate(["d", "c", "b", "a"]):
+        html = _pagina("".join(todos[:i + 1]))
+        assert rede.imagem_dos_metadados(html, base) == "https://exemplo.com/%s.jpg" % esperado
+    assert rede.imagem_dos_metadados(_pagina('<meta name="og:image" content="https://exemplo.com/b.jpg">'),
+                                     base) == "https://exemplo.com/b.jpg"
+    assert rede.imagem_dos_metadados(_pagina('<META PROPERTY="OG:IMAGE" CONTENT=" https://exemplo.com/b.jpg ">'),
+                                     base) == "https://exemplo.com/b.jpg"
+    assert rede.imagem_dos_metadados(_pagina('<link rel="shortcut image_src" href="/e.jpg">'),
+                                     base) == "https://exemplo.com/e.jpg"
+    dois = _pagina('<meta property="og:image" content="https://exemplo.com/1.jpg">'
+                   '<meta property="og:image" content="https://exemplo.com/2.jpg">')
+    assert rede.imagem_dos_metadados(dois, base) == "https://exemplo.com/1.jpg"   # o primeiro do campo vale
+    assert rede.imagem_dos_metadados(_pagina('<meta property="og:title" content="oi">'), base) is None
+    assert rede.imagem_dos_metadados("", base) is None
+
+
+def test_metadado_relativo_vira_absoluto():
+    base = "https://exemplo.com/blog/post/"
+    assert rede.imagem_dos_metadados(_pagina('<meta property="og:image" content="capa.png">'), base) == \
+        "https://exemplo.com/blog/post/capa.png"
+    assert rede.imagem_dos_metadados(_pagina('<meta property="og:image" content="/img/capa.png">'), base) == \
+        "https://exemplo.com/img/capa.png"
+    assert rede.imagem_dos_metadados(_pagina('<meta property="og:image" content="//cdn.exemplo.com/c.png">'),
+                                     base) == "https://cdn.exemplo.com/c.png"
+
+
+def test_metadado_com_esquema_estranho_e_ignorado():
+    base = "https://exemplo.com/post"
+    for estranho in ("javascript:alert(1)", "data:image/png;base64,AAAA", "file:///etc/hosts",
+                     "ftp://exemplo.com/a.jpg", "http://", ""):
+        html = _pagina('<meta property="og:image" content="%s">' % estranho)
+        assert rede.imagem_dos_metadados(html, base) is None, estranho
+        html = _pagina('<meta property="og:image" content="%s">'
+                       '<meta name="twitter:image" content="https://exemplo.com/t.jpg">' % estranho)
+        assert rede.imagem_dos_metadados(html, base) == "https://exemplo.com/t.jpg", estranho
+
+
+@pytest.mark.parametrize("html", [
+    "<html><head><meta property='og:image' content='https://exemplo.com/a.jpg'",   # cortado no meio
+    "<<<>>><meta property=og:image content=https://exemplo.com/a.jpg><//head>&#xffffffff;",
+    "<html><head><meta property=\"og:image\"></head></html>",                       # sem content
+    "\x00�<!-- nunca fecha <meta property='og:image' content='https://exemplo.com/b.jpg'>",
+    "<![CDATA[ x <meta property='og:image' content='https://exemplo.com/a.jpg'>",
+])
+def test_html_quebrado_nao_derruba(html):
+    r = rede.imagem_dos_metadados(html, "https://exemplo.com/")
+    assert r is None or r == "https://exemplo.com/a.jpg"
