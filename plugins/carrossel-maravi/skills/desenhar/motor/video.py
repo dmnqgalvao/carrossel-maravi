@@ -15,9 +15,9 @@ import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 
+from motor import sistema
 from motor.foto import ErroFoto
 from motor.projeto import EXTENSOES_VIDEO as EXTENSOES
 LIMITE_BYTES = 500 * 1024 * 1024
@@ -27,8 +27,8 @@ QUADROS_POR_SEGUNDO = 30
 TEMPO_INFO = 60                 # s pra ler o cabeçalho de um vídeo
 TEMPO_QUADRO = 120              # s pra tirar um quadro
 _INSTALADOR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "instalar.py")
-SEM_FFMPEG = ("falta o ffmpeg, a peça do plugin que lê e monta vídeo. Rode o instalador de novo: python3 %s"
-              % _INSTALADOR)
+SEM_FFMPEG = ("falta o ffmpeg, a peça do plugin que lê e monta vídeo. Rode o instalador de novo: %s \"%s\""
+              % (sistema.comando_python(), sistema.caminho_pra_comando(_INSTALADOR)))
 # marcas de arquivo (ftyp) que são foto, não vídeo
 _MARCAS_DE_FOTO = (b"heic", b"heix", b"mif1", b"msf1", b"avif", b"avis")
 
@@ -62,17 +62,22 @@ def rodar(argumentos, tempo=None):
     """Roda o ffmpeg com `argumentos` e devolve (código, saída de erro em texto). Sem janela no Windows, sem
     entrada, e com tempo-limite (estourou: ErroVideo)."""
     exe = precisa_do_ffmpeg()
-    opcoes = {}
-    if sys.platform.startswith("win"):
-        opcoes["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
     try:
-        r = subprocess.run([exe, "-hide_banner", "-nostdin"] + list(argumentos), stdin=subprocess.DEVNULL,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=tempo, **opcoes)
-    except subprocess.TimeoutExpired:
-        raise ErroVideo("o ffmpeg demorou demais e foi interrompido (o computador está lento?): tente de novo")
+        processo = subprocess.Popen([exe, "-hide_banner", "-nostdin"] + list(argumentos), stdin=subprocess.DEVNULL,
+                                    stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, **sistema.sem_janela())
     except OSError as e:
         raise ErroVideo("não consegui rodar o ffmpeg (%s). %s" % (e.strerror or e, SEM_FFMPEG))
-    return r.returncode, r.stderr.decode("utf-8", "replace")
+    try:
+        _, erro = processo.communicate(timeout=tempo)
+    except subprocess.TimeoutExpired:
+        sistema.matar_arvore(processo)
+        processo.communicate()
+        raise ErroVideo("o ffmpeg demorou demais e foi interrompido (o computador está lento?): tente de novo")
+    except BaseException:
+        sistema.matar_arvore(processo)   # interrompido no meio (Ctrl+C, a tela fechando): o ffmpeg não fica solto
+        processo.communicate()
+        raise
+    return processo.returncode, erro.decode("utf-8", "replace")
 
 
 # ---------------------------------------------------------------- o que é vídeo

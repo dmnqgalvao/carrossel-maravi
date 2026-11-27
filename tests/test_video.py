@@ -212,3 +212,33 @@ def test_arquivo_do_video_precisa_existir(prj):
                                           ["cards"])
     assert any("o vídeo do card 1" in p for p in problemas)
     assert any("o vídeo de fundo do card 1" in p for p in problemas)
+
+
+# ---------------------------------------------------------------- o subprocesso do ffmpeg
+
+@tem_ffmpeg
+def test_rodar_estourou_o_tempo_mata_o_ffmpeg(monkeypatch):
+    import subprocess
+    from motor import sistema
+    abertos, mortos = [], []
+    original = subprocess.Popen
+
+    def popen(*a, **k):
+        p = original(*a, **k)
+        abertos.append(p)
+        return p
+    matar = sistema.matar_arvore
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setattr(sistema, "matar_arvore", lambda p: mortos.append(p) or matar(p))
+    with pytest.raises(ErroVideo, match="demorou demais"):
+        video.rodar(["-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30", "-f", "null", "-"], 0.5)
+    assert mortos == abertos and abertos[0].poll() is not None
+
+
+def test_ffmpeg_sem_janela_no_windows_e_no_grupo_de_quem_chamou(monkeypatch):
+    import subprocess
+    from motor import sistema
+    monkeypatch.setattr(sistema, "windows", lambda: True)
+    assert sistema.sem_janela() == {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+    monkeypatch.setattr(sistema, "windows", lambda: False)
+    assert sistema.sem_janela() == {}     # sem sessão própria: parar o `cm exportar` leva o ffmpeg junto

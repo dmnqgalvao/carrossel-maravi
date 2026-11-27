@@ -50,6 +50,14 @@ def grupo_proprio():
     return {"start_new_session": True}
 
 
+def sem_janela():
+    """Os argumentos do Popen que não abrem janela de terminal no Windows (o ffmpeg, rodado de dentro do `cm`).
+    O processo continua no grupo de quem o chamou: parar o `cm exportar` leva ele junto."""
+    if windows():
+        return {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)}
+    return {}
+
+
 def matar_arvore(processo):
     """Mata o processo e tudo que ele abriu: no Unix o grupo inteiro; no Windows a árvore (`taskkill /T /F`)."""
     if processo.poll() is not None:
