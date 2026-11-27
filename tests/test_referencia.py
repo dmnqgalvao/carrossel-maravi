@@ -42,6 +42,19 @@ def fazer_png(caminho, cor, tamanho=(600, 750)):
     return str(caminho)
 
 
+def ficha_dita(valor="regra"):
+    """Uma ficha que passa no `--gravar` sem referência nenhuma: todo campo é `[dito]`."""
+    from motor import ficha
+    fechados = {"caixa do título": "normal", "cantos": "retos", "enfeite": "seco", "legibilidade": "escurecer",
+                "película": "preta"}
+    linhas = ["# Estilo de Loja Verde", "", "ficha: 2", ""]
+    for secao in ficha.SECOES:
+        linhas.append("## " + secao)
+        linhas += ["- %s: %s [dito]" % (c, fechados.get(c, valor)) for c in ficha.CAMPOS[secao]]
+        linhas.append("")
+    return "\n".join(linhas)
+
+
 def medidas(info):
     with open(os.path.join(info["pasta"], "medidas.json"), encoding="utf-8") as f:
         return json.load(f)
@@ -188,11 +201,14 @@ def test_paginas_so_com_um_pdf(dados, tmp_path):
 
 def test_estilo_grava_e_le(dados):
     assert referencia.estilo("Loja Verde") is None
-    caminho = referencia.gravar_estilo("Loja Verde", "# Estilo\n\nregra")
+    caminho = referencia.gravar_estilo("Loja Verde", ficha_dita())
     assert caminho == os.path.join(dados, "marcas", "loja-verde", "estilo.md")
-    assert referencia.estilo("Loja Verde") == "# Estilo\n\nregra"
-    referencia.gravar_estilo("Loja Verde", "novo")
-    assert referencia.estilo("loja verde") == "novo"
+    assert referencia.estilo("Loja Verde") == ficha_dita()
+    referencia.gravar_estilo("Loja Verde", ficha_dita("novo"))
+    assert referencia.estilo("loja verde") == ficha_dita("novo")
+    with pytest.raises(ErroReferencia, match="ficha: 2"):          # texto livre não é mais gravado
+        referencia.gravar_estilo("Loja Verde", "# Estilo\n\nregra")
+    assert referencia.estilo("loja verde") == ficha_dita("novo")
     assert [f for f in os.listdir(os.path.dirname(caminho)) if f != "estilo.md"] == []
 
 
@@ -280,7 +296,7 @@ def test_cli_guardar_listar_estilo(dados, tmp_path):
     r = rodar(dados, "referencia", "estilo", "Loja Verde")          # marca sem estilo é uma resposta, não um erro
     assert r.returncode == 0 and r.stdout.strip() == "a marca não tem estilo aprendido" and r.stderr == ""
     md = tmp_path / "estilo.md"
-    md.write_text("## Identidade\n\nfio fino\n", encoding="utf-8")
+    md.write_text(ficha_dita("fio fino"), encoding="utf-8")
     assert rodar(dados, "referencia", "estilo", "Loja Verde", "--gravar", str(md)).returncode == 0
     r = rodar(dados, "referencia", "estilo", "Loja Verde")
     assert r.returncode == 0 and "fio fino" in r.stdout

@@ -1,6 +1,6 @@
 # Aprender uma marca a partir de referências
 
-Use este documento quando a marca já tem um estilo e a pessoa te passa designs que ela fez (ou que fizeram pra ela) pra você seguir esse estilo nos carrosséis novos. Você vai olhar muitas páginas, separar o que é identidade do que é hábito de layout e escrever o resultado num `estilo.md` curto, que serve pra um carrossel que ainda não existe. Aprender o estilo não é copiar um post: o que sai daqui são regras, nunca a descrição de um card nem uma frase da copy dela.
+Use este documento quando a marca já tem um estilo e a pessoa te passa designs que ela fez (ou que fizeram pra ela) pra você seguir esse estilo nos carrosséis novos. Você vai olhar muitas páginas, separar o que é identidade do que é hábito de layout e escrever o resultado numa ficha de estilo (o `estilo.md`), com campos fixos e a evidência de cada afirmação, que serve pra um carrossel que ainda não existe. Aprender o estilo não é copiar um post: o que sai daqui são regras, nunca a descrição de um card nem uma frase da copy dela.
 
 O vocabulário é o de `regras.md` (campos da marca, `enfeite`, `cantos`, `texto.alvo`, os códigos E1 a E6 e A1 a A12 do `cm conferir`). Leia `regras.md` antes.
 
@@ -48,8 +48,8 @@ Primeiro, **o que é o quê**, folha por folha: carrossel de feed (1080×1350 ou
 
 Depois, dentro dos carrosséis, duas gavetas que você nunca mistura:
 
-- **Identidade** é o que se repete em todo post, de qualquer assunto: as duas fontes e o papel de cada uma, as cores e o papel de cada uma, a assinatura (arroba, logo, onde fica, e se são duas, uma em cada canto de baixo), a caixa do título, a margem, o raio dos cantos. Vira campos da marca (`fontes`, `cores`, `titulo_caixa`, `assinatura`, `margem`, `cantos`) e entra com `cm marca criar`. Procure também o traço gráfico fixo: uma moldura de cor em volta do card, uma faixa, um canto que volta em todo post. Olhe em quais cards ele aparece (às vezes só nos de fundo claro) e meça a espessura. Ele não tem campo próprio: vai pras `observacoes` da marca ("moldura de 24 px em acento nos cards claros") e pra seção Identidade do `estilo.md`. E olhe a cor da película nas fotos com texto por cima: preta, na cor escura da marca, ou nenhuma, e de que borda o degradê parte. Também vai pras `observacoes` ("película e degradê em fundo_escuro"), porque é assim que as fotos da marca entram na paleta.
-- **Hábito de layout** é o que a designer faz ao compor: como é a capa, como é o miolo, como é o fecho; quanto texto cabe num card; como o texto convive com a foto (na área calma, num painel ao lado dela, fora dela quando a foto vai inteira numa janela, em tarja, sobre a foto escurecida); o ritmo (se alterna foto cheia com card partido, claro com escuro, e onde o bloco de texto cai a cada card); o que uma série repete de um card pro outro e o que ela muda; qual foto vai pra capa e qual vai pro fecho; o nível de enfeite (`seco`, `medio` ou `enfeitado`); como é o fecho (foto com a chamada numa tarja, só a chamada, os elementos da marca reunidos); os recursos que voltam (um selo, uma seta desenhada, uma fita, uma personagem que muda de um card pro outro). Isso vira texto no `estilo.md`.
+- **Identidade** é o que se repete em todo post, de qualquer assunto: as duas fontes e o papel de cada uma, as cores e o papel de cada uma, a assinatura (arroba, logo, onde fica, e se são duas, uma em cada canto de baixo), a caixa do título, a margem, o raio dos cantos. Vira campos da marca (`fontes`, `cores`, `titulo_caixa`, `assinatura`, `margem`, `cantos`) e entra com `cm marca criar`. Procure também o traço gráfico fixo: uma moldura de cor em volta do card, uma faixa, um canto que volta em todo post. Olhe em quais cards ele aparece (às vezes só nos de fundo claro) e meça a espessura: vai no campo `traço fixo` da ficha ("moldura de 24 px em acento nos cards claros"). E olhe a cor da película nas fotos com texto por cima: preta, na cor escura da marca, ou nenhuma, e de que borda o degradê parte. Vai no campo `película` da ficha, porque é assim que as fotos da marca entram na paleta.
+- **Hábito de layout** é o que a designer faz ao compor: como é a capa, como é o miolo, como é o fecho; quanto texto cabe num card; como o texto convive com a foto (na área calma, num painel ao lado dela, fora dela quando a foto vai inteira numa janela, em tarja, sobre a foto escurecida); o ritmo (se alterna foto cheia com card partido, claro com escuro, e onde o bloco de texto cai a cada card); o que uma série repete de um card pro outro e o que ela muda; qual foto vai pra capa e qual vai pro fecho; o nível de enfeite (`seco`, `medio` ou `enfeitado`); como é o fecho (foto com a chamada numa tarja, só a chamada, os elementos da marca reunidos); os recursos que voltam (um selo, uma seta desenhada, uma fita, uma personagem que muda de um card pro outro). Isso vira os campos de Capa, Miolo, Fecho, Ritmo, Fotos e Recursos da ficha.
 
 Teste pra saber em que gaveta uma coisa cai: se muda de um carrossel pra outro sem que a marca deixe de ser ela, é hábito; se mudar faz a marca virar outra, é identidade. Uma coisa que aparece uma vez só é acidente, não regra: só conta o que se repete em pelo menos três posts.
 
@@ -74,26 +74,56 @@ Pergunte o mínimo, e junto, numa mensagem só:
 - **O arquivo da fonte**, quando é paga ou não acompanha o plugin: sem o arquivo o `cm conferir` e o render acusam a fonte que falta, e a marca sai com a fonte errada. Peça o `.ttf` ou `.otf` e use `cm fonte adicionar`.
 - **O que ela NÃO quer repetir.** Toda referência tem coisa que a própria pessoa já enjoou (um selo antigo, uma cor de uma fase passada). Isso vai direto pra seção Nunca.
 - Se algum carrossel das referências é um modelo a seguir à risca ou só um exemplo do que existe.
+- As `## Dúvidas` da ficha (seção 7) vão nessa mesma mensagem.
 
-## 7. Escrever o estilo.md
+## 7. Escrever o estilo: a ficha
 
-Escreva o texto e grave: `cm referencia estilo <marca> --gravar estilo.md`. A identidade vai pelos campos: `cm marca criar <marca> --json '{…}'` (as observações da marca recebem o que for recado curto, como "sem verde-limão"). Se a marca já existe, junte a identidade nova à que ela tem. O arquivo tem sempre estas seções, nesta ordem, cada uma com regras que valem pra um carrossel novo:
+O estilo é uma ficha de campos fixos em que cada afirmação diz de onde veio. Rode `cm referencia ficha <marca>`: ele imprime o que mediu (cores lisas, fontes do PDF, formas, moldura, por referência) e, abaixo da linha `---`, a ficha a preencher, com o medido já escrito e `?` no resto. Copie da linha `# Estilo de …` pra baixo num arquivo e preencha olhando **todas** as folhas.
 
-- `## Identidade`: fontes, cores, assinatura, caixa do título, margem, cantos (o que foi pro `cm marca criar`, em uma linha cada, mais o que não cabe nos campos).
-- `## Capa`: que foto vai pra capa, o que carrega a capa, quanto texto, onde o título cai.
-- `## Miolo`: as composições que voltam (foto cheia, foto em janela, card partido e em que arranjos, card de cor), como o bloco de texto se posiciona, e, numa série, qual é o conjunto de texto que se repete e se a composição gira.
-- `## Fecho`: como termina, o tom, o tamanho da chamada.
-- `## Ritmo`: o que alterna de um card pro outro (foto cheia e card partido, claro e escuro, o lugar do bloco), quantos cards, como o assunto avança.
-- `## Fotos`: tipo de foto, quanto ocupa (o card todo, a metade, uma faixa), tratamento (película preta ou na cor da marca, de que borda vem o degradê, ajuste de cor), como convive com o texto.
-- `## Recursos`: selos, setas, tarjas, elementos da marca, e quando cada um aparece; se um elemento tem variações, como elas se distribuem pelos cards.
-- `## Nunca`: o que a pessoa não quer e o que as referências nunca fazem.
-- `## Medidas`: título, corpo, razão, margem, palavras por card, cada um com a faixa medida e se é medida ou estimativa.
+- Linha de campo: `- <campo>: <valor> [marcador]`, e todo campo termina com um marcador ou mais: `[medido: ref-1 p3 p9; post-1]` (o número veio do motor, com as páginas quando é de páginas certas), `[visto: ref-1 p1 p8 p15]` (você viu na folha, nessas páginas), `[dito]` (a pessoa disse) ou `[dúvida]` (não deu pra ver: o valor é o melhor palpite, e a pergunta vai em `## Dúvidas`, numa linha que começa pelo nome do campo). Hábito pede três posts; com menos, diga no valor ("em 2 de 2").
+- Estimativa não tem casa decimal ("uns 80 px"); forma é estimativa, então vai como `[visto]`, nunca `[medido]`; nenhum valor fica `?`.
+- A linha `ficha: 2` fica logo abaixo do título, e as dez seções vão nesta ordem, com estes campos (`série` e `acento na capa` são opcionais; Nunca e Dúvidas são listas livres):
 
-Cada regra diz o porquê em meia frase e vale pra qualquer assunto: "capa com uma palavra grande em cima de foto cheia, 3 a 4 vezes o corpo" serve; "a capa do post da planta rara tem a frase X" não serve. Nenhum texto de copy dela entra no `estilo.md`, e nenhum nome de cliente, de pessoa ou de arroba que não seja da marca. Mande o arquivo pra pessoa ler antes de gravar e corrija o que ela apontar.
+| seção | campos |
+|---|---|
+| `## Identidade` | `paleta` (`fundo_claro #…, fundo_escuro #…, texto_claro #…, texto_escuro #…, acento #…, acento2 #…` ou `acento2 nenhum`), `fonte que grita` e `fonte que conversa` (`Família peso` e o jeito dela: "Work Sans 400, sem serifa neutra"), `caixa do título` (normal, alta, minusculas), `margem` (`96 px`), `cantos` (retos, arredondados), `enfeite` (seco, medio, enfeitado), `assinatura` (`nenhuma`, ou `arroba @suamarca em inf_esq`, o tamanho e em que cards), `traço fixo` (moldura, faixa ou canto, a espessura e em que cards; `nenhum` quando não há) |
+| `## Capa` | `foto` (cheia, com gente, onde fica o rosto), `o que carrega` (a palavra ou o número, o tamanho e quantas vezes o apoio), `texto` (quantas palavras, em que terço, de que lado), `acento na capa` |
+| `## Miolo` | `formas` (as que voltam e quanto: foto cheia, card partido, foto em janela, tipografia, e as do `repertorio.md`, como cartão sobre foto de textura ou mosaico 2×2), `onde a foto entra` (o lado e a proporção do painel), `bloco de texto` (largura da coluna, lado, se muda de lugar), `destaque` (qual manda e quais apoiam: mais de um no card pode), `série` (o conjunto que se repete e o que gira) |
+| `## Fecho` | `como termina` (qual das três saídas da receita `fecho`, e o tom) |
+| `## Ritmo` | `cards por carrossel`, `o que alterna` (foto cheia e card partido, claro e escuro, o lugar do bloco) |
+| `## Fotos` | `tratamento` (sem filtro, P&B, um ajuste que volta), `película` (preta, fundo_escuro, acento, nenhuma; quanto e onde), `legibilidade` (escurecer, degrade, sombra, suporte) |
+| `## Recursos` | `elementos que se repetem` (selo, seta, fita, personagem, e quando cada um aparece) |
+| `## Nunca` | uma linha por coisa, com marcador: o que ela não quer e o que as referências nunca fazem |
+| `## Medidas` | `título do miolo` e `corpo` (faixas em px de um card de 1080, do miolo), `palavras por card` (`alvo 28, teto 45`) |
+| `## Dúvidas` | `- <campo>: <pergunta>`, uma por campo em `[dúvida]` |
+
+Cada valor vale pra qualquer assunto e diz o porquê em meia frase: "uma palavra de 150 a 170 px, 3 vezes o apoio" serve; "a capa do post da planta rara tem a frase X" não serve. Nenhum texto de copy dela entra na ficha, nem nome de cliente, de pessoa ou arroba que não seja a assinatura da marca.
+
+Mostre a ficha à pessoa, com as Dúvidas juntas (seção 6), corrija o que ela apontar e grave: `cm referencia estilo <marca> --gravar estilo.md`. O comando confere as seções, os campos, os marcadores, se cada rótulo e cada página citados existem em `referencias/`, as listas fechadas e as arrobas; com erro, não grava e diz o que corrigir, um por linha. Dúvida em aberto não impede: ele grava e diz quantas ficaram. Depois passe a identidade pra marca: `cm referencia estilo <marca> --identidade` imprime o JSON (cores, fontes, caixa do título, margem, cantos, enfeite, legibilidade, palavras por card, assinatura; campo em dúvida ou fora do formato fica de fora), que vai em `cm marca criar <marca> --json '…'` ou, se a marca já existe, em `cm marca mudar`. Assim ficha e marca não divergem; recado curto que não é campo ("sem verde-limão") vai também nas `observacoes`. Um `estilo.md` de antes da ficha, sem a linha `ficha:`, continua sendo lido; gravar, só ficha.
 
 ## 8. Como usar depois
 
-Ao compor pra essa marca, leia o `estilo.md` junto com `regras.md`, e olhe as folhas das referências quando uma dúvida de layout aparecer (`cm referencia listar`). Onde o estilo da marca e as regras gerais discordarem, vale o estilo da marca: se ela sempre põe o título embaixo, em caixa alta, com tarja, isso ganha da receita. Três coisas não cedem em caso nenhum, porque o `cm conferir` barra: texto no rosto (E1), corpo abaixo de 30 px (E2) e contraste insuficiente (E3). Se o estilo pede uma delas, componha do jeito que passa, e conte à pessoa em uma linha por que não deu pra seguir ali.
+Ao compor pra essa marca, leia a ficha (`cm referencia estilo <marca>`) junto com `regras.md`, e olhe as folhas das referências quando uma dúvida de layout aparecer (`cm referencia listar`). Onde a ficha fala, ela decide:
+
+| campo | o que você faz |
+|---|---|
+| `paleta`, fontes, `caixa do título`, `margem`, `cantos`, `enfeite`, `assinatura`, `legibilidade`, `palavras por card` | já estão na marca (`--identidade`) e vão pro projeto com `cm marca aplicar` |
+| `traço fixo` | desenhe nos cards que ela diz, com a espessura medida (regra 21) |
+| `película` | é a cor da película das fotos com texto (regra 18) |
+| Capa: `foto`, `o que carrega`, `texto` | a foto da capa, o tamanho da palavra que carrega e o terço do texto; o rosto continua mandando (E1) |
+| `acento na capa` | diz se a palavra da capa vai em acento (regra 21) |
+| `formas`, `onde a foto entra` | desempatam a escada quando dois degraus servem e dão o lado e a proporção do painel; não pulam degrau |
+| `bloco de texto`, `destaque` | largura da coluna e tipo de destaque (regras 5, 6 e 9) |
+| `série` | o conjunto que se repete na receita `lista-em-serie` |
+| `como termina` | escolhe a saída da receita `fecho` |
+| `cards por carrossel`, `o que alterna` | quantos cards propor e o que alternar (regra 15) |
+| `tratamento` | é identidade, não estilização: aplique igual em todas as fotos |
+| `elementos que se repetem` | arquivo da própria marca entra por `cm marca elementos`; recurso visto em marca alheia só inspira, desenhado com `forma` e `desenho` |
+| Nunca | vale como as `observacoes`: mais que qualquer receita |
+| Medidas | as faixas são o ponto de partida no lugar da tabela de `regras.md`; corpo nunca abaixo de 30 |
+| Dúvidas | perguntadas juntas, numa mensagem, antes do primeiro carrossel |
+
+Três coisas não cedem em caso nenhum, porque o `cm conferir` barra: texto no rosto (E1), corpo abaixo de 30 px (E2) e contraste insuficiente (E3). Se a ficha pede uma delas, componha do jeito que passa, e conte à pessoa em uma linha por que não deu pra seguir ali.
 
 O estilo da marca é o que ela já faz: não invente enfeite que as referências não têm, nem tire o que elas têm porque a regra geral prefere outro. Marca `enfeitado` com selo em toda capa continua com o selo.
 

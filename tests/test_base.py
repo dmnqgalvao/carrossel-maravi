@@ -230,6 +230,58 @@ def test_referencia_tem_as_secoes():
         assert termo in texto, "referencia.md não fala de %s" % termo
     for termo in ("--recortar", "--caixa", "só leitura", "login", "um por vez"):   # o roteiro do navegador
         assert termo in texto.lower(), "referencia.md não fala de %s" % termo
+    for termo in ("cm referencia ficha", "--identidade", "[medido:", "[visto:", "[dito]", "[dúvida]",
+                  "`## Dúvidas`", "ficha: 2"):                                     # a ficha de estilo
+        assert termo in texto, "referencia.md não fala de %s" % termo
+
+
+def test_ficha_campos_batem_com_o_motor():
+    """Todo campo que o `--gravar` exige (e os opcionais) está explicado em `referencia.md`, entre crases."""
+    from motor import ficha
+    texto = _ler("referencia.md")
+    for secao, campos in ficha.ORDEM.items():
+        assert "`## %s`" % secao in texto, "referencia.md não descreve a seção %s da ficha" % secao
+        for campo in campos:
+            assert "`%s`" % campo in texto, "referencia.md não explica o campo `%s` (%s)" % (campo, secao)
+    for secao in ficha.SECOES:
+        assert "`## %s`" % secao in texto, "referencia.md não descreve a seção %s da ficha" % secao
+
+
+def _regra(n):
+    m = re.search(r"^%d\. \*\*.*?(?=^\d+\. \*\*|^## )" % n, _ler("regras.md"), re.M | re.S)
+    assert m, "falta a regra %d" % n
+    return m.group(0)
+
+
+def _paragrafo(texto, comeco):
+    linhas = [l for l in texto.splitlines() if comeco in l]
+    assert len(linhas) == 1, "esperava um parágrafo com %r, achei %d" % (comeco, len(linhas))
+    return linhas[0]
+
+
+def test_regras_e_receitas_leem_a_ficha():
+    """Cada lugar da base que decide algo que a ficha registra diz que a ficha manda ali."""
+    regras = _ler("regras.md")
+    secoes = _secoes(regras)
+    assert "seção Capa da ficha" in _regra(3)
+    assert "`como termina`" in _regra(13)
+    assert "`o que alterna`" in _regra(15)
+    assert "o campo `película` da ficha" in _paragrafo(regras, "**A cor da película.**")
+    assert "`acento na capa`" in _paragrafo(regras, "**Acento na capa.**")
+    assert "`traço fixo`" in _paragrafo(regras, "**Traço fixo da marca.**")
+    assert "`tratamento`" in secoes["Ajuste de cor da foto"]
+    assert "Marca com ficha" in secoes["Medidas de partida"] and "30" in secoes["Medidas de partida"]
+
+    cpf = _ler("conteudo-para-forma.md")
+    lista = cpf.split("Depois de classificar os cards", 1)[1].split("\n\n", 2)[1]
+    assert lista.startswith("- **Marca com ficha de estilo:**"), lista[:80]
+    escada = _paragrafo(cpf, "**A escada: três formas de pôr a foto no card.**")
+    assert "`formas`" in escada and "`onde a foto entra`" in escada and "não pula degrau" in escada
+    receitas = _receitas()
+    marca_da_capa = _paragrafo(receitas["capa"], "- *Marca:*")
+    assert "`o que carrega`" in marca_da_capa and "`acento na capa`" in marca_da_capa
+    assert "`como termina`" in _paragrafo(receitas["fecho"], "- *Marca:*")
+    assert "`série`" in receitas["lista-em-serie"]
 
 
 # ---------------------------------------------------------------- o que o motor sabe fazer com a foto e a marca

@@ -98,9 +98,9 @@ marca dali em diante (diga isso à pessoa); o projeto aberto pega com `marca apl
 
 **Nova, com referência** (link do Drive, do Canva, do Instagram ou do Pinterest, prints, designs). Siga `base/referencia.md`
 inteiro antes de qualquer card. Em resumo: `cm referencia trazer <marca> <link, pdf, imagem ou pasta>… [--rotulo R]` traz e
-mede (só arquivo local: `cm referencia guardar`); Instagram e Pinterest vêm pelo navegador dela, por partes, um post por vez,
-em prints que voltam com `--recortar` (`cm referencia listar <marca>` mostra o que já veio). Você abre todas as folhas, escreve
-o `estilo.md`, mostra, grava com `cm referencia estilo <marca> --gravar estilo.md` e salva a identidade com `cm marca criar`.
+mede (só arquivo local: `cm referencia guardar`); Instagram e Pinterest vêm pelo navegador dela, um post por vez, com `--recortar`
+(`cm referencia listar <marca>` mostra o que já veio). Abra todas as folhas, preencha a ficha de `cm referencia ficha <marca>`, mostre
+com as Dúvidas, grave com `cm referencia estilo <marca> --gravar estilo.md` e passe a identidade (`--identidade`) pro `cm marca criar`.
 
 Em qualquer caso:
 
@@ -134,7 +134,7 @@ Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/regras.
 campos da marca e as medidas), `base/conteudo-para-forma.md` (as três formas de pôr a foto no card
 e uma receita por tipo de conteúdo, com exemplos pra adaptar), `base/repertorio.md` (formas a mais pra montar
 essas receitas, menos óbvias, pra uma ou duas por carrossel) e `base/conceitos.md` (o conceito visual).
-Se a marca tem estilo aprendido, leia também: `cm referencia estilo <marca>`.
+Se a marca tem estilo aprendido (a ficha), leia também: `cm referencia estilo <marca>`.
 Onde o estilo e as regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra.
 
 Logo antes de escolher as formas, rode `cm repertorio`: é a gaveta particular dela, com templates e elementos que

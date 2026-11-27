@@ -14,8 +14,8 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, conferir, fontes, foto, furo, marca, origens, previa, projeto, referencia,  # noqa: E402
-                   render, repertorio)
+from motor import (buscar, conferir, ficha, fontes, foto, furo, marca, origens, previa, projeto,  # noqa: E402
+                   referencia, render, repertorio)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
 from motor.marca import ErroMarca  # noqa: E402
@@ -379,8 +379,20 @@ def _referencia_estilo(a):
         except OSError as e:
             raise ErroReferencia("não consegui abrir %s: %s" % (a.gravar, e))
         print(referencia.gravar_estilo(a.marca, texto))
+        duvidas = ficha.conferir(a.marca, texto)["duvidas"]
+        print("%d dúvida%s em aberto: %s" % (len(duvidas), "s" if len(duvidas) > 1 else "", ", ".join(duvidas))
+              if duvidas else "nenhuma dúvida em aberto")
         return
     texto = referencia.estilo(a.marca)
+    if a.identidade:
+        if texto is None:
+            raise ErroReferencia("a marca não tem estilo aprendido: grave a ficha com cm referencia estilo <marca> "
+                                 "--gravar <arquivo>")
+        if not ficha.e_ficha(texto):
+            raise ErroReferencia("o estilo.md desta marca é de antes da ficha: a identidade só sai de uma ficha "
+                                 "(cm referencia ficha <marca>, depois --gravar)")
+        _mostrar(ficha.identidade(texto))
+        return
     print("a marca não tem estilo aprendido" if texto is None else texto)   # é uma resposta, não um erro: sai com 0
 
 
@@ -410,9 +422,15 @@ def registrar_referencia(sub):
     p = rf.add_parser("listar", help="as referências guardadas da marca (e de que link vieram)")
     p.add_argument("marca")
     p.set_defaults(func=_referencia_listar)
-    p = rf.add_parser("estilo", help="mostra o estilo.md da marca, ou grava um novo com --gravar")
+    p = rf.add_parser("ficha", help="o que o motor mediu nas referências e a ficha de estilo a preencher")
     p.add_argument("marca")
-    p.add_argument("--gravar", metavar="arquivo.md")
+    p.set_defaults(func=lambda a: print(ficha.esqueleto(a.marca), end=""))
+    p = rf.add_parser("estilo", help="mostra o estilo.md da marca; --gravar confere e grava uma ficha, "
+                      "--identidade imprime o JSON da marca que sai dela")
+    p.add_argument("marca")
+    grupo = p.add_mutually_exclusive_group()
+    grupo.add_argument("--gravar", metavar="arquivo.md")
+    grupo.add_argument("--identidade", action="store_true", help="a marca parcial pra cm marca criar ou mudar")
     p.set_defaults(func=_referencia_estilo)
 
 

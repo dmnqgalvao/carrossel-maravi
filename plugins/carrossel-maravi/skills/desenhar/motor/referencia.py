@@ -5,7 +5,7 @@ baixado antes pelo `origens.trazer`. Este módulo não vai pra rede, e nada é g
 `<dados>/marcas/<slug>/`. Em `referencias/<rótulo>/` ficam as páginas
 (540 px de largura), as folhas de contato, as medidas por página (o texto do PDF e, de toda página, a medida da
 imagem: cores lisas, foto, moldura, forma estimada) e um resumo. O estilo que o modelo
-escreve depois fica em `<dados>/marcas/<slug>/estilo.md`.
+escreve depois (a ficha de estilo, conferida por `ficha.py`) fica em `<dados>/marcas/<slug>/estilo.md`.
 """
 
 import datetime
@@ -388,9 +388,14 @@ def estilo(nome_marca):
 
 
 def gravar_estilo(nome_marca, texto):
-    """Grava (substituindo, de forma atômica) o `estilo.md` da marca e devolve o caminho."""
+    """Confere a ficha (`ficha.conferir`) e grava (substituindo, de forma atômica) o `estilo.md` da marca;
+    devolve o caminho. Ficha com erro não é gravada: ErroReferencia com um erro por linha."""
+    from motor import ficha        # aqui dentro: a ficha lê as referências por este módulo
     if not isinstance(texto, str) or not texto.strip():
         raise ErroReferencia("o estilo está vazio")
+    erros = ficha.conferir(nome_marca, texto)["erros"]
+    if erros:
+        raise ErroReferencia("a ficha não foi gravada; corrija e grave de novo:\n" + "\n".join("- " + e for e in erros))
     caminho = _arquivo_estilo(nome_marca)
     pasta = os.path.dirname(caminho)
     os.makedirs(pasta, exist_ok=True)
