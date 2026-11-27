@@ -40,7 +40,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `tipo` | `texto`, `foto`, `recorte`, `forma`, `tarja`, `desenho`, `video` | obrigatório | não muda depois: pra trocar, remova a peça e adicione outra |
 | `x`, `y` | número | obrigatórios | o canto de cima à esquerda da caixa (na tarja, o `x` depende da `ancora`) |
 | `l` | número | obrigatório; na tarja, 0 | a largura da caixa. No texto, é a largura da coluna: a linha quebra nela |
-| `a` | número | obrigatório em foto, vídeo, recorte, forma e desenho | a altura da caixa. Em texto e tarja, deixe de fora: o `cm medir` grava a altura real |
+| `a` | número | obrigatório em foto, vídeo, recorte, forma e desenho (maior que 0 e até 10000; a linha pode ter 0) | a altura da caixa. Em texto e tarja, deixe de fora: o `cm medir` grava a altura real |
 | `rot` | graus, no sentido horário | 0 | gira a peça em volta do centro dela |
 | `id` | como o do card | o `cm compor` dá: `p1`, `p2`… | não escreva |
 
@@ -79,7 +79,7 @@ Cada trecho:
 | `trat` | objeto | sem tratamento | escreva só o que muda |
 | `raio` | número | 0 | arredonda os cantos da caixa |
 
-Dentro do `enq`: `x` e `y` são o ponto da foto que fica no centro da caixa, em fração da foto (0 a 1; 0.5 é o meio). `zoom` aproxima a partir de 1; abaixo de 1 vale 1. Se o ponto pede um pedaço que a foto não tem, a janela encosta na borda da foto.
+Dentro do `enq`: `x` e `y` são o ponto da foto que fica no centro da caixa, em fração da foto (0 a 1; 0.5 é o meio). `zoom` aproxima a partir de 1, até 20; abaixo de 1 vale 1. Se o ponto pede um pedaço que a foto não tem, a janela encosta na borda da foto.
 
 Dentro do `trat`, que vale igual na peça `foto` e no `fundo` de foto, aplicados nesta ordem (no `cm peca mudar` e no `cm card mudar`, mande só o campo que muda, como `{"trat": {"escurecer": 0.2}}`, e `null` pra devolver um ao padrão):
 
@@ -87,7 +87,7 @@ Dentro do `trat`, que vale igual na peça `foto` e no `fundo` de foto, aplicados
 |---|---|---|---|
 | `saturacao`, `contraste`, `brilho` | 0 a 2 | 1 | ajustes de cor (seção "Ajuste de cor da foto" de `regras.md`); `saturacao` 0 é preto e branco |
 | `realces`, `sombras` | -1 a 1 | 0 | mexem só na metade clara ou só na metade escura |
-| `desfoque` | px | 0 | borra a foto |
+| `desfoque` | 0 a 200 px | 0 | borra a foto |
 | `escurecer` | 0 a 1 | 0 | uma película por igual sobre a foto, na cor de `cor` |
 | `degrade` | 0 a 1 | 0 | a cor de `cor` partindo de uma borda da caixa da foto e sumindo a 55% da altura dela (ou da largura, se parte de um lado) |
 | `degrade_de` | `baixo`, `cima`, `esq`, `dir` | `baixo` | a borda de onde o degradê parte: a do lado em que o texto está |

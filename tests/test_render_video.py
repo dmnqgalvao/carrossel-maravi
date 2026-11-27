@@ -148,3 +148,19 @@ def test_pdf_do_canva_leva_o_quadro_parado_e_avisa(prj):
     with pymupdf.open(r["pdf"]) as doc:
         caixas = [b for b in doc[1].get_image_info() if b["width"] < 1000]   # a imagem do vídeo, menor que a página
         assert caixas, "o quadro parado do vídeo não foi pro PDF como imagem"
+
+
+def test_exportar_que_falha_deixa_o_anterior(prj, monkeypatch):
+    from motor import mp4
+    exportados = os.path.join(prj, "exportados")
+    os.makedirs(exportados)
+    for n in ("01.mp4", "02.mp4"):
+        open(os.path.join(exportados, n), "wb").write(b"antigo " + n.encode())
+
+    def falha(sessao, card, destino):
+        raise video.ErroVideo("o ffmpeg falhou de mentira")
+    monkeypatch.setattr(mp4, "montar", falha)
+    with pytest.raises(render.ErroRender, match="card 1: o ffmpeg falhou de mentira"):
+        render.exportar(prj)
+    assert sorted(os.listdir(exportados)) == ["01.mp4", "02.mp4"]       # nada sobra da tentativa
+    assert open(os.path.join(exportados, "02.mp4"), "rb").read() == b"antigo 02.mp4"

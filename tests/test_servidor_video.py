@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from ajuda_tela import cards_de_exemplo, criar_fotos, criar_video, pedido, resposta
+from ajuda_tela import cards_de_exemplo, criar_fotos, criar_video, esperar, pedido, resposta
 from motor import projeto, video
 from motor.servidor import CABECALHO_SEGREDO, LIMITE_FOTO, Servidor
 
@@ -64,9 +64,16 @@ def test_quadro_parado_sai_na_hora(srv, prj):
         assert resposta(srv, rota)[0] == 404, rota
 
 
-def test_projeto_diz_a_duracao_dos_videos(srv):
-    status, dados = pedido(srv, "GET", "/api/projeto")
-    assert status == 200 and dados["tem_ffmpeg"] is True
+def test_projeto_diz_a_duracao_dos_videos(srv, monkeypatch):
+    import threading
+    solta = threading.Event()
+    info_de_verdade = video.info
+    monkeypatch.setattr(video, "info", lambda c: solta.wait(10) and info_de_verdade(c))
+    status, dados = pedido(srv, "GET", "/api/projeto")      # o GET não espera o ffmpeg
+    assert status == 200 and dados["tem_ffmpeg"] is True and dados["videos"]["fotos/clip.mp4"] == "lendo"
+    solta.set()
+    dados = esperar(lambda: (lambda d: d if d["videos"]["fotos/clip.mp4"] != "lendo" else None)(
+        pedido(srv, "GET", "/api/projeto")[1]), tempo=60)
     info = dados["videos"]["fotos/clip.mp4"]
     assert info["l"] == 640 and info["a"] == 360 and info["som"] is True and abs(info["duracao"] - 2) < 0.1
 
@@ -94,3 +101,13 @@ def test_video_maior_que_a_foto_passa_e_maior_que_o_limite_nao(srv, prj, monkeyp
     status, dados = _enviar(srv, b"\x00\x00\x00\x18ftypisom" + b"\x00" * 100)
     assert status == 415 and dados["erro"] == "nao_e_foto"     # começa como vídeo, mas não abre
     assert sorted(os.listdir(os.path.join(prj, "fotos"))) == antes
+
+
+def test_quadro_depois_do_fim_nao_sai_e_os_velhos_saem(srv, prj):
+    assert resposta(srv, "/p/fotos/.analise/clip.mp4.quadro-5000.jpg")[0] == 404     # o vídeo tem 2 s
+    analise = os.path.join(prj, "fotos", ".analise")
+    for ms in range(100, 1900, 200):
+        assert resposta(srv, "/p/fotos/.analise/clip.mp4.quadro-%d.jpg" % ms)[0] == 200
+    sobra = [n for n in os.listdir(analise) if ".quadro-" in n]
+    assert len(sobra) <= video.QUADROS_GUARDADOS + 1 and "clip.mp4.quadro-1700.jpg" in sobra
+    assert "clip.mp4.quadro-1000.jpg" in sobra or len(sobra) <= video.QUADROS_GUARDADOS   # o em uso não sai

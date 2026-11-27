@@ -9,7 +9,8 @@
  * fim (segundos) por deslizante; "marcar aqui" usa o tempo em que o vídeo está. Capa: o quadro parado que vai na
  * prévia, no PNG e no Canva (deslizante, ou "usar o quadro de agora"); mexer nele pausa o vídeo no quadro. Som:
  * liga ou desliga o áudio do vídeo no MP4 (na tela ele toca mudo; com o som ligado, o tocar desmuta).
- * A duração vem do servidor (`videos` do /api/projeto, ou da resposta do envio).
+ * A duração vem do servidor (`videos` do /api/projeto, ou da resposta do envio); enquanto ele lê o vídeo ("lendo"),
+ * a tela pergunta de novo.
  */
 (function () {
   "use strict";
@@ -42,8 +43,32 @@
     return String(arred(v, 1)).replace(".", ",");
   }
 
+  // o info do vídeo ({l, a, duracao, som}), ou null; "lendo" (o servidor ainda lê o vídeo) pede de novo daqui a pouco
+  var relendo = false;
+
   function infoDe(alvo) {
-    return (S().videos || {})[alvo.obj.arquivo] || null;
+    var i = (S().videos || {})[alvo.obj.arquivo];
+    if (i === "lendo") {
+      reler();
+      return null;
+    }
+    return i && typeof i === "object" ? i : null;
+  }
+
+  function reler() {
+    if (relendo) return;
+    relendo = true;
+    window.setTimeout(function () {
+      window.Tela.api.ler().then(function (r) {
+        relendo = false;
+        if (r.status !== 200 || !r.dados) return;
+        S().videos = r.dados.videos || {};
+        var a = F().alvoSel();
+        if (a && a.obj.tipo === "video") atualizar(a);
+      }, function () {
+        relendo = false;
+      });
+    }, 700);
   }
 
   function duracaoDe(alvo) {

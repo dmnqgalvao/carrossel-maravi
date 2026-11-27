@@ -15,7 +15,7 @@ import os
 import shutil
 import tempfile
 
-from motor import geometria, gravar_por_troca, video
+from motor import dentro, geometria, gravar_por_troca, video
 
 CARD_L, CARD_A = 1080, 1350
 QPS = video.QUADROS_POR_SEGUNDO
@@ -186,7 +186,10 @@ def montar(sessao, card, destino):
     try:
         dados = []
         for v in videos:
-            caminho = os.path.join(pasta, v["arquivo"])
+            caminho = os.path.realpath(os.path.join(pasta, v["arquivo"]))
+            if not dentro(caminho, os.path.join(pasta, "fotos")) or not os.path.isfile(caminho):
+                raise video.ErroVideo("o vídeo %s não está em fotos/ do projeto (ou é um atalho pra fora dele)"
+                                      % v["arquivo"])
             info = video.info(caminho)
             ini, dur = _duracao(v, info)
             dados.append({"v": v, "caminho": caminho, "info": info, "ini": ini, "dur": dur,

@@ -22,6 +22,8 @@ from motor.foto import ErroFoto
 from motor.projeto import EXTENSOES_VIDEO as EXTENSOES
 LIMITE_BYTES = 500 * 1024 * 1024
 LIMITE_SEGUNDOS = 90
+LADO_MAXIMO = 8192            # px: vídeo maior que isto de lado não entra (a análise não abriria o quadro)
+QUADROS_GUARDADOS = 6         # quadros parados tirados na hora (tela) guardados por vídeo
 LIMITE_INSTAGRAM = 60           # o Instagram corta o vídeo de um card de carrossel acima disto
 QUADROS_POR_SEGUNDO = 30
 TEMPO_INFO = 60                 # s pra ler o cabeçalho de um vídeo
@@ -98,23 +100,30 @@ def tipo_do_video(primeiros):
     return None
 
 
-_DURACAO = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
-_VIDEO = re.compile(r"Stream #[^\n]*?: Video: [^\n]*?(\d{2,5})x(\d{2,5})")
-_GIRO = re.compile(r"rotation of (-?\d+(?:\.\d+)?) degrees|rotate\s*:\s*(-?\d+)")
+# Só as linhas da estrutura que o ffmpeg escreve contam, ancoradas no começo da linha com a indentação exata: o
+# texto livre (metadados como o título, que o ffmpeg escreve como "    title           : …", e as continuações
+# deles, que começam com espaços e ": ") nunca vira duração, tamanho ou giro.
+_DURACAO = re.compile(r"^  Duration: (\d+):(\d{2}):(\d{2}(?:\.\d+)?),", re.M)
+# (os metadados do arquivo vêm com 4 espaços, os de cada fluxo com 8: só a linha do fluxo tem 2)
+_FLUXO = re.compile(r"^  Stream #0:\d+[^:\n]*: (Video|Audio): ([^\n]*)$", re.M)
+_TAMANHO = re.compile(r"(?:^|, )(\d{1,6})x(\d{1,6})(?= |,|$)")
+_GIRO = re.compile(r"^ +displaymatrix: rotation of (-?\d+(?:\.\d+)?) degrees\s*$|^ +rotate +: (-?\d+)\s*$", re.M)
 
 
 def ler_info(texto):
     """{l, a, duracao, som} do que o `ffmpeg -i` escreve; None se não tem vídeo. l e a já com o giro do celular."""
-    v = _VIDEO.search(texto)
-    if not v:
+    fluxos = _FLUXO.findall(texto)
+    imagens = [d for tipo, d in fluxos if tipo == "Video" and _TAMANHO.search(d)]
+    if not imagens:
         return None
-    l, a = int(v.group(1)), int(v.group(2))
+    t = _TAMANHO.search(imagens[0])
+    l, a = int(t.group(1)), int(t.group(2))
     g = _GIRO.search(texto)
     if g and int(round(abs(float(g.group(1) or g.group(2))))) % 180 == 90:
         l, a = a, l
     d = _DURACAO.search(texto)
     duracao = int(d.group(1)) * 3600 + int(d.group(2)) * 60 + float(d.group(3)) if d else None
-    return {"l": l, "a": a, "duracao": duracao, "som": bool(re.search(r"Stream #[^\n]*?: Audio: ", texto))}
+    return {"l": l, "a": a, "duracao": duracao, "som": any(tipo == "Audio" for tipo, _ in fluxos)}
 
 
 def info(caminho):
@@ -150,6 +159,9 @@ def conferir(caminho):
     if not ffmpeg():
         return ext, None
     dados = info(caminho)
+    if max(dados["l"], dados["a"]) > LADO_MAXIMO:
+        raise ErroVideo("o vídeo %s tem %d × %d px, maior que o limite de %d px de lado: exporte em 4K ou menos "
+                        "e mande de novo" % (nome, dados["l"], dados["a"], LADO_MAXIMO))
     if dados["duracao"] is not None and dados["duracao"] > LIMITE_SEGUNDOS:
         raise ErroVideo("o vídeo %s tem %d s, mais que o limite de %g s: corte antes de mandar (o Instagram "
                         "aceita até %d s por card)" % (nome, math.ceil(dados["duracao"]), LIMITE_SEGUNDOS,
@@ -266,6 +278,25 @@ def garantir_quadro(pasta_prj, arquivo, segundos):
     except OSError as e:
         raise ErroVideo("não consegui gravar o quadro do vídeo %s (%s)" % (nome, e.strerror or e))
     return destino
+
+
+def limpar_quadros(pasta_prj, arquivo, manter=QUADROS_GUARDADOS, ficam=()):
+    """Apaga os quadros parados mais antigos do vídeo, deixando os `manter` mais novos e os de `ficam` (segundos
+    em uso no projeto). Quem precisar de um apagado tira de novo."""
+    nome = os.path.basename(arquivo.replace("\\", "/"))
+    analise = os.path.join(pasta_prj, "fotos", ".analise")
+    try:
+        achados = [n for n in os.listdir(analise) if (do_quadro(n) or ("",))[0] == nome]
+    except OSError:
+        return
+    preservar = set(os.path.basename(arquivo_do_quadro("fotos/" + nome, s)) for s in ficam)
+    achados.sort(key=lambda n: os.path.getmtime(os.path.join(analise, n)), reverse=True)
+    for n in achados[manter:]:
+        if n not in preservar:
+            try:
+                os.remove(os.path.join(analise, n))
+            except OSError:
+                pass
 
 
 def imagem_do_meio(pasta_prj, arquivo):

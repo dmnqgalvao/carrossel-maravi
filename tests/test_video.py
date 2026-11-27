@@ -250,3 +250,87 @@ def test_o_ffmpeg_do_instalador_vem_antes_do_sistema(monkeypatch):
     import shutil
     monkeypatch.setattr(shutil, "which", lambda nome: "/nao/usa/o/do/sistema")
     assert video.ffmpeg() == imageio_ffmpeg.get_ffmpeg_exe()
+
+
+# ---------------------------------------------------------------- revisão: o que o ffmpeg -i escreve não engana
+
+FORJADO = "Duration: 00:00:01.50, start: 0 Stream #0:0: Video: h264, yuv420p, 99x99"
+
+
+def test_ler_info_ignora_metadados_forjados():
+    texto = """Input #0, mov,mp4,m4a,3gp,3g2,mj2, from 'x.mp4':
+  Metadata:
+    title           : %s
+                    : Stream #0:0: Video: h264, yuv420p, 77x77
+    Stream #0:9: Video: h264, 55x55 : x
+  Duration: 00:01:40.00, start: 0.000000, bitrate: 100 kb/s
+  Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 160x120 [SAR 1:1 DAR 4:3], 30 fps
+      Metadata:
+        handler_name    : rotation of 90 degrees
+        displaymatrix: rotation of 90 degrees: x""" % FORJADO
+    assert video.ler_info(texto) == {"l": 160, "a": 120, "duracao": 100.0, "som": False}
+
+
+@tem_ffmpeg
+def test_video_forjado_nao_burla_o_limite(prj, tmp_path):
+    forjado = str(tmp_path / "forjado.mp4")
+    codigo, texto = video.rodar(["-y", "-f", "lavfi", "-i", "testsrc2=size=160x120:rate=5:duration=100",
+                                 "-metadata", "title=" + FORJADO, "-c:v", "libx264", "-preset", "ultrafast",
+                                 "-pix_fmt", "yuv420p", forjado], 300)
+    assert codigo == 0, texto
+    info = video.info(forjado)
+    assert (info["l"], info["a"]) == (160, 120) and abs(info["duracao"] - 100) < 0.5
+    with pytest.raises(ErroVideo, match="100 s, mais que o limite de 90 s"):
+        video.importar(forjado, prj)
+
+
+@tem_ffmpeg
+def test_video_grande_demais_de_lado_recusado(prj, barras, monkeypatch):
+    monkeypatch.setattr(video, "LADO_MAXIMO", 500)
+    with pytest.raises(ErroVideo, match="640 × 360 px, maior que o limite de 500 px"):
+        video.importar(barras["mp4"], prj)
+
+
+@tem_ffmpeg
+def test_limpar_quadros_deixa_os_novos_e_os_em_uso(prj, barras):
+    import time
+    arq = video.importar(barras["mp4"], prj)
+    for s in (0.1, 0.2, 0.3, 0.4, 0.5):
+        video.garantir_quadro(prj, arq, s)
+        time.sleep(0.02)
+    video.limpar_quadros(prj, arq, manter=2, ficam=[0.1])
+    sobra = sorted(n for n in os.listdir(os.path.join(prj, "fotos", ".analise")) if ".quadro-" in n)
+    assert sobra == ["barras.mp4.quadro-100.jpg", "barras.mp4.quadro-400.jpg", "barras.mp4.quadro-500.jpg"]
+
+
+@tem_ffmpeg
+def test_mp4_recusa_video_de_fora_do_projeto(prj, barras):
+    from motor import mp4
+
+    class Sessao:
+        pasta = prj
+    os.symlink(barras["mp4"], os.path.join(prj, "fotos", "atalho.mp4"))
+    card = {"id": "c1", "pecas": [_video(arquivo="fotos/atalho.mp4")]}
+    destino = os.path.join(prj, "exportados", "01.mp4")
+    os.makedirs(os.path.dirname(destino))
+    with pytest.raises(ErroVideo, match="atalho pra fora"):
+        mp4.montar(Sessao(), card, destino)
+    assert not os.path.exists(destino)
+
+
+@pytest.mark.parametrize("campos, pedaco", [
+    ({"l": 0}, "l: precisa ser maior que 0"),
+    ({"a": -5}, "a: precisa ser maior que 0"),
+    ({"l": 1e7, "a": 1e7}, "até 10000 px"),
+    ({"enq": {"zoom": 25}}, "zoom: precisa ser número até 20"),
+    ({"trat": {"desfoque": 500}}, "desfoque: precisa ser número de 0 a 200"),
+])
+def test_caixa_zoom_e_desfoque_com_limite(campos, pedaco):
+    for base in (_video(), {"id": "f1", "tipo": "foto", "arquivo": "fotos/a.jpg", "x": 0, "y": 0, "l": 9, "a": 9}):
+        erros = projeto.validar(_card([dict(base, **campos)]))
+        assert any(pedaco in e for e in erros), erros
+
+
+def test_linha_continua_com_altura_zero_e_zoom_abaixo_de_1_vale():
+    linha = {"id": "l1", "tipo": "forma", "forma": "linha", "x": 0, "y": 0, "l": 500, "a": 0}
+    assert projeto.validar(_card([linha, _video(enq={"zoom": 0.8})])) == []

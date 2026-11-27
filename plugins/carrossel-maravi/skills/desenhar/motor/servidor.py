@@ -449,6 +449,8 @@ class Servidor:
         self._recortando = threading.Lock()
         self._quadros = threading.Lock()   # um quadro de vídeo tirado por vez
         self._videos = {}                  # arquivo -> ((mtime, tamanho), info) dos vídeos já lidos
+        self._lendo = set()                # vídeos com a leitura do info em andamento
+        self._lendo_trava = threading.Lock()
         self.http = _Http(("127.0.0.1", porta), self._atendente())
         self.porta = self.http.server_address[1]
         self.host = "127.0.0.1:%d" % self.porta
@@ -498,9 +500,10 @@ class Servidor:
                 "tem_ffmpeg": bool(video.ffmpeg())}
 
     def videos(self, dados):
-        """{arquivo: {l, a, duracao, som} | None} dos vídeos que os cards usam (None: não deu pra ler, ou falta o
-        ffmpeg). Guardado pelo tamanho e pela data do arquivo."""
-        saida = {}
+        """{arquivo: {l, a, duracao, som} | "lendo" | None} dos vídeos que os cards usam. O GET não espera o ffmpeg:
+        o que ainda não foi lido (ou mudou) vai pra uma leitura em segundo plano e sai "lendo" até ela acabar.
+        None: não deu pra ler, ou falta o ffmpeg. Guardado pelo tamanho e pela data do arquivo."""
+        saida, faltam = {}, []
         for card in dados.get("cards") or []:
             for v in video.videos_do_card(card):
                 arquivo = v.get("arquivo")
@@ -509,15 +512,36 @@ class Servidor:
                 caminho = os.path.join(self.pasta, arquivo)
                 try:
                     st = os.stat(caminho)
-                    marca_ = (st.st_mtime_ns, st.st_size)
-                    guardado = self._videos.get(arquivo)
-                    if guardado is None or guardado[0] != marca_:
-                        guardado = (marca_, video.info(caminho) if dentro(caminho, self.pasta) else None)
-                        self._videos[arquivo] = guardado
-                    saida[arquivo] = guardado[1]
-                except (OSError, ErroFoto):
+                except OSError:
                     saida[arquivo] = None
+                    continue
+                guardado = self._videos.get(arquivo)
+                if guardado is not None and guardado[0] == (st.st_mtime_ns, st.st_size):
+                    saida[arquivo] = guardado[1]
+                else:
+                    saida[arquivo] = "lendo"
+                    faltam.append(arquivo)
+        if faltam:
+            self._ler_videos(faltam)
         return saida
+
+    def _ler_videos(self, arquivos):
+        """Lê o info dos vídeos numa thread (uma leitura por vez; pedido repetido no meio não abre outra)."""
+        with self._lendo_trava:
+            novos = [a for a in arquivos if a not in self._lendo]
+            self._lendo.update(novos)
+        if not novos:
+            return
+
+        def ler():
+            try:
+                for a in novos:
+                    with self._quadros:
+                        self._info_agora(a)
+            finally:
+                with self._lendo_trava:
+                    self._lendo.difference_update(novos)
+        threading.Thread(target=ler, daemon=True).start()
 
     def _com_marca(self, dados):
         dados["marca"] = marca.conferir_do_projeto(dados["marca"])
@@ -644,11 +668,39 @@ class Servidor:
         achado = video.do_quadro(nome)
         if achado is None:
             return None
+        arquivo = "fotos/" + achado[0]
         try:
             with self._quadros:
-                return os.path.realpath(video.garantir_quadro(self.pasta, "fotos/" + achado[0], achado[1]))
-        except (ErroFoto, OSError):
+                info = self._info_agora(arquivo)
+                if not info or (info.get("duracao") is not None and achado[1] > info["duracao"] + 0.001):
+                    return None    # depois do fim do vídeo não tem quadro (e o nome não vira arquivo novo)
+                caminho = os.path.realpath(video.garantir_quadro(self.pasta, arquivo, achado[1]))
+                video.limpar_quadros(self.pasta, arquivo, ficam=self._quadros_em_uso(arquivo) + [achado[1]])
+                return caminho
+        except (ErroFoto, OSError, ErroProjeto):
             return None
+
+    def _quadros_em_uso(self, arquivo):
+        """Os segundos dos quadros parados que o projeto usa pra esse vídeo (esses não são apagados)."""
+        dados = projeto.ler(self.pasta)
+        return [video.segundo_do_quadro(v) for c in dados["cards"] for v in video.videos_do_card(c)
+                if v.get("arquivo") == arquivo]
+
+    def _info_agora(self, arquivo):
+        """O info do vídeo (lido agora se não está guardado), ou None."""
+        caminho = os.path.join(self.pasta, arquivo)
+        if not dentro(caminho, self.pasta) or not os.path.isfile(caminho):
+            return None
+        st = os.stat(caminho)
+        marca_ = (st.st_mtime_ns, st.st_size)
+        guardado = self._videos.get(arquivo)
+        if guardado is None or guardado[0] != marca_:
+            try:
+                guardado = (marca_, video.info(caminho))
+            except ErroFoto:
+                guardado = (marca_, None)
+            self._videos[arquivo] = guardado
+        return guardado[1]
 
     # ------------------------------------------------------------ fotos que a página manda
 

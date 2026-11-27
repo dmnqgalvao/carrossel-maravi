@@ -43,6 +43,9 @@ ID_RESERVADO_CARD = "folha"   # previa/folha.jpg é a folha de contato
 MSG_ID = "precisa ter de 1 a 40 letras sem acento, números, - ou _ (e não ser con, nul, aux, prn, com1… nem lpt1…)"
 
 # ajustes de cor de foto em `trat`: campo -> (menor, maior, padrão); no padrão a foto fica como é
+ZOOM_MAXIMO = 20
+DESFOQUE_MAXIMO = 200
+CAIXA_MAXIMA = 10000   # px de largura ou altura de uma caixa de imagem ou forma (o card tem 1080 x 1350)
 AJUSTES_COR = {
     "saturacao": (0, 2, 1),
     "contraste": (0, 2, 1),
@@ -320,8 +323,10 @@ def _val_enq(erros, caminho, v):
     if not isinstance(v, dict):
         erros.append("%s: precisa ser objeto {x, y, zoom}" % caminho)
         return
-    for k in ("x", "y", "zoom"):
+    for k in ("x", "y"):
         _checar(erros, caminho, v, k, _num, "precisa ser número")
+    _checar(erros, caminho, v, "zoom", lambda x: _num(x) and 0 < x <= ZOOM_MAXIMO,
+            "precisa ser número até %d (abaixo de 1 vale 1)" % ZOOM_MAXIMO)
 
 
 def _val_trat(erros, caminho, v):
@@ -329,8 +334,10 @@ def _val_trat(erros, caminho, v):
         erros.append("%s: precisa ser objeto {escurecer, degrade, degrade_de, cor, desfoque, saturacao, contraste, "
                      "brilho, realces, sombras}" % caminho)
         return
-    for k in ("escurecer", "degrade", "desfoque"):
+    for k in ("escurecer", "degrade"):
         _checar(erros, caminho, v, k, _num, "precisa ser número")
+    _checar(erros, caminho, v, "desfoque", lambda x: _num(x) and 0 <= x <= DESFOQUE_MAXIMO,
+            "precisa ser número de 0 a %d (px)" % DESFOQUE_MAXIMO)
     _checar(erros, caminho, v, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta")
     t, m = _enum(*LADOS_DEGRADE)
     _checar(erros, caminho, v, "degrade_de", t, m)
@@ -386,6 +393,12 @@ def _val_peca(erros, c, p, exigir_ids=False):
     _checar(erros, c, p, "l", _num, "precisa ser número", obrigatorio=(tipo != "tarja"))
     _checar(erros, c, p, "a", _num, "precisa ser número", obrigatorio=(tipo not in ("texto", "tarja")))
     _checar(erros, c, p, "rot", _num, "precisa ser número")
+    if tipo in ("foto", "video", "recorte", "forma", "desenho"):
+        linha = tipo == "forma" and p.get("forma") == "linha"   # a linha tem altura 0
+        _checar(erros, c, p, "l", lambda x: not _num(x) or 0 < x <= CAIXA_MAXIMA,
+                "precisa ser maior que 0 e até %d px" % CAIXA_MAXIMA)
+        _checar(erros, c, p, "a", lambda x: not _num(x) or (0 <= x if linha else 0 < x) and x <= CAIXA_MAXIMA,
+                "precisa ser maior que 0 e até %d px" % CAIXA_MAXIMA)
     texto_ = lambda v: isinstance(v, str)
     if tipo == "texto":
         _val_campos_texto(erros, c, p)

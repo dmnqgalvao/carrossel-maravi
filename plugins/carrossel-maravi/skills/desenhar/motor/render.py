@@ -326,29 +326,41 @@ class Sessao:
 
     def exportar(self, destino):
         """O que se posta, em `destino` pela ordem dos cards: 01.png pro card sem vídeo, 02.mp4 pro card com vídeo.
-        Os PNGs e MP4s numerados antigos saem antes."""
+        Tudo sai primeiro numa pasta escondida dentro de `destino`; só se todos os cards deram certo os PNGs e MP4s
+        numerados antigos saem e os novos entram (um card que falha deixa o resultado anterior como estava)."""
         from motor import mp4, video
         com_video = [c for c in self.projeto["cards"] if video.videos_do_card(c)]
         if com_video and not video.ffmpeg():
             raise ErroRender("o card %d tem vídeo e %s" % (self._numero_do_card(com_video[0]["id"]),
                                                             video.SEM_FFMPEG))
+        import shutil
+        import tempfile
         os.makedirs(destino, exist_ok=True)
-        for nome in os.listdir(destino):
-            antigo = os.path.join(destino, nome)
-            if _EXPORTADO_NUMERADO.match(nome) and os.path.isfile(antigo) and not os.path.islink(antigo):
-                os.remove(antigo)
-        saidas = []
-        for i, card in enumerate(self.projeto["cards"], 1):
-            if card in com_video:
-                caminho = os.path.join(destino, "%02d.mp4" % i)
-                try:
-                    mp4.montar(self, card, caminho)
-                except video.ErroVideo as e:
-                    raise ErroRender("card %d: %s" % (i, e))
-                saidas.append(caminho)
-            else:
-                saidas += self.png(destino, cards=[card["id"]])
-        return saidas
+        tmp = tempfile.mkdtemp(prefix=".exportando-", dir=destino)
+        try:
+            novos = []
+            for i, card in enumerate(self.projeto["cards"], 1):
+                if card in com_video:
+                    caminho = os.path.join(tmp, "%02d.mp4" % i)
+                    try:
+                        mp4.montar(self, card, caminho)
+                    except video.ErroVideo as e:
+                        raise ErroRender("card %d: %s" % (i, e))
+                    novos.append(caminho)
+                else:
+                    novos += self.png(tmp, cards=[card["id"]])
+            for nome in os.listdir(destino):
+                antigo = os.path.join(destino, nome)
+                if _EXPORTADO_NUMERADO.match(nome) and os.path.isfile(antigo) and not os.path.islink(antigo):
+                    os.remove(antigo)
+            saidas = []
+            for caminho in novos:
+                final = os.path.join(destino, os.path.basename(caminho))
+                os.replace(caminho, final)
+                saidas.append(final)
+            return saidas
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
 
     def imagem_com_estilo(self, card_id, css, transparente=True):
         """O card inteiro (RGBA 1080 x 1350) desenhado com um <style> por cima (`css`), sem fundo da página quando
