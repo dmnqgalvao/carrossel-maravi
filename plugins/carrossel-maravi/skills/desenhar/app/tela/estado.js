@@ -7,6 +7,7 @@
  *
  *   {op:"peca", card, peca, campos}   {op:"card", card, campos}   {op:"ordem", ids}
  *   {op:"card+", card, pos}   {op:"card-", card}   {op:"peca+", card, peca, pos}   {op:"peca-", card, peca}
+ *   {op:"camadas", card, ids}   a ordem nova das peças do card (a primeira fica mais ao fundo)
  *   {op:"lote", ops}
  *
  * Em `campos`, um valor `undefined` apaga o campo (é o que a inversa usa pra um campo que não existia).
@@ -109,6 +110,31 @@
 
   // ---------------------------------------------------------------- aplicar e inversa
 
+  // a lista de objetos com id na ordem de `ids`; o que não está em `ids` vai pro fim, na ordem de antes
+  function reordenar(lista, ids) {
+    var lugar = {};
+    ids.forEach(function (id, k) {
+      lugar[id] = k;
+    });
+    var fora = ids.length;
+    return lista
+      .map(function (x, k) {
+        return { x: x, k: x.id in lugar ? lugar[x.id] : fora + k };
+      })
+      .sort(function (a, b) {
+        return a.k - b.k;
+      })
+      .map(function (y) {
+        return y.x;
+      });
+  }
+
+  function idsDasPecas(card) {
+    return ((card && card.pecas) || []).map(function (p) {
+      return p.id;
+    });
+  }
+
   // muda `p` (já uma cópia) no lugar; operação cujo alvo sumiu não faz nada
   function aplicarEm(p, op) {
     var c, i, j;
@@ -122,21 +148,11 @@
         if (c) porCampos(c, op.campos || {});
         break;
       case "ordem":
-        var lugar = {};
-        op.ids.forEach(function (id, k) {
-          lugar[id] = k;
-        });
-        var fora = op.ids.length;
-        p.cards = p.cards
-          .map(function (card, k) {
-            return { card: card, k: card.id in lugar ? lugar[card.id] : fora + k };
-          })
-          .sort(function (a, b) {
-            return a.k - b.k;
-          })
-          .map(function (x) {
-            return x.card;
-          });
+        p.cards = reordenar(p.cards, op.ids);
+        break;
+      case "camadas":
+        c = acharCard(p, op.card);
+        if (c) c.pecas = reordenar(c.pecas || [], op.ids);
         break;
       case "card+":
         p.cards.splice(entre(op.pos, p.cards.length), 0, copia(op.card));
@@ -192,6 +208,9 @@
             return x.id;
           }),
         };
+      case "camadas":
+        c = acharCard(projeto, op.card);
+        return c ? { op: "camadas", card: op.card, ids: idsDasPecas(c) } : NADA;
       case "card+":
         return { op: "card-", card: op.card.id };
       case "card-":
@@ -299,7 +318,7 @@
   /* Reaplica as pendentes da tela por cima do projeto que o Claude gravou (`deles`), contra o `base`
    * em que elas se basearam. Campo que o Claude não mudou fica com o da tela; campo que ele mudou fica o
    * dele (e entra nos descartados); peça ou card que sumiu descarta a operação; a ordem só volta se a
-   * dele é a do base; apagar um card (ou peça) que ele mudou é descartado; card ou peça nova com id que
+   * dele é a do base (e as camadas de um card, se as peças dele estão na ordem do base); apagar um card (ou peça) que ele mudou é descartado; card ou peça nova com id que
    * já existe ganha id novo (e as operações seguintes acompanham). */
   function rebase(base, deles, pendentes) {
     var atual = copia(deles);
@@ -325,6 +344,11 @@
       if (typeof op.peca === "string") {
         var chave = op.card + " " + op.peca;
         if (novasPecas[chave]) op.peca = novasPecas[chave];
+      }
+      if (op.op === "camadas") {
+        op.ids = op.ids.map(function (id) {
+          return novasPecas[op.card + " " + id] || id;
+        });
       }
       return op;
     }
@@ -363,6 +387,12 @@
           return r;
         case "ordem":
           if (!ordemIgual) return descartar(op, "o Claude mudou a ordem dos cards");
+          return op;
+        case "camadas":
+          if (!acharCard(atual, op.card)) return descartar(op, "o card sumiu");
+          if (!igual(idsDasPecas(acharCard(base, op.card)), idsDasPecas(acharCard(deles, op.card)))) {
+            return descartar(op, "o Claude mudou as camadas do card");
+          }
           return op;
         case "card+":
           if (acharCard(atual, op.card.id)) {

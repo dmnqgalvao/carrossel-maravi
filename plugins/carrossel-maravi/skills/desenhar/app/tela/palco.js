@@ -163,11 +163,7 @@
 
   // os recortes que andam com a foto: o mesmo arquivo e a mesma caixa
   function recortesDa(p) {
-    if (!p || p.tipo !== "foto") return [];
-    var card = E().acharCard(S().atual, palco.card);
-    return (card.pecas || []).filter(function (q) {
-      return q.tipo === "recorte" && q.arquivo === p.arquivo && q.x === p.x && q.y === p.y && q.l === p.l && q.a === p.a;
-    });
+    return window.Tela.camadas.recortesDa(E().acharCard(S().atual, palco.card).pecas, p);
   }
 
   function pecaNoPonto(cx, cy) {

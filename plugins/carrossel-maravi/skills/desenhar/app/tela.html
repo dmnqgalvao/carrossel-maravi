@@ -55,6 +55,21 @@
       <button type="button" class="guia-botao" id="guia-margem" aria-pressed="true">margem</button>
       <button type="button" class="guia-botao" id="guia-rosto" aria-pressed="false"
               title="mostra onde está o rosto em cada foto (o texto não pode ficar em cima)">rosto</button>
+      <div class="camadas" id="camadas" role="group" aria-label="camada da peça" hidden>
+        <span class="etiqueta">camada:</span>
+        <button type="button" class="camada-botao" data-camada="tras" title="enviar pra trás de tudo (Cmd+Option+[)">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M3 14h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>pra trás</span></button>
+        <button type="button" class="camada-botao" data-camada="recuar" title="recuar uma camada (Cmd+[)">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M4.5 9.5 8 13l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>recuar</span></button>
+        <button type="button" class="camada-botao" data-camada="avancar" title="avançar uma camada (Cmd+])">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 13V3M4.5 6.5 8 3l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>avançar</span></button>
+        <button type="button" class="camada-botao" data-camada="frente" title="trazer pra frente de tudo (Cmd+Option+])">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 14V5M4.5 8.5 8 5l3.5 3.5M3 2h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>pra frente</span></button>
+      </div>
     </footer>
   </section>
   <aside class="coluna">
@@ -81,6 +96,7 @@
 <script src="/app/tela/api.js"></script>
 <script src="/app/tela/estado.js"></script>
 <script src="/app/tela/tira.js"></script>
+<script src="/app/tela/camadas.js"></script>
 <script src="/app/tela/palco.js"></script>
 <script src="/app/tela/texto.js"></script>
 <script src="/app/tela/foto.js"></script>

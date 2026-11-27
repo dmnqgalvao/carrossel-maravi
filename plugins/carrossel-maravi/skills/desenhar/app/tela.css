@@ -423,6 +423,41 @@ button {
   opacity: 0.45;
 }
 
+/* a camada da peça selecionada: no rodapé, à direita (perto do painel), sem cobrir o card */
+.camadas {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.camadas[hidden] {
+  display: none;
+}
+
+.camada-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px 4px 9px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--grafite);
+  font: inherit;
+  font-size: 12px;
+}
+
+.camada-botao:hover:not(:disabled) {
+  border-color: var(--rosa);
+  color: var(--rosa-forte);
+}
+
+.camada-botao:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 /* camadas por cima do card aberto: guias e seleção (px de tela, nunca dentro da section) */
 .palco-guias,
 .palco-rosto,

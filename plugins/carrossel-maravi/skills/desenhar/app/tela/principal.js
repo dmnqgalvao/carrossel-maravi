@@ -109,6 +109,7 @@
       return nomeDoCard(projeto, typeof op.card === "string" ? op.card : op.card.id);
     }
     if (op.op === "ordem") return "a ordem dos cards";
+    if (op.op === "camadas") return "as camadas " + doCard(projeto, op.card);
     return "uma mudança";
   }
 
