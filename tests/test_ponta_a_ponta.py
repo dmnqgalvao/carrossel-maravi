@@ -264,8 +264,11 @@ def test_skill_tem_gatilho_e_cabe_na_leitura():
 def test_skill_usa_os_comandos_novos_e_nao_os_contornos():
     texto = _ler(SKILL_MD)
     for trecho in ("--ver", "--corrigir", "--descartar-correcao", "conferencia.jpg", "`ancora`", "A8", "A9",
-                   "cm conceito", "cm card mudar"):
+                   "cm conceito", "cm card mudar", "cm servir", 'cm exportar "$PRJ" canva',
+                   "nunca desfaça o que ela fez na tela", "Importar arquivo", "1080 × 1350"):
         assert trecho in texto, "o SKILL.md não fala de %s" % trecho
+    for velho in ("Ainda não existem", "a tela de ajuste no navegador, a ida pro"):
+        assert velho not in texto, "o SKILL.md ainda diz que a tela ou o Canva não existem: %r" % velho
     for contorno in ("playwright install", "edite só essa linha", "com o mesmo `id`"):
         assert contorno not in texto, "o SKILL.md ainda ensina o contorno de uma lacuna que o motor fechou: %r" % contorno
 
@@ -487,3 +490,85 @@ def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
     assert "janela.jpg · pessoa" in _ok(_cm("fotos", prj, "--descartar-correcao", "janela.jpg"))
     r2 = _cm("conferir", prj, "--json")
     assert r2.returncode == 0 and [a["regra"] for a in json.loads(r2.stdout)] == ["A10"]
+
+
+@pytest.mark.navegador
+def test_ponta_a_ponta_com_a_tela(tmp_path, dados, navegador):
+    """O `cm servir` de verdade, noutro processo: a tela abre, um arraste vai pro projeto, um `cm peca mudar`
+    aparece na tela, o PDF do Canva sai, e Ctrl+C fecha a tela e tira o `.tela.json`."""
+    import signal
+    pytest.importorskip("fontTools")
+    prj = _ok(_cm("novo", "Com a tela", cwd=str(tmp_path))).strip()
+    fotos_sinteticas(os.path.join(prj, "fotos"))
+    os.makedirs(os.path.join(prj, "fotos", ".analise"))
+    for nome, analise in ANALISE_AUTOMATICA.items():
+        with open(os.path.join(prj, "fotos", ".analise", nome + ".json"), "w", encoding="utf-8") as f:
+            json.dump(analise, f)
+    for nome, c in CORRECOES.items():
+        _ok(_cm("fotos", prj, "--corrigir", nome, "--json", json.dumps(c)))
+    _ok(_cm("compor", prj, CARDS))
+    _ok(_cm("medir", prj))
+    capa = projeto.ler(prj)["cards"][0]
+    titulo = next(p for p in capa["pecas"] if p["tipo"] == "texto" and p["papel"] == "titulo")
+    outra = next(p for p in capa["pecas"] if p["id"] != titulo["id"] and p["tipo"] == "texto")
+
+    servir = subprocess.Popen([sys.executable, CLI, "servir", prj, "--sem-abrir"], stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, env=dict(os.environ))
+    contexto = None
+    try:
+        endereco = None
+        for linha in servir.stdout:
+            if linha.startswith("tela aberta em "):
+                endereco = linha.split("tela aberta em ", 1)[1].strip()
+                break
+        assert endereco, servir.stderr.read()
+        assert os.path.isfile(os.path.join(prj, ".tela.json"))
+        contexto = navegador.new_context(viewport={"width": 1280, "height": 860})
+        pagina = contexto.new_page()
+        pagina.goto(endereco)
+        pagina.wait_for_function("() => document.documentElement.dataset.pronto === '1'", timeout=20000)
+
+        # arrastar o título da capa 80 px de tela pra baixo
+        k = pagina.evaluate("() => Tela.palco.escala")
+        caixa = pagina.locator("#palco-card").bounding_box()
+        sx = caixa["x"] + (titulo["x"] + 20) * k
+        sy = caixa["y"] + (titulo["y"] + 20) * k
+        pagina.mouse.move(sx, sy)
+        pagina.mouse.down()
+        pagina.mouse.move(sx, sy + 80, steps=8)
+        pagina.mouse.up()
+        pagina.wait_for_function("() => document.documentElement.dataset.salvo === '1'", timeout=10000)
+
+        def no_disco():
+            lido = json.loads(_ok(_cm("ler", prj)))
+            return next(p for p in lido["cards"][0]["pecas"] if p["id"] == titulo["id"])
+        novo_y = no_disco()["y"]
+        assert abs(novo_y - (titulo["y"] + round(80 / k))) <= 2, "o arraste não chegou no projeto"
+        assert capa["id"] in _ok(_cm("resumo", prj))
+
+        # o Claude muda outra peça pelo chat: a tela mostra, e o arraste dela fica
+        _ok(_cm("peca", "mudar", prj, capa["id"], outra["id"], "--json", '{"x": 300}'))
+        pagina.wait_for_function(
+            "([c, p]) => { const x = Tela.principal.estado.atual.cards[0].pecas.find(q => q.id === p); return x && x.x === 300 }",
+            arg=[capa["id"], outra["id"]], timeout=10000)
+        assert no_disco()["y"] == novo_y
+
+        # o PDF do Canva
+        r = json.loads(_ok(_cm("exportar", prj, "canva", "--json")))
+        assert os.path.isfile(r["pdf"]) and r["paginas"] == len(_cards())
+
+        # rodar de novo só repete o endereço
+        de_novo = _cm("servir", prj, "--sem-abrir", timeout=30)
+        assert de_novo.returncode == 0 and endereco in de_novo.stdout
+    finally:
+        if contexto is not None:
+            contexto.close()
+        if servir.poll() is None:
+            servir.send_signal(signal.SIGINT)        # o Ctrl+C
+        try:
+            servir.communicate(timeout=30)
+        finally:
+            if servir.poll() is None:
+                servir.kill()
+    assert servir.returncode == 0
+    assert not os.path.exists(os.path.join(prj, ".tela.json"))

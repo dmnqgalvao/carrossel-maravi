@@ -960,6 +960,82 @@ def pagina_de_entrada(endereco):
     return caminho, pasta
 
 
+ARQUIVO_TELA = ".tela.json"    # na pasta do projeto, enquanto a tela está aberta: {"porta", "segredo", "pid"}
+
+
+def _vivo(pid):
+    """O processo `pid` ainda existe? Fora do Unix não dá pra perguntar sem risco (lá o `kill` mata): diz que sim
+    e quem decide é a porta responder."""
+    if os.name != "posix":
+        return True
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+def _responde(porta):
+    """A tela responde naquela porta (GET /api/versao com o Host dela)?"""
+    import http.client
+    con = http.client.HTTPConnection("127.0.0.1", porta, timeout=2)
+    try:
+        con.request("GET", "/api/versao", headers={"Host": "127.0.0.1:%d" % porta})
+        r = con.getresponse()
+        dados = json.loads(r.read().decode("utf-8"))
+        return r.status == 200 and isinstance(dados, dict) and "versao" in dados
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+    finally:
+        con.close()
+
+
+def tela_aberta(pasta_prj):
+    """O endereço (com o segredo) da tela que já está aberta pra esse projeto, ou None. Vale só se o `.tela.json`
+    se lê, o processo dele está vivo e a porta responde como a tela; senão o arquivo é ignorado (e trocado)."""
+    try:
+        with open(os.path.join(pasta_prj, ARQUIVO_TELA), encoding="utf-8") as f:
+            dados = json.load(f)
+        porta, segredo, pid = dados["porta"], dados["segredo"], dados["pid"]
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
+    if not (isinstance(porta, int) and 0 < porta < 65536 and isinstance(pid, int) and pid > 0
+            and isinstance(segredo, str) and re.match(r"\A[A-Za-z0-9_-]+\Z", segredo)):
+        return None
+    if not _vivo(pid) or not _responde(porta):
+        return None
+    return "http://127.0.0.1:%d/#s=%s" % (porta, segredo)
+
+
+def _gravar_tela_json(srv):
+    """Grava o `.tela.json` da tela que acabou de subir: só a dona lê (0600) e entra por troca."""
+    fd, tmp = tempfile.mkstemp(prefix=".tela-", suffix=".json", dir=srv.pasta)   # o mkstemp já cria 0600
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"porta": srv.porta, "segredo": srv.segredo, "pid": os.getpid()}, f)
+        os.replace(tmp, os.path.join(srv.pasta, ARQUIVO_TELA))
+    except BaseException:
+        if os.path.lexists(tmp):
+            os.remove(tmp)
+        raise
+
+
+def _apagar_tela_json(srv):
+    """Tira o `.tela.json`, se ele ainda é o desta tela (outra pode ter subido no lugar)."""
+    caminho = os.path.join(srv.pasta, ARQUIVO_TELA)
+    try:
+        with open(caminho, encoding="utf-8") as f:
+            dados = json.load(f)
+        if dados.get("pid") == os.getpid() and dados.get("porta") == srv.porta:
+            os.remove(caminho)
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
 def _esperar():
     """Fica parado até Ctrl+C."""
     threading.Event().wait()
@@ -971,12 +1047,24 @@ def _sigterm_vira_ctrl_c(*_):
 
 def servir(pasta_prj, porta=0, abrir=True):
     """Liga a tela do projeto e fica rodando até Ctrl+C (ou SIGTERM, que fecha do mesmo jeito: a pasta da página
-    de entrada, que tem o segredo, sai sempre)."""
+    de entrada, que tem o segredo, sai sempre).
+
+    Se a tela desse projeto já está aberta (o `.tela.json` dela, de um processo vivo que responde), só repete o
+    endereço e volta, sem subir outra."""
+    endereco = tela_aberta(os.path.realpath(pasta_prj))
+    if endereco:
+        print("tela aberta em %s" % endereco)
+        print("a tela deste projeto já estava aberta: é a mesma, não subi outra", flush=True)
+        return
     srv = Servidor(pasta_prj, porta=porta).iniciar()
     antes = None
     if threading.current_thread() is threading.main_thread():
         antes = signal.signal(signal.SIGTERM, _sigterm_vira_ctrl_c)
     entrada = None
+    try:
+        _gravar_tela_json(srv)
+    except OSError:
+        pass   # sem o arquivo a tela funciona; só o `cm servir` de novo não a reaproveita
     print("tela aberta em %s" % srv.endereco)
     print("deixe este comando rodando; Ctrl+C fecha a tela", flush=True)
     try:
@@ -988,6 +1076,7 @@ def servir(pasta_prj, porta=0, abrir=True):
         pass
     finally:
         try:
+            _apagar_tela_json(srv)
             srv.parar()
         finally:
             if entrada:

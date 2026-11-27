@@ -21,6 +21,7 @@ baixadas no primeiro uso, peças de terceiros, cada uma com a sua licença:
   - onnxruntime (MIT);
   - NumPy (BSD-3-Clause);
   - Pillow (MIT-CMU);
+  - fontTools (MIT), que prepara as fontes do PDF que vai pro Canva;
   - **PyMuPDF (AGPL-3.0, ou licença comercial da Artifex)**: quem redistribuir o plugin junto com o
     PyMuPDF, ou oferecer o plugin como serviço, precisa cumprir a AGPL ou ter a licença comercial;
   - gdown (MIT) e o que ele usa (requests, Apache 2.0; Beautiful Soup, MIT; filelock, Unlicense;

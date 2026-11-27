@@ -35,7 +35,36 @@ Mande junto:
 
 Se a marca já tem um estilo, dá pra ensinar: "aprende o estilo dessa marca" com um PDF baixado do Canva ou uma pasta de prints dos posts. O Claude olha tudo, escreve o estilo da marca e passa a seguir nos carrosséis novos.
 
-Depois de ver a prévia, peça os ajustes na conversa ("título maior na capa", "troca a foto do card 3", "deixa essa foto em preto e branco") e, quando estiver bom, peça pra exportar.
+Depois de ver a prévia, você ajusta do jeito que preferir: pedindo na conversa ("título maior na capa", "troca a foto do card 3", "deixa essa foto em preto e branco") ou com o mouse, na tela de ajuste que o Claude abre no seu navegador. Quando estiver bom, exporte as imagens ou mande pro Canva.
+
+## A tela de ajuste
+
+Depois de mostrar o carrossel, o Claude abre uma tela no seu navegador, com os cards de verdade. Se você fechou a aba, peça "abre a tela" que ele manda o endereço de novo. Nela você:
+
+- troca a ordem dos cards arrastando, duplica, apaga (com desfazer) e cria card novo;
+- clica numa peça pra mover, aumentar pelas alças ou empurrar com as setas do teclado, e vê as linhas da margem;
+- clica duas vezes num texto pra escrever ali mesmo, e muda tamanho, peso, cor da marca, alinhamento e destaque;
+- mexe na foto (preto e branco, contraste, brilho, realces, sombras, escurecer, degradê), enquadra arrastando e troca a foto arrastando um arquivo do computador;
+- vê os avisos de design aparecendo enquanto mexe, e onde está o rosto de cada foto;
+- troca o fundo de um card por outra cor da marca, ou uma cor da marca por outra no carrossel inteiro;
+- desfaz e refaz o que fez.
+
+O que você mexe na tela e o que o Claude muda pelo chat vão pro mesmo projeto: um não apaga o trabalho do outro. Se os dois mexerem na mesma coisa ao mesmo tempo, fica o do Claude e a tela avisa.
+
+A tela não cria marca nem troca fonte ou cor da marca, não desenha forma nova e não refaz a diagramação: isso é na conversa. Ela roda só no seu computador e fica aberta enquanto o Claude mantém o comando rodando.
+
+## As duas saídas
+
+Na aba **exportar** da tela (ou pedindo no chat):
+
+- **imagens (PNG)**: os cards em 1080 x 1350, numerados na ordem de postar, na pasta `exportados/`. O botão "mostrar na pasta" abre a pasta.
+- **abrir no Canva**: sai um PDF que o Canva abre como design editável, com os textos como texto. A tela mostra onde ele está e como importar:
+  1. No Canva, clique em Criar design → Importar arquivo e escolha este PDF (ou arraste o PDF pra página inicial do Canva).
+  2. Ele vira um design editável de 1080 × 1350: confira os textos antes de mexer.
+
+  A tela também diz quais fontes o Canva já tem e quais você precisa subir no Canva antes de importar, e o que conferir em cada card (emoji, marca-texto, sublinhado e pessoa recortada vão como imagem ou forma à parte). Na primeira vez que importar, confira: a página com 1080 × 1350; texto por texto contra a copy (acentos, nada grudado, nenhum espaço comido, nada justificado); as fontes com o nome e o peso certos; o marca-texto e o sublinhado no lugar; as fotos trocáveis; a pessoa recortada por cima do título.
+
+Pra usar o "abrir no Canva" pela primeira vez depois de atualizar o plugin, rode o instalador de novo (peça pro Claude: ele traz a peça que prepara as fontes do PDF).
 
 ## O que já faz
 
@@ -48,13 +77,14 @@ Depois de ver a prévia, peça os ajustes na conversa ("título maior na capa", 
 - Aprende o estilo de uma marca a partir de designs que ela já tem.
 - Ajusta a cor das fotos (preto e branco, contraste, brilho, realces e sombras) e recorta a pessoa pra palavra da capa passar por trás dela.
 - Confere o carrossel contra as regras de design antes de mostrar: texto em cima de rosto, texto em cima da parte movimentada da foto, letra pequena demais, pouco contraste, texto fora do card, blocos que se atropelam, texto sempre do mesmo lado, card com espaço sobrando.
-- Exporta em PNG, 1080 x 1350, na ordem de postar.
+- Abre uma tela no navegador pra você ajustar com o mouse (seção "A tela de ajuste").
+- Exporta em PNG, 1080 x 1350, na ordem de postar, ou num PDF que abre editável no Canva.
 
 ## O que ainda não faz
 
-- **Tela de ajuste no navegador**, pra mexer nas peças com o mouse. Chega numa próxima versão; por enquanto os ajustes são pedidos no chat.
-- **Ida pro Canva** como design editável. Chega numa próxima versão; por enquanto a entrega são as imagens, que você pode subir no Canva.
 - **Vídeo dentro do card.**
+- **Peça que atravessa de um card pro outro** (foto panorâmica, elemento na emenda).
+- Foi testado no Mac. No Windows e no Linux ainda não foi rodado.
 - Não escreve a copy, não busca foto em banco de imagens e não gera imagem: trabalha com o texto e as fotos que você mandar.
 
 ## Onde ficam as coisas

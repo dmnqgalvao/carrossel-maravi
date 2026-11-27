@@ -22,6 +22,8 @@ Abra uma sessão nova e escreva: `maravi: faz esse carrossel pra mim`, com a cop
 - [O que o plugin faz e o que ainda não faz](plugins/carrossel-maravi/README.md)
 - [Licença MIT](LICENSE) e [avisos de terceiros](NOTICES.md)
 
+Depois de montar, ele abre uma tela no seu navegador pra você ajustar com o mouse e exportar as imagens ou um PDF que abre editável no Canva.
+
 Tudo roda no seu computador: marcas, fotos e carrosséis não saem dele.
 
 Feito por Domi Galvão · [domigalvao.com](https://domigalvao.com)

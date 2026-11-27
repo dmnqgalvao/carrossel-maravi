@@ -13,10 +13,8 @@ ensina a tomá-las está em `base/`. Este arquivo é o roteiro; o detalhe de des
 
 Do outro lado está alguém que não é técnico (social media, designer, dona de negócio). Fale em
 português, em tom de conversa, curto. Ela não precisa saber o que é JSON, Chromium ou ambiente
-Python, nem o nome interno de uma peça: diga "o título da capa", "a foto do card 3".
-
-Ainda não existem, e você diz com naturalidade se ela pedir: a tela de ajuste no navegador, a ida pro
-Canva e vídeo no card. Por enquanto os ajustes são no chat e a entrega são PNGs, que ela sobe no Canva.
+Python, nem o nome interno de uma peça: diga "o título da capa", "a foto do card 3". Vídeo no card
+ainda não existe: se ela pedir, diga com naturalidade.
 
 ## Caminhos
 
@@ -273,14 +271,15 @@ O que ajuda no caminho:
 
 ## 8. Mostrar
 
-Mostre a folha de contato (abra o arquivo pra ela, se der, e diga o caminho) e explique em três
-linhas: o conceito, por que os cards ficaram assim, e os avisos que você manteve e por quê. Sem
-comandos nem medidas. Diga que ela pode pedir ajustes por aqui e que você exporta quando estiver bom.
+Mostre a folha de contato (abra o arquivo pra ela, se der, e diga o caminho) e explique em três linhas: o
+conceito, por que os cards ficaram assim, e os avisos que você manteve e por quê, sem comandos nem medidas.
+Depois ligue a tela: `cm servir "$PRJ"` em segundo plano (fica rodando; rodar de novo só repete o endereço) e
+mande o endereço: lá ela reordena os cards, move, aumenta e edita as peças, mexe nas fotos e exporta, ou pede aqui.
 
 ## 9. Ajustes pedidos no chat
 
-Ache o card e a peça com `cm resumo "$PRJ"` (uma linha por card, com os ids) e `cm ler "$PRJ"`
-(o projeto inteiro, com os padrões preenchidos), e mude só o que foi pedido:
+O que ela mexe na tela já está no projeto: releia com `cm resumo "$PRJ"` (os ids) e `cm ler "$PRJ"` (tudo)
+antes de mudar, mude só o que ela pediu e nunca desfaça o que ela fez na tela:
 
 ```bash
 cm peca mudar "$PRJ" c1 p2 --json '{"tam": 170}'                    # "título da capa maior"
@@ -319,10 +318,13 @@ não fica bom e ofereça o mais perto disso que funciona. Se é só aviso, a dec
 
 ```bash
 cm exportar "$PRJ" png      # exportados/01.png, 02.png… em 1080x1350; imprime os caminhos
+cm exportar "$PRJ" canva    # um PDF que abre editável no Canva: o caminho, as fontes e os avisos
 ```
 
 Exporte quando ela pedir ou disser que está bom, só com o `conferir` sem erro e a última folha olhada; diga a pasta
-(os números são a ordem de postar; exportar de novo troca os antigos). Pra ela ajustar à mão: `cm servir "$PRJ"` (fica rodando).
+(os números são a ordem de postar; exportar de novo troca os antigos). Pro Canva: o caminho do PDF, as fontes que ela
+sobe no Canva antes (as do "suba no Canva") e as duas linhas: 1. Criar design → Importar arquivo e escolha o PDF (ou
+arraste pra página inicial); 2. vira um design editável de 1080 × 1350: confira os textos antes de mexer.
 
 ## Se algo der errado
 

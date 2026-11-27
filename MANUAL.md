@@ -40,9 +40,9 @@ O que acontece depois:
 2. Traz as fotos e analisa cada uma: onde está a pessoa, onde está o rosto, onde tem espaço calmo pro texto.
 3. Divide a copy em cards e te conta a divisão e a ideia visual do carrossel.
 4. Desenha, mede e confere.
-5. Mostra uma folha com todos os cards lado a lado.
-6. Você pede os ajustes na conversa.
-7. Quando estiver bom, você pede pra exportar.
+5. Mostra uma folha com todos os cards lado a lado e abre a tela de ajuste no seu navegador.
+6. Você ajusta: pedindo na conversa ou mexendo com o mouse na tela.
+7. Quando estiver bom, você exporta as imagens ou manda pro Canva.
 
 ## 3. A marca
 
@@ -108,7 +108,27 @@ Fale como falaria com uma designer:
 
 Depois de cada ajuste o Claude mede e confere de novo.
 
-## 7. O que o plugin confere sozinho
+## 7. A tela de ajuste
+
+Depois de mostrar o carrossel, o Claude abre uma tela no seu navegador com os cards de verdade, nas cores e fontes da marca. Se você fechou a aba, peça "abre a tela" e ele manda o endereço de novo.
+
+Do lado esquerdo, em cima, ficam os cards em miniatura; no meio, o card aberto; à direita, as abas **texto**, **foto**, **estilo**, **conferir** e **exportar**.
+
+O que dá pra fazer:
+
+- **Cards:** arraste uma miniatura pra trocar a ordem. Passando o mouse aparecem "duplicar" e "apagar" (apagou sem querer? clique em "desfazer" no aviso que aparece). O **+** no fim cria um card vazio ou duplica o aberto.
+- **Peças:** clique numa peça pra selecionar. Arraste pra mover, puxe as alças pra aumentar (com Shift a proporção fica), ou use as setas do teclado (com Shift anda mais). As linhas tracejadas rosa são a margem e o limite acima da assinatura.
+- **Texto:** dois cliques no texto pra escrever ali mesmo; Enter quebra a linha, Esc cancela, clicar fora confirma. Na aba texto você muda tamanho, peso, cor (só as da marca), alinhamento e o destaque (sublinhado, marca-texto, negrito). Selecionando uma palavra, o destaque vale só pra ela.
+- **Foto:** na aba foto você mexe em saturação (zero é preto e branco), contraste, brilho, realces, sombras, escurecer e degradê. "Enquadrar" deixa arrastar a foto dentro da caixa e dar zoom. Pra trocar a foto, arraste um arquivo do computador pra cima dela. "Voltar ao original" desfaz os ajustes.
+- **Estilo:** mostra a identidade da marca, troca o fundo do card por outra cor da marca e troca uma cor da marca por outra no carrossel inteiro.
+- **Conferir:** os avisos de design aparecem enquanto você mexe. Clique num aviso pra ir direto na peça. O botão "rosto", embaixo, mostra onde está o rosto em cada foto.
+- **Desfazer e refazer:** as setinhas lá em cima, ou Cmd+Z e Shift+Cmd+Z (no Windows, Ctrl).
+
+Tudo que você faz fica salvo sozinho no projeto (o "● salvo" em cima mostra). Você e o Claude mexem no mesmo carrossel: se você pede uma mudança no chat com a tela aberta, ela aparece na tela em um segundo, sem apagar o que você fez. Se os dois mexerem na mesma coisa ao mesmo tempo, fica o do Claude e a tela avisa.
+
+O que a tela não faz (é na conversa): criar ou mudar a marca, trocar fonte, desenhar forma nova, refazer a diagramação de um card. A tela roda só no seu computador: ninguém de fora vê.
+
+## 8. O que o plugin confere sozinho
 
 Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Erro ele corrige. Aviso ele corrige ou te explica por que deixou.
 
@@ -124,9 +144,30 @@ Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Er
 - card de pouco texto com letra pequena, boiando no vazio
 - texto além do teto de palavras da marca
 
-## 8. Exportar
+## 9. Exportar
 
-Peça "exporta" quando estiver bom. Saem as imagens em PNG, 1080 × 1350, numeradas na ordem de postar.
+Quando estiver bom, são duas saídas. Dá pra usar a aba **exportar** da tela ou pedir no chat ("exporta", "manda pro Canva").
+
+**Imagens (PNG):** os cards em 1080 × 1350, numerados na ordem de postar, na pasta `exportados/`. Exportar de novo troca as antigas. "Mostrar na pasta" abre a pasta pra você.
+
+**Abrir no Canva:** sai um PDF que o Canva abre como design editável, com os textos como texto. A tela mostra onde o PDF ficou e como importar:
+
+1. No Canva, clique em Criar design → Importar arquivo e escolha este PDF (ou arraste o PDF pra página inicial do Canva).
+2. Ele vira um design editável de 1080 × 1350: confira os textos antes de mexer.
+
+Ela também diz quais fontes o Canva já tem e quais você precisa subir no Canva antes de importar (se não subir, o texto chega em outra fonte), e o que conferir em cada card. No Mac com o app do Canva instalado aparece também "abrir no app do Canva".
+
+Na primeira vez que importar, confira:
+
+- a página tem 1080 × 1350;
+- texto por texto contra a copy: acentos, nenhuma palavra grudada, nenhum espaço comido;
+- se algum texto vier com as palavras espaçadas (justificado), troque o alinhamento no Canva;
+- as fontes chegaram com o nome e o peso certos, inclusive uma fonte sua que você subiu no Canva;
+- o marca-texto e o sublinhado estão no lugar (eles vão como formas à parte: se mudar o texto no Canva, ajuste);
+- as fotos dá pra trocar, e a pessoa recortada continua por cima do título;
+- emoji vira imagem ou some no Canva.
+
+Pra usar o "abrir no Canva" pela primeira vez depois de atualizar o plugin, peça pro Claude rodar o instalador de novo: ele traz a peça que prepara as fontes do PDF. As imagens em PNG funcionam sem isso.
 
 Onde ficam as coisas:
 
@@ -136,7 +177,7 @@ Onde ficam as coisas:
 
 Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de outra pessoa.
 
-## 9. Pra sair bom de primeira
+## 10. Pra sair bom de primeira
 
 - **Mande a copy pronta.** O plugin diagrama, não escreve.
 - **Pouco texto por card.** Até 30 palavras fica confortável. Passou de 50, o card pede pra ser dividido.
@@ -145,16 +186,14 @@ Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de ou
 - **Olhe a folha inteira antes de pedir ajuste.** O ritmo entre os cards é parte do desenho.
 - **Aponte o card e diga como você faria.** É o ajuste mais rápido que existe.
 
-## 10. O que ainda não faz
+## 11. O que ainda não faz
 
-- **Tela de ajuste no navegador**, pra mexer nas peças com o mouse. Por enquanto os ajustes são pedidos na conversa.
-- **Ida pro Canva** como design editável. Por enquanto a entrega são as imagens.
 - **Vídeo dentro do card.**
 - **Peça que atravessa de um card pro outro** (foto panorâmica, elemento na emenda).
 - Não escreve copy, não busca foto em banco de imagens e não gera imagem.
 - Foi testado no Mac. No Windows e no Linux ainda não foi rodado.
 
-## 11. Se der problema
+## 12. Se der problema
 
 | o que aparece | o que fazer |
 |---|---|
@@ -164,6 +203,9 @@ Nada disso sai do seu computador. Ninguém que usa o plugin vê o trabalho de ou
 | "deu um erro inesperado no plugin" | é defeito do plugin, não seu: conte pro Claude o que você estava pedindo e não repita o comando |
 | o texto ficou em lugar estranho numa foto | diga qual card e peça pra conferir a análise daquela foto |
 | avisos de margem demais | diga qual peça é de propósito ("essa palavra é pra sangrar mesmo") |
+| a tela diz "perdeu a conexão" | a tela fechou do lado do Claude: peça "abre a tela" de novo |
+| "abrir no Canva" diz que falta uma peça do plugin | peça pro Claude rodar o instalador de novo |
+| uma fonte chegou trocada no Canva | suba a fonte no Canva (a tela diz qual) e importe o PDF de novo |
 
 ---
 

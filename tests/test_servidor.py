@@ -328,3 +328,107 @@ def test_corpo_que_nao_chega_inteiro_nao_prende_a_conexao(prj, monkeypatch):
         assert status == 200
     finally:
         s.parar()
+
+
+# ---------------------------------------------------------------- `cm servir` de novo reaproveita a tela aberta
+
+_SERVIR_SEM_ABRIR = r"""
+import sys
+sys.path.insert(0, sys.argv[1])
+from motor import servidor
+Original = servidor.Servidor
+servidor.Servidor = lambda pasta, porta=0: Original(pasta, porta=porta, conferir=False)
+servidor.servir(sys.argv[2], abrir=False)
+print("fechou", flush=True)
+"""
+
+_SKILL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                      "plugins", "carrossel-maravi", "skills", "desenhar")
+
+
+def _ligar(prj, dados):
+    """(processo, endereço) de um `servir` de verdade, noutro processo, sem abrir navegador."""
+    import subprocess
+    import sys
+    p = subprocess.Popen([sys.executable, "-c", _SERVIR_SEM_ABRIR, _SKILL, prj], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
+    for linha in p.stdout:
+        if linha.startswith("tela aberta em "):
+            return p, linha.split("tela aberta em ", 1)[1].strip()
+    p.kill()
+    raise AssertionError("o servir não imprimiu o endereço: %s" % p.stderr.read())
+
+
+def _fechar(p):
+    import signal
+    if p.poll() is None:
+        p.send_signal(signal.SIGTERM)
+        try:
+            p.communicate(timeout=20)
+        finally:
+            if p.poll() is None:
+                p.kill()
+
+
+def _tela_json(prj):
+    import json
+    with open(os.path.join(prj, ".tela.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def test_servir_de_novo_repete_o_endereco(prj, dados):
+    import subprocess
+    import sys
+    p, endereco = _ligar(prj, dados)
+    try:
+        assert re.match(r"\Ahttp://127\.0\.0\.1:\d+/#s=\S+\Z", endereco)
+        t = _tela_json(prj)
+        assert t["pid"] == p.pid and endereco == "http://127.0.0.1:%d/#s=%s" % (t["porta"], t["segredo"])
+        r = subprocess.run([sys.executable, os.path.join(_SKILL, "motor", "cli.py"), "servir", prj, "--sem-abrir"],
+                           capture_output=True, text=True, timeout=30, env=dict(os.environ, CARROSSEL_MARAVI_DADOS=dados))
+        assert r.returncode == 0, r.stderr
+        assert "tela aberta em %s" % endereco in r.stdout and "já estava aberta" in r.stdout
+        assert _tela_json(prj)["pid"] == p.pid          # o arquivo continua o da tela de verdade
+    finally:
+        _fechar(p)
+    assert p.returncode == 0
+    assert not os.path.exists(os.path.join(prj, ".tela.json"))     # fechou: o arquivo sai
+
+
+@pytest.mark.parametrize("conteudo", ["morto", "quebrado", "vivo-sem-tela"])
+def test_tela_json_de_processo_morto_e_trocado(prj, dados, conteudo):
+    import json
+    import socket
+    import subprocess
+    import sys
+    caminho = os.path.join(prj, ".tela.json")
+    if conteudo == "morto":
+        morto = subprocess.Popen([sys.executable, "-c", "pass"])
+        morto.wait()
+        with socket.socket() as s:      # uma porta que ninguém escuta
+            s.bind(("127.0.0.1", 0))
+            porta = s.getsockname()[1]
+        texto = json.dumps({"porta": porta, "segredo": "velho", "pid": morto.pid})
+    elif conteudo == "vivo-sem-tela":
+        # o processo existe (este aqui), mas a porta não responde como a tela
+        texto = json.dumps({"porta": 1, "segredo": "velho", "pid": os.getpid()})
+    else:
+        texto = "{isso não é json"
+    with open(caminho, "w", encoding="utf-8") as f:
+        f.write(texto)
+    p, endereco = _ligar(prj, dados)
+    try:
+        t = _tela_json(prj)
+        assert t["pid"] == p.pid and t["segredo"] != "velho" and "#s=velho" not in endereco
+    finally:
+        _fechar(p)
+
+
+def test_tela_json_e_so_da_dona(prj, dados):
+    import stat
+    p, _ = _ligar(prj, dados)
+    try:
+        modo = stat.S_IMODE(os.stat(os.path.join(prj, ".tela.json")).st_mode)
+        assert modo == 0o600
+    finally:
+        _fechar(p)
