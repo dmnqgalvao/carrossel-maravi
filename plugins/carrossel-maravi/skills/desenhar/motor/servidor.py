@@ -71,6 +71,11 @@ def _imagem_que_se_mostra(partes):
     return relativo.lower().endswith(EXTENSOES_PROJETO)
 
 
+def _sem_constante(nome):
+    """NaN, Infinity e -Infinity não são JSON: o pedido que os traz é recusado."""
+    raise ValueError("%s não é JSON" % nome)
+
+
 def _faixas_das_vozes(m):
     """{voz: {"familia", "peso_min", "peso_max", "italico"}} das vozes da marca: os pesos que a família tem nos
     arquivos (o painel texto só oferece esses). Família só do sistema, ou sem arquivo, vai de 100 a 900."""
@@ -90,6 +95,9 @@ def _faixas_das_vozes(m):
 
 class _Http(ThreadingHTTPServer):
     daemon_threads = True
+    # a página pede vários arquivos de uma vez (scripts, fontes, fotos); com a fila padrão de 5, numa máquina
+    # carregada um pedido era recusado e a página abria sem um dos scripts
+    request_queue_size = 64
 
     def handle_error(self, *a):
         pass   # a página fechou a conexão no meio: nada a fazer
@@ -368,8 +376,9 @@ class Servidor:
                     self._recusar(413, "grande", "o pedido é grande demais")
                     return None
                 try:
-                    return json.loads(self.rfile.read(int(tamanho)).decode("utf-8"))
-                except ValueError:
+                    return json.loads(self.rfile.read(int(tamanho)).decode("utf-8"), parse_constant=_sem_constante)
+                except (ValueError, RecursionError):
+                    # inclui NaN e Infinity (o JSON de verdade não tem) e lista aninhada funda demais
                     self._erro(400, "invalido", "o pedido não é um JSON que dê pra ler")
                     return None
 

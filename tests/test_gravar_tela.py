@@ -173,3 +173,32 @@ def test_put_em_outra_rota_404(srv, prj):
     status, _ = pedido(srv, "PUT", "/api/outra", {"cards": [], "base": "x"}, {CABECALHO_SEGREDO: srv.segredo})
     assert status == 404
     assert _bytes(prj) == antes
+
+
+def _put_cru(srv, corpo):
+    return pedido(srv, "PUT", "/api/projeto", corpo,
+                  {CABECALHO_SEGREDO: srv.segredo, "Content-Type": "application/json"})
+
+
+@pytest.mark.parametrize("numero", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_put_com_numero_que_nao_e_finito_400_e_nada_gravado(srv, prj, numero):
+    antes = _bytes(prj)
+    corpo = json.dumps({"cards": _cards_com_x(prj, "@@"), "base": projeto.versao(prj)}).replace('"@@"', numero)
+    status, dados = _put_cru(srv, corpo.encode("utf-8"))
+    assert status == 400 and dados["erro"] == "invalido"
+    assert _bytes(prj) == antes
+    assert pedido(srv, "GET", "/api/projeto")[0] == 200     # o arquivo continua legível
+
+
+def test_put_aninhado_fundo_demais_400(srv, prj):
+    antes = _bytes(prj)
+    status, dados = _put_cru(srv, b"[" * 200000)
+    assert status == 400 and dados["erro"] == "invalido"
+    assert _bytes(prj) == antes
+
+
+def test_put_sem_nenhum_card_400(srv, prj):
+    antes = _bytes(prj)
+    status, dados = _put(srv, {"cards": [], "base": projeto.versao(prj)})
+    assert status == 400 and dados["erro"] == "invalido" and dados["campos"]
+    assert _bytes(prj) == antes

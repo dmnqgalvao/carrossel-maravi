@@ -143,3 +143,13 @@ def test_miniatura_atualiza_quando_o_claude_muda(tela):
     t.pagina.evaluate("() => Tela.principal.mudou({op: 'ordem', ids: ['c2', 'c3', 'c1']})")
     esperar(lambda: _ids(t) == ["c2", "c3", "c1"])
     assert t.pagina.evaluate("window.__desenhos") == ["c2"]
+
+
+def test_recado_de_apagar_some_no_gesto_seguinte(tela):
+    t = tela(cards_de_exemplo())
+    t.pagina.locator("#tira .miniatura[data-id=c2]").hover()
+    t.pagina.locator("#tira .miniatura[data-id=c2] .apagar").click()
+    assert t.pagina.locator("#recado").is_visible()
+    t.pagina.locator("#tira .miniatura[data-id=c1]").hover()
+    t.pagina.locator("#tira .miniatura[data-id=c1] .duplicar").click()
+    assert t.pagina.locator("#recado").is_hidden()      # o desfazer do recado já não desfaria o apagar

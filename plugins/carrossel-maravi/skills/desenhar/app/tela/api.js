@@ -1,7 +1,8 @@
 /* carrossel maravi: a conversa da tela com o servidor dela (o protocolo está no plano da etapa 2).
  *
  * O segredo da sessão chega no fragmento do endereço (#s=…), que não vai em pedido nenhum: aqui ele é
- * lido uma vez, guardado só em memória e apagado da barra. Toda escrita leva o segredo no cabeçalho.
+ * lido uma vez, apagado da barra e guardado em memória e no sessionStorage (só desta aba e deste endereço),
+ * pra que recarregar a página (F5) não perca o segredo. Toda escrita leva o segredo no cabeçalho.
  *
  *   Tela.api.ler()    -> Promise<{status, dados}>   GET /api/projeto
  *   Tela.api.versao() -> Promise<{status, dados}>   GET /api/versao
@@ -12,13 +13,27 @@
   "use strict";
 
   var CABECALHO_SEGREDO = "X-Maravi-Segredo";
+  var GUARDADO = "carrossel-maravi:segredo";
 
   function tirarSegredo() {
     var m = /(?:^#|&)s=([^&]*)/.exec(window.location.hash || "");
     if (window.location.hash) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
-    return m ? decodeURIComponent(m[1]) : "";
+    if (m) {
+      var s = decodeURIComponent(m[1]);
+      try {
+        window.sessionStorage.setItem(GUARDADO, s);
+      } catch (e) {
+        // sem sessionStorage (bloqueado): recarregar vai pedir o link de novo
+      }
+      return s;
+    }
+    try {
+      return window.sessionStorage.getItem(GUARDADO) || "";
+    } catch (e) {
+      return "";
+    }
   }
 
   var segredo = tirarSegredo();

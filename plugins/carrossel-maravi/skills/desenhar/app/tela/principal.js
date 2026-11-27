@@ -304,17 +304,28 @@
     indicar();
     window.Tela.api
       .gravar(cards, S.versao)
-      .then(function (r) {
+      .then(
+        function (r) {
+          gravacao.viajando = false;
+          geracao++;
+          if (r.status === 200) return gravou(r.dados, enviados);
+          if (r.status === 409) return conflito(r.dados);
+          if (r.status === 400) return recusou(r.dados);
+          // recusa que tentar de novo não resolve: para e avisa
+          if (r.status === 403) return parou("reabra a tela pelo link que o cm servir mostrou");
+          parou((r.dados && r.dados.msg) || "o servidor recusou (" + r.status + ")");
+        },
+        function () {
+          // só falta de rede tenta de novo
+          gravacao.viajando = false;
+          semGravar("a tela perdeu a conexão: o comando cm servir ainda está rodando?");
+        }
+      )
+      .catch(function (e) {
+        // um erro da própria tela ao tratar a resposta (não é a conexão)
         gravacao.viajando = false;
-        geracao++;
-        if (r.status === 200) return gravou(r.dados, enviados);
-        if (r.status === 409) return conflito(r.dados);
-        if (r.status === 400) return recusou(r.dados);
-        semGravar((r.dados && r.dados.msg) || "o servidor recusou (" + r.status + ")");
-      })
-      .catch(function () {
-        gravacao.viajando = false;
-        semGravar("a tela perdeu a conexão: o comando cm servir ainda está rodando?");
+        mostrarAviso("a tela deu um erro: " + String((e && e.message) || e));
+        indicar();
       });
   }
 
@@ -370,6 +381,17 @@
     agendar(DE_NOVO_MS);
   }
 
+  function parou(frase) {
+    gravacao.frase = frase;
+    indicar();
+  }
+
+  // todo gesto (e desfazer, refazer) avisa: o recado "card apagado · desfazer" sai, senão o desfazer dele
+  // desfaria outra coisa
+  function gesto() {
+    document.dispatchEvent(new CustomEvent("tela:gesto"));
+  }
+
   function recarregarFontes() {
     return window.Tela.api.ler().then(function (r) {
       if (r.status !== 200 || !r.dados) return;
@@ -408,6 +430,7 @@
 
   function mudou(op, chave) {
     if (!S.atual) return;
+    gesto();
     window.Tela.estado.fazer(S, op, chave || null);
     gravacao.frase = "";
     indicar();
@@ -417,6 +440,7 @@
 
   function desfazer() {
     if (!S.atual || !window.Tela.estado.desfazer(S)) return false;
+    gesto();
     indicar();
     redesenhar();
     agendar(GRAVAR_MS);
@@ -425,6 +449,7 @@
 
   function refazer() {
     if (!S.atual || !window.Tela.estado.refazer(S)) return false;
+    gesto();
     indicar();
     redesenhar();
     agendar(GRAVAR_MS);

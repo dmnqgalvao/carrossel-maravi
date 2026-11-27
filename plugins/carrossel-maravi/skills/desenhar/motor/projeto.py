@@ -5,6 +5,7 @@ import copy
 import functools
 import hashlib
 import json
+import math
 import os
 import re
 import tempfile
@@ -216,6 +217,8 @@ def gravar(pasta, dados):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(texto)
+            f.flush()
+            os.fsync(f.fileno())   # o conteúdo chega ao disco antes da troca: queda de energia não deixa o arquivo vazio
         os.replace(tmp, _caminho(pasta))
     except BaseException:
         if os.path.exists(tmp):
@@ -226,7 +229,8 @@ def gravar(pasta, dados):
 # ---------------------------------------------------------------- validação
 
 def _num(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    """Número de verdade: nem booleano, nem NaN ou infinito (que o JSON não sabe escrever)."""
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _cor_ok(v):
@@ -782,6 +786,10 @@ def gravar_cards_se(pasta, cards, base):
     dados = ler(pasta)
     if atual != base:
         raise ErroConflito(dados, atual)
+    if not cards:
+        e = ErroProjeto("a tela mandou o projeto sem nenhum card")
+        e.campos = ["cards: precisa de ao menos um card"]
+        raise e
     dados["cards"] = copy.deepcopy(cards)
     erros = validar(dados, exigir_ids=True)
     if erros:

@@ -91,7 +91,8 @@ def test_fonte_faltando_mostra_aviso(tela):
 
 
 def test_pagina_de_entrada_leva_a_tela_com_o_segredo(navegador, tmp_path, dados):
-    """O arquivo que o `cm servir` abre (no lugar do endereço com o segredo) leva o navegador à tela, e ela grava."""
+    """O arquivo que o `cm servir` abre (no lugar do endereço com o segredo) leva o navegador à tela, e ela grava,
+    também depois de recarregar."""
     import os
     import shutil
     from pathlib import Path
@@ -113,6 +114,12 @@ def test_pagina_de_entrada_leva_a_tela_com_o_segredo(navegador, tmp_path, dados)
         pagina.evaluate("() => Tela.principal.mudou({op: 'peca', card: 'c2', peca: 'p1', campos: {x: 222}})")
         pagina.wait_for_function("() => document.documentElement.dataset.salvo === '1'", timeout=5000)
         assert projeto.ler(pasta)["cards"][1]["pecas"][0]["x"] == 222
+        # recarregar (F5) não perde o segredo que chegou pelo arquivo
+        pagina.reload()
+        pagina.wait_for_function("() => document.documentElement.dataset.pronto === '1'", timeout=15000)
+        pagina.evaluate("() => Tela.principal.mudou({op: 'peca', card: 'c2', peca: 'p1', campos: {x: 223}})")
+        pagina.wait_for_function("() => document.documentElement.dataset.salvo === '1'", timeout=5000)
+        assert projeto.ler(pasta)["cards"][1]["pecas"][0]["x"] == 223
     finally:
         contexto.close()
         srv.parar()

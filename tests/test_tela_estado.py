@@ -225,3 +225,50 @@ def test_conflito_no_mesmo_campo_avisa(tela):
     assert _no_disco(t, "c1")["x"] == 700
     assert _js(t, "() => Tela.estado.acharPeca(Tela.principal.estado.atual, 'c1', 'p1').x") == 700
     assert _js(t, "() => Tela.principal.estado.passos.length") == 0   # o histórico zera
+
+
+# ---------------------------------------------------------------- segredo ao recarregar, e quando não tentar de novo
+
+def _x_do_c2(t):
+    return t.cards()[1]["pecas"][0]["x"]
+
+
+def _mover(t, x):
+    _js(t, "(x) => Tela.principal.mudou({op: 'peca', card: 'c2', peca: 'p1', campos: {x: x}})", x)
+
+
+def test_grava_recarrega_e_grava_de_novo(tela):
+    t = tela(cards_de_exemplo())
+    _mover(t, 201)
+    esperar(lambda: _x_do_c2(t) == 201)
+    t.pagina.reload()       # o endereço já não tem #s=: o segredo vem da sessão da aba
+    t.pagina.wait_for_function("() => document.documentElement.dataset.pronto === '1'", timeout=15000)
+    assert "#s=" not in t.pagina.url
+    _mover(t, 202)
+    esperar(lambda: _x_do_c2(t) == 202)
+    esperar_salvo(t.pagina)
+
+
+def test_segredo_recusado_para_de_tentar_e_pede_o_link(tela):
+    t = tela(cards_de_exemplo())
+    t.pagina.evaluate("() => sessionStorage.setItem('carrossel-maravi:segredo', 'errado')")
+    t.pagina.goto(t.srv.url)
+    t.pagina.wait_for_function("() => document.documentElement.dataset.pronto === '1'", timeout=15000)
+    puts = []
+    t.pagina.on("request", lambda r: puts.append(r.url) if r.method == "PUT" else None)
+    _mover(t, 203)
+    t.pagina.wait_for_function("() => document.getElementById('indicador').textContent.includes('reabra a tela')",
+                               timeout=5000)
+    t.pagina.wait_for_timeout(3500)
+    assert len(puts) == 1 and _x_do_c2(t) == 108
+
+
+def test_erro_da_propria_tela_nao_vira_falta_de_conexao(tela):
+    t = tela(cards_de_exemplo())
+    _js(t, "() => { Tela.estado.igual = () => { throw new Error('quebrou aqui'); }; }")
+    _mover(t, 204)
+    esperar(lambda: _x_do_c2(t) == 204)
+    t.pagina.wait_for_function("() => document.getElementById('aviso').textContent.includes('quebrou aqui')",
+                               timeout=5000)
+    assert "perdeu a conexão" not in t.pagina.locator("#aviso").text_content()
+    assert "perdeu a conexão" not in t.pagina.locator("#indicador").text_content()

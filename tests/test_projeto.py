@@ -667,3 +667,21 @@ def test_conferir_arquivos(prj, tmp_path):
     assert "não achei a foto do card 1: fotos/falta.jpg" in problemas
     assert "o recorte do card 1 (fotos/atalho.jpg) é um atalho pra fora da pasta do projeto" in problemas
     assert projeto.conferir_arquivos(prj, cards[:1][:0] + [cards[1]]) == []
+
+
+@pytest.mark.parametrize("valor", [float("nan"), float("inf"), float("-inf")])
+def test_numero_nao_finito_e_invalido(valor):
+    from motor.projeto import validar
+    dados = {"versao": 1, "nome": "t", "marca": {}, "cards": [
+        {"id": "c1", "papel": "meio", "pecas": [{"id": "p1", "tipo": "forma", "forma": "ret", "x": valor, "y": 0,
+                                                 "l": 10, "a": 10}]}]}
+    assert any("x" in e for e in validar(dados, exigir_ids=True))
+
+
+def test_gravar_vai_ao_disco_antes_de_trocar(tmp_path, monkeypatch):
+    from motor import projeto as prj_
+    chamadas = []
+    original = prj_.os.fsync
+    monkeypatch.setattr(prj_.os, "fsync", lambda fd: chamadas.append(fd) or original(fd))
+    prj_.gravar(str(tmp_path), {"versao": 1, "nome": "t", "marca": {}, "cards": []})
+    assert chamadas

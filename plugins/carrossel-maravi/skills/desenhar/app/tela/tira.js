@@ -296,6 +296,7 @@
       esconderRecado();
       P().desfazer();
     });
+    document.addEventListener("tela:gesto", esconderRecado);
   }
 
   window.Tela = window.Tela || {};
