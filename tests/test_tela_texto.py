@@ -122,7 +122,7 @@ def test_dividir_e_juntar(tela, trechos, ini, fim, divididos, de, ate):
 def test_dois_cliques_edita_e_grava(tela):
     t = tela(cards_de_exemplo())
     _editar(t, 300, 200)
-    t.pagina.keyboard.press("Meta+a")
+    t.pagina.keyboard.press("ControlOrMeta+a")
     t.pagina.keyboard.type("Outro título")
     _clicar_fora(t)
     esperar(lambda: _peca(t, "c1", "p1")["trechos"][0]["t"] == "Outro título")
@@ -152,11 +152,11 @@ def test_esc_cancela(tela):
 def test_enter_vira_quebra_de_linha(tela):
     t = tela(cards_de_exemplo())
     _editar(t, 300, 200)
-    t.pagina.keyboard.press("Meta+a")
+    t.pagina.keyboard.press("ControlOrMeta+a")
     t.pagina.keyboard.type("linha um")
     t.pagina.keyboard.press("Enter")
     t.pagina.keyboard.type("linha dois")
-    t.pagina.keyboard.press("Meta+Enter")
+    t.pagina.keyboard.press("ControlOrMeta+Enter")
     esperar(lambda: _peca(t, "c1", "p1")["trechos"][0]["t"] == "linha um\nlinha dois")
 
 
@@ -262,7 +262,7 @@ def test_editar_texto_da_tarja(tela):
     _abrir(t, "c4")
     _editar(t, 150, 525)
     assert t.pagina.locator("#texto-voz [data-voz=grita]").count() == 1   # o painel texto vale pra tarja
-    t.pagina.keyboard.press("Meta+a")
+    t.pagina.keyboard.press("ControlOrMeta+a")
     t.pagina.keyboard.type("outra tarja")
     _clicar_fora(t)
     esperar(lambda: _peca(t, "c4", "p1")["texto"]["trechos"][0]["t"] == "outra tarja")
@@ -274,12 +274,12 @@ def test_editar_e_desfazer_volta_o_texto(tela):
     t = tela(cards_de_exemplo())
     antes = _peca(t, "c1", "p1")
     _editar(t, 300, 200)
-    t.pagina.keyboard.press("Meta+a")
+    t.pagina.keyboard.press("ControlOrMeta+a")
     t.pagina.keyboard.type("Mudou")
     _clicar_fora(t)
     esperar(lambda: _peca(t, "c1", "p1")["trechos"][0]["t"] == "Mudou")
     esperar_salvo(t.pagina)
-    t.pagina.keyboard.press("Meta+z")
+    t.pagina.keyboard.press("ControlOrMeta+z")
     esperar(lambda: _peca(t, "c1", "p1")["trechos"] == antes["trechos"])
     assert _peca(t, "c1", "p1").get("a", 0) == antes.get("a", 0)
 
@@ -323,16 +323,16 @@ def test_espaco_entre_letras_e_entre_linhas_gravam_remedem_e_desfazem(tela):
     assert p["a"] > antes["a"]
     # cada controle é uma volta do desfazer (Cmd+Z vale com o deslizante ainda em foco)
     assert t.pagina.evaluate("() => document.activeElement.id") == "texto-entrelinha"
-    t.pagina.keyboard.press("Meta+z")
+    t.pagina.keyboard.press("ControlOrMeta+z")
     esperar(lambda: _peca(t, "c2", "p1")["entrelinha"] == 1.2)
     assert _peca(t, "c2", "p1")["espaco_letras"] == 0.07
-    t.pagina.keyboard.press("Meta+z")
+    t.pagina.keyboard.press("ControlOrMeta+z")
     esperar(lambda: _peca(t, "c2", "p1")["espaco_letras"] == 0)
     esperar_salvo(t.pagina)
     assert _peca(t, "c2", "p1")["a"] == antes["a"]
     # refaz os dois e a altura gravada é a que o `cm medir` mede (ele grava o projeto: fica pro fim)
-    t.pagina.keyboard.press("Meta+Shift+z")
-    t.pagina.keyboard.press("Meta+Shift+z")
+    t.pagina.keyboard.press("ControlOrMeta+Shift+z")
+    t.pagina.keyboard.press("ControlOrMeta+Shift+z")
     esperar(lambda: (_peca(t, "c2", "p1")["espaco_letras"], _peca(t, "c2", "p1")["entrelinha"]) == (0.07, 1.6))
     esperar_salvo(t.pagina)
     assert abs(_peca(t, "c2", "p1")["a"] - _medida(t, "c2", "p1")["altura"]) <= 1

@@ -191,7 +191,7 @@ def test_desfazer_e_refazer_gravam(tela):
     esperar_salvo(t.pagina)
     t.pagina.keyboard.press("Control+Shift+z")
     esperar(lambda: _no_disco(t)["x"] == 300)
-    t.pagina.keyboard.press("Meta+z")
+    t.pagina.keyboard.press("ControlOrMeta+z")
     esperar(lambda: _no_disco(t)["x"] == 108)
     esperar_salvo(t.pagina)
     assert t.pagina.locator("#refazer").is_enabled() and t.pagina.locator("#desfazer").is_disabled()

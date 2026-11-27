@@ -153,7 +153,7 @@ def test_arrastar_foto_leva_o_recorte(tela):
     assert _peca(t, "c1", "t2")["x"] == 150
     # um passo só: desfazer volta as duas
     esperar_salvo(t.pagina)
-    t.pagina.keyboard.press("Meta+z")
+    t.pagina.keyboard.press("ControlOrMeta+z")
     esperar(lambda: (_peca(t, "c1", "f1")["x"], _peca(t, "c1", "r1")["x"]) == (108, 108))
 
 
@@ -217,7 +217,7 @@ def test_setas_movem_um_pixel_e_juntam_no_desfazer(tela):
     t.pagina.keyboard.press("Shift+ArrowDown")
     esperar(lambda: (_peca(t, "c2", "p1")["x"], _peca(t, "c2", "p1")["y"]) == (113, 310))
     esperar_salvo(t.pagina)
-    t.pagina.keyboard.press("Meta+z")
+    t.pagina.keyboard.press("ControlOrMeta+z")
     esperar(lambda: (_peca(t, "c2", "p1")["x"], _peca(t, "c2", "p1")["y"]) == (108, 300))
     assert t.pagina.evaluate("() => Tela.principal.estado.passos.length") == 0
 

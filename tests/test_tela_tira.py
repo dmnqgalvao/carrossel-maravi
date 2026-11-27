@@ -72,7 +72,7 @@ def test_apagar_e_desfazer(tela):
     assert t.pagina.locator("#recado").is_visible()
     assert "card apagado" in t.pagina.locator("#recado").text_content()
     esperar_salvo(t.pagina)
-    t.pagina.keyboard.press("Meta+z")
+    t.pagina.keyboard.press("ControlOrMeta+z")
     esperar(lambda: _ids(t) == ["c1", "c2", "c3"])
     assert t.cards() == antes
     esperar_salvo(t.pagina)
