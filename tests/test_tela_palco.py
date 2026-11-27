@@ -441,3 +441,49 @@ def test_arrastar_com_cmd_nao_encaixa(tela):
     esperar(lambda: _peca(t, "c1", "g1")["x"] != 100)
     p = _peca(t, "c1", "g1")
     assert p["x"] + p["l"] / 2 != 540 and p["y"] + p["a"] / 2 != 675
+
+
+# ---------------------------------------------------------------- moldura: o clique atravessa o transparente
+
+_MOLDURA_SVG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1350">'
+                '<path fill-rule="evenodd" fill="#cc3300" d="M0 0H1080V1350H0Z M120 120V1230H960V120Z"/></svg>')
+
+
+def _cards_moldura(desenho):
+    return [{"id": "c1", "papel": "meio", "fundo": {"tipo": "cor", "cor": "fundo_claro"}, "pecas": [
+        {"id": "f1", "tipo": "foto", "arquivo": "fotos/azul.jpg", "x": 200, "y": 200, "l": 680, "a": 900},
+        dict({"id": "m1", "tipo": "desenho", "x": 0, "y": 0, "l": 1080, "a": 1350}, **desenho)]}]
+
+
+def _moldura_png(pagina, srv):
+    im = Image.new("RGBA", (540, 675), (200, 50, 0, 255))
+    im.paste((0, 0, 0, 0), (60, 60, 480, 615))   # o furo: 60 px de borda (120 px no card)
+    im.save(os.path.join(srv.pasta, "fotos", "moldura.png"))
+
+
+@pytest.mark.parametrize("desenho, antes", [
+    ({"svg": _MOLDURA_SVG}, None),
+    ({"arquivo": "fotos/moldura.png"}, _moldura_png),
+], ids=["svg", "png"])
+def test_clique_atravessa_o_furo_da_moldura(tela, desenho, antes):
+    t = tela(_cards_moldura(desenho), antes=antes)
+    esperar(lambda: t.pagina.evaluate("() => !!document.querySelector('#palco-card .peca-desenho')"))
+    _clicar(t, 540, 675)       # no furo, em cima da foto: a foto
+    assert _selecao(t) == "f1"
+    _clicar(t, 40, 675)        # na borda pintada: a moldura
+    assert _selecao(t) == "m1"
+    _clicar(t, 150, 160)       # no furo, fora da foto: o fundo
+    assert _selecao(t) == "fundo"
+
+
+def test_clique_atravessa_o_furo_da_moldura_girada(tela):
+    def antes(pagina, srv):
+        _moldura_png(pagina, srv)
+    cards = _cards_moldura({"arquivo": "fotos/moldura.png"})
+    cards[0]["pecas"][1].update({"x": 140, "y": 175, "l": 800, "a": 1000, "rot": 90})
+    t = tela(cards, antes=antes)
+    # girada 90°: a borda de 89 px (60/540*800) fica em cima e embaixo da caixa girada, que vai de x 40 a 1040
+    _clicar(t, 540, 675)
+    assert _selecao(t) == "f1"
+    _clicar(t, 80, 675)        # borda esquerda da moldura girada (era o topo da imagem)
+    assert _selecao(t) == "m1"

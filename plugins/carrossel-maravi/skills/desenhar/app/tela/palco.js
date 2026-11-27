@@ -23,7 +23,8 @@
  * desenho do card aberto, `tela:desenhou`.
  *
  * Clique: a peça de cima no ponto (document.elementsFromPoint, que já respeita a rotação); o recorte não recebe
- * clique (tela.css), então o texto atrás da pessoa continua clicável; fora de peça, o fundo. Arrastar mais de
+ * clique (tela.css), então o texto atrás da pessoa continua clicável; o desenho só pega o clique onde tem tinta (a
+ * moldura com furo deixa passar pro que está embaixo); fora de peça, o fundo. Arrastar mais de
  * 3 px move a peça ao vivo e, ao soltar, grava {"op":"peca","campos":{x,y}} com inteiros; a foto leva junto o
  * recorte dela (mesmo arquivo, mesma caixa), num lote. Arrastando, a peça encaixa no centro do card e na margem
  * (a menos de 6 px do card) e a linha aparece em #palco-encaixe; Cmd/Ctrl segurado não encaixa. Setas movem 1 px (Shift: 10), juntando no desfazer.
@@ -180,9 +181,66 @@
     for (var i = 0; i < lista.length; i++) {
       if (!raiz.contains(lista[i])) continue;
       var p = lista[i].closest(".peca");
-      if (p && raiz.contains(p) && p.dataset.id && !p.classList.contains("fundo")) return p.dataset.id;
+      if (!p || !raiz.contains(p) || !p.dataset.id || p.classList.contains("fundo")) continue;
+      if (p.dataset.tipo === "desenho" && !tintaNoPonto(p, lista, cx, cy)) continue;
+      return p.dataset.id;
     }
     return null;
+  }
+
+  /* Desenho (moldura com furo, textura): como no Canva, ele só pega o clique onde tem tinta. SVG: o ponto cai
+   * numa forma desenhada (não só na caixa do <svg>). Imagem: o alfa do pixel no ponto (conta o giro e o
+   * `object-fit: contain`). */
+  var ALFA_MINIMO = 16;
+  var alfas = {}; // url -> {l, a, dados}, ou null se a imagem não deu pra ler
+
+  function tintaNoPonto(div, lista, cx, cy) {
+    var svg = div.querySelector("svg");
+    if (svg) {
+      for (var i = 0; i < lista.length; i++) {
+        if (lista[i] !== svg && svg.contains(lista[i])) return true;
+      }
+      return false;
+    }
+    var img = div.querySelector("img");
+    if (!img || !img.naturalWidth) return true;
+    var m = alfaDe(img);
+    if (!m) return true;
+    // o ponto no eixo da peça, sem o giro (em volta do centro), em px da caixa sem escala
+    var r = div.getBoundingClientRect();
+    var k = escala() || 1;
+    var w = div.offsetWidth;
+    var h = div.offsetHeight;
+    var rot = (parseFloat((div.style.transform.match(/rotate\(([-\d.e]+)deg\)/) || [])[1]) || 0) * Math.PI / 180;
+    var dx = (cx - (r.left + r.width / 2)) / k;
+    var dy = (cy - (r.top + r.height / 2)) / k;
+    var u = dx * Math.cos(rot) + dy * Math.sin(rot) + w / 2;
+    var v = -dx * Math.sin(rot) + dy * Math.cos(rot) + h / 2;
+    var s = Math.min(w / m.l, h / m.a);
+    var px = Math.floor((u - (w - m.l * s) / 2) / s);
+    var py = Math.floor((v - (h - m.a * s) / 2) / s);
+    if (px < 0 || py < 0 || px >= m.l || py >= m.a) return false;
+    return m.dados[(py * m.l + px) * 4 + 3] >= ALFA_MINIMO;
+  }
+
+  function alfaDe(img) {
+    var u = img.currentSrc || img.src;
+    if (Object.prototype.hasOwnProperty.call(alfas, u)) return alfas[u];
+    var m = null;
+    try {
+      var l = img.naturalWidth;
+      var a = img.naturalHeight;
+      var tela = document.createElement("canvas");
+      tela.width = l;
+      tela.height = a;
+      var c = tela.getContext("2d", { willReadFrequently: true });
+      c.drawImage(img, 0, 0);
+      m = { l: l, a: a, dados: c.getImageData(0, 0, l, a).data };
+    } catch (e) {
+      m = null; // imagem que não dá pra ler: o desenho pega o clique inteiro, como antes
+    }
+    alfas[u] = m;
+    return m;
   }
 
   // ---------------------------------------------------------------- camadas de cima
