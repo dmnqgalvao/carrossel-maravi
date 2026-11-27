@@ -71,6 +71,63 @@ def _cli(*args):
     return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env)
 
 
+# ---------------------------------------------------------------- captura sob carga (sem navegador)
+
+class _Estourou(Exception):
+    """Faz as vezes do TimeoutError do Playwright (mesmo nome de classe)."""
+
+
+_Estourou.__name__ = "TimeoutError"
+
+
+class _CardFalso:
+    def __init__(self, falhas, erro=_Estourou):
+        self.falhas, self.erro, self.chamadas = falhas, erro, []
+
+    def screenshot(self, **opcoes):
+        self.chamadas.append(opcoes)
+        if len(self.chamadas) <= self.falhas:
+            raise self.erro("Locator.screenshot: Timeout 29653ms exceeded.")
+        return b"png"
+
+
+def _sessao_falsa(card_falso):
+    from motor import render
+    s = render.Sessao.__new__(render.Sessao)
+    s.projeto = {"cards": [{"id": "c%d" % i} for i in range(1, 6)]}
+    s._card = lambda pagina, card_id: card_falso
+    return s
+
+
+def test_captura_que_estoura_uma_vez_passa_na_segunda():
+    from motor import render
+    card = _CardFalso(falhas=1)
+    assert _sessao_falsa(card)._capturar(None, "c5", omit_background=True) == b"png"
+    assert len(card.chamadas) == 2
+    assert all(c["timeout"] == render.TEMPO_CAPTURA_MS >= 120000 for c in card.chamadas)
+    assert all(c["omit_background"] for c in card.chamadas)
+
+
+def test_captura_que_estoura_sempre_da_frase_de_maquina_lenta():
+    from motor import render
+    card = _CardFalso(falhas=99)
+    s = _sessao_falsa(card)
+    for metodo in (lambda: s._foto_do_card(None, "c5"), lambda: s._capturar(None, "c5")):
+        with pytest.raises(render.ErroRender) as e:
+            metodo()
+        assert str(e.value) == "o computador está lento: não consegui desenhar o card 5 a tempo; tente de novo"
+    assert len(card.chamadas) == 2 * render.TENTATIVAS_CAPTURA
+
+
+def test_captura_com_outro_erro_nao_tenta_de_novo():
+    from motor import render
+    card = _CardFalso(falhas=1, erro=RuntimeError)
+    with pytest.raises(render.ErroRender) as e:
+        _sessao_falsa(card)._foto_do_card(None, "c2")
+    assert "não consegui tirar a imagem do card c2" in str(e.value)
+    assert len(card.chamadas) == 1
+
+
 # ---------------------------------------------------------------- geometria (sem navegador)
 
 def test_janela_da_foto_cobre():

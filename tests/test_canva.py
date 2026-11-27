@@ -295,6 +295,30 @@ def test_pasta_temporaria_some_com_erro_no_meio(dados, tmp_path, monkeypatch):
     assert not os.path.exists(os.path.join(exportados, "teste-canva-canva.pdf"))
 
 
+def test_camada_que_estoura_o_tempo_uma_vez_sai_na_segunda(dados, tmp_path, monkeypatch):
+    """Máquina carregada: a captura da camada estoura o tempo uma vez e passa na nova tentativa."""
+    from playwright.sync_api import TimeoutError as TempoEsgotado
+    pasta = _criar(str(tmp_path / "prj"), cards=CARDS[:2])
+    original = render.Sessao._card
+    estouros = []
+
+    def card(self, pagina, card_id):
+        loc = original(self, pagina, card_id)
+        if card_id != "c2" or estouros:
+            return loc
+
+        class Lento:
+            def screenshot(self, **opcoes):
+                assert opcoes["timeout"] == render.TEMPO_CAPTURA_MS
+                estouros.append(card_id)
+                raise TempoEsgotado("Locator.screenshot: Timeout 29653ms exceeded.")
+        return Lento()
+    monkeypatch.setattr(render.Sessao, "_card", card)
+    r = canva.gerar(pasta)
+    assert estouros == ["c2"]
+    assert r["paginas"] == 2 and os.path.isfile(r["pdf"])
+
+
 def _cm(dados, *args):
     env = dict(os.environ, CARROSSEL_MARAVI_DADOS=dados)
     return subprocess.run([sys.executable, CLI] + list(args), capture_output=True, text=True, env=env, timeout=300)

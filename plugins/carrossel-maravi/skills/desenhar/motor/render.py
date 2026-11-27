@@ -21,6 +21,10 @@ INSTALADOR = os.path.join(SKILL, "instalar.py")
 CARD_L = 1080
 CARD_A = 1350
 SOMBRA_FOLGA = 200  # px em volta do texto que a mancha da sombra (desfoque de 60 px) pode ocupar
+# tirar a imagem de um card: com a máquina carregada o padrão do Playwright (30 s) não basta
+TEMPO_CAPTURA_MS = 120000
+TENTATIVAS_CAPTURA = 2
+LENTO = "o computador está lento: não consegui desenhar o card %d a tempo; tente de novo"
 _PNG_NUMERADO = re.compile(r"^\d{2,}\.png$")
 _EMBUTIDO = ("data:", "blob:")
 
@@ -103,6 +107,11 @@ def caminho_do_file(url):
     if partes.netloc not in ("", "localhost"):
         return None
     return url2pathname(partes.path)
+
+
+def _estourou_o_tempo(e):
+    """O Playwright avisa que o tempo acabou com um TimeoutError dele (sem importar o Playwright aqui)."""
+    return isinstance(e, TimeoutError) or type(e).__name__ == "TimeoutError"
 
 
 def _mensagem_do_js(e):
@@ -232,10 +241,28 @@ class Sessao:
     def _card(self, pagina, card_id):
         return pagina.locator('section.card[data-id="%s"]' % card_id.replace('"', '\\"'))
 
+    def _numero_do_card(self, card_id):
+        ids = [c["id"] for c in self.projeto["cards"]]
+        return ids.index(card_id) + 1 if card_id in ids else 0
+
+    def _capturar(self, pagina, card_id, **opcoes):
+        """Os bytes do PNG do card, com tempo-limite largo e mais uma tentativa se o tempo acabar.
+        Estourou nas duas: ErroRender com a frase de máquina lenta (sem o texto do Playwright)."""
+        for _ in range(TENTATIVAS_CAPTURA):
+            try:
+                return self._card(pagina, card_id).screenshot(animations="disabled", timeout=TEMPO_CAPTURA_MS,
+                                                              **opcoes)
+            except Exception as e:
+                if not _estourou_o_tempo(e):
+                    raise
+        raise ErroRender(LENTO % self._numero_do_card(card_id))
+
     def _foto_do_card(self, pagina, card_id):
         """Os bytes do PNG de um card já desenhado."""
         try:
-            return self._card(pagina, card_id).screenshot(animations="disabled")
+            return self._capturar(pagina, card_id)
+        except ErroRender:
+            raise
         except Exception as e:
             raise ErroRender("não consegui tirar a imagem do card %s: %s" % (card_id, _mensagem_do_js(e)))
 
@@ -332,7 +359,9 @@ class Sessao:
             x, y, l, a = x0, y0, max(1, x1 - x0), max(1, y1 - y0)
         try:
             pagina.evaluate(_ESTILO_DA_CAMADA, "\n".join(css))
-            dados = self._card(pagina, card_id).screenshot(animations="disabled", omit_background=True)
+            dados = self._capturar(pagina, card_id, omit_background=True)
+        except ErroRender:
+            raise
         except Exception as e:
             raise ErroRender("não consegui separar a camada do card %s: %s" % (card_id, _mensagem_do_js(e)))
         finally:
