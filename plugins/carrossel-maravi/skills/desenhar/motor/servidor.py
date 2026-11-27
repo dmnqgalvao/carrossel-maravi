@@ -9,6 +9,7 @@ a página vai com uma CSP que não deixa nada da internet entrar, e nenhuma resp
 
 import email.utils
 import hmac
+import html
 import json
 import mimetypes
 import os
@@ -17,6 +18,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -389,29 +391,56 @@ class Servidor:
 
 # ---------------------------------------------------------------- linha de comando
 
-def abrir_no_navegador(url):
-    """Abre a tela num navegador de verdade: no Mac, o primeiro destes que existir; senão o padrão do sistema."""
+def abrir_no_navegador(alvo):
+    """Abre `alvo` (um arquivo ou um endereço) num navegador de verdade: no Mac, o primeiro destes que existir;
+    senão o padrão do sistema."""
     if sys.platform == "darwin":
         for app in NAVEGADORES_MAC:
             try:
-                r = subprocess.run(["open", "-a", app, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                r = subprocess.run(["open", "-a", app, alvo], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except OSError:
                 break
             if r.returncode == 0:
                 return True
-    return webbrowser.open(url)
+    if os.path.isfile(alvo):
+        alvo = "file://" + quote(os.path.abspath(alvo))
+    return webbrowser.open(alvo)
+
+
+def pagina_de_entrada(endereco):
+    """(caminho, pasta) de um HTML que leva o navegador ao `endereco` (com o segredo), numa pasta temporária só
+    da pessoa (0700) e com permissão 0600. É ele que se abre, não o endereço: assim o segredo nunca vai na linha
+    de comando do `open` nem na do navegador, que outros usuários da máquina veem no `ps`."""
+    pasta = tempfile.mkdtemp(prefix="carrossel-maravi-")    # já nasce 0700
+    caminho = os.path.join(pasta, "abrir-tela.html")
+    conteudo = ('<!doctype html><meta charset="utf-8"><meta name="referrer" content="no-referrer">'
+                '<meta http-equiv="refresh" content="0;url=%s"><title>carrossel maravi</title>'
+                '<script>location.replace(%s)</script>' % (html.escape(endereco, quote=True), json.dumps(endereco)))
+    fd = os.open(caminho, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        f.write(conteudo)
+    return caminho, pasta
+
+
+def _esperar():
+    """Fica parado até Ctrl+C."""
+    threading.Event().wait()
 
 
 def servir(pasta_prj, porta=0, abrir=True):
     """Liga a tela do projeto e fica rodando até Ctrl+C."""
     srv = Servidor(pasta_prj, porta=porta).iniciar()
+    entrada = None
     print("tela aberta em %s" % srv.endereco)
     print("deixe este comando rodando; Ctrl+C fecha a tela", flush=True)
-    if abrir:
-        abrir_no_navegador(srv.endereco)
     try:
-        threading.Event().wait()
+        if abrir:
+            caminho, entrada = pagina_de_entrada(srv.endereco)
+            abrir_no_navegador(caminho)
+        _esperar()
     except KeyboardInterrupt:
         pass
     finally:
         srv.parar()
+        if entrada:
+            shutil.rmtree(entrada, ignore_errors=True)

@@ -210,3 +210,53 @@ def test_cli_servir_projeto_que_nao_existe_sai_com_2(tmp_path, capsys):
     assert cli.main(["servir", str(tmp_path / "nao-existe"), "--sem-abrir"]) == 2
     assert "não é a pasta de um projeto" in capsys.readouterr().err
 
+
+
+# ---------------------------------------------------------------- o segredo não passa pela linha de comando
+
+class _Para(Exception):
+    pass
+
+
+def test_servir_abre_um_arquivo_e_o_segredo_nao_vai_no_argv(prj, monkeypatch, capsys):
+    from motor import servidor
+    chamadas, vistos = [], {}
+
+    def run(argv, **kw):
+        chamadas.append(list(argv))
+        alvo = argv[-1]
+        st = os.stat(alvo)
+        vistos.update(modo=st.st_mode & 0o777, pasta=os.stat(os.path.dirname(alvo)).st_mode & 0o777,
+                      conteudo=open(alvo, encoding="utf-8").read(), alvo=alvo)
+
+        class R:
+            returncode = 0
+        return R()
+
+    def esperar():
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(servidor.sys, "platform", "darwin")
+    monkeypatch.setattr(servidor.subprocess, "run", run)
+    monkeypatch.setattr(servidor, "_esperar", esperar)
+    monkeypatch.setattr(servidor.webbrowser, "open", lambda *a, **k: (_ for _ in ()).throw(_Para()))
+    servidor.servir(prj)
+    saida = capsys.readouterr().out
+    segredo = re.search(r"#s=(\S+)", saida).group(1)          # a linha do terminal continua com o endereço
+    assert len(chamadas) == 1 and chamadas[0][:2] == ["open", "-a"]
+    assert not any(segredo in parte for parte in chamadas[0])
+    assert vistos["alvo"].endswith(".html") and vistos["modo"] == 0o600 and vistos["pasta"] == 0o700
+    assert segredo in vistos["conteudo"] and "location.replace" in vistos["conteudo"]
+    assert not os.path.exists(vistos["alvo"]) and not os.path.exists(os.path.dirname(vistos["alvo"]))   # apagado
+
+
+def test_pagina_de_entrada_escapa_o_endereco():
+    from motor.servidor import pagina_de_entrada
+    import shutil
+    caminho, pasta = pagina_de_entrada('http://127.0.0.1:1/#s=a"<b>')
+    try:
+        conteudo = open(caminho, encoding="utf-8").read()
+        assert '"<b>' not in conteudo.split("<script>")[0]
+        assert '<script>location.replace("http://127.0.0.1:1/#s=a\\"<b>")</script>' in conteudo
+    finally:
+        shutil.rmtree(pasta)

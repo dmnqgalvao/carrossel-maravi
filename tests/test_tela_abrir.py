@@ -88,3 +88,32 @@ def test_fonte_faltando_mostra_aviso(tela):
     assert t.pagina.locator("#palco-card section.card").count() == 1
     assert "falta o arquivo da fonte" in t.pagina.locator("#aviso").inner_text()
     assert "Fonte Que Nao Existe" in t.pagina.locator("#aviso").inner_text()
+
+
+def test_pagina_de_entrada_leva_a_tela_com_o_segredo(navegador, tmp_path, dados):
+    """O arquivo que o `cm servir` abre (no lugar do endereço com o segredo) leva o navegador à tela, e ela grava."""
+    import os
+    import shutil
+    from pathlib import Path
+    from ajuda_tela import criar_fotos
+    from motor.servidor import Servidor, pagina_de_entrada
+    pasta = os.path.join(str(tmp_path), "prj")
+    os.makedirs(os.path.join(pasta, "fotos"))
+    cards = cards_de_exemplo()
+    criar_fotos(pasta, cards)
+    projeto.gravar(pasta, {"versao": 1, "nome": "teste", "marca": {}, "cards": cards})
+    srv = Servidor(pasta, conferir=False).iniciar()
+    caminho, entrada = pagina_de_entrada(srv.endereco)
+    contexto = navegador.new_context()
+    try:
+        pagina = contexto.new_page()
+        pagina.goto(Path(caminho).as_uri())
+        pagina.wait_for_function("() => document.documentElement.dataset.pronto === '1'", timeout=15000)
+        assert pagina.url == srv.url    # o segredo saiu da barra
+        pagina.evaluate("() => Tela.principal.mudou({op: 'peca', card: 'c2', peca: 'p1', campos: {x: 222}})")
+        pagina.wait_for_function("() => document.documentElement.dataset.salvo === '1'", timeout=5000)
+        assert projeto.ler(pasta)["cards"][1]["pecas"][0]["x"] == 222
+    finally:
+        contexto.close()
+        srv.parar()
+        shutil.rmtree(entrada)
