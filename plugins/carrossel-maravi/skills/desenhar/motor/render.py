@@ -30,6 +30,10 @@ SOMBRA_FOLGA = 200  # px em volta do texto que a mancha da sombra (desfoque de 6
 # tirar a imagem de um card: com a máquina carregada o padrão do Playwright (30 s) não basta
 TEMPO_CAPTURA_MS = 120000
 TENTATIVAS_CAPTURA = 2
+# todo o resto que o navegador faz (abrir a página, desenhar, montar e imprimir o PDF): o padrão de 30 s estoura
+# com o computador ocupado (vários programas pesados abertos), e o PDF pro Canva falhava no meio
+TEMPO_PADRAO_MS = 180000
+LENTO_PDF = "o computador está lento: não consegui montar o PDF a tempo; feche programas pesados e tente de novo"
 LENTO = "o computador está lento: não consegui desenhar o card %d a tempo; tente de novo"
 _PNG_NUMERADO = re.compile(r"^\d{2,}\.png$")
 _EXPORTADO_NUMERADO = re.compile(r"^\d{2,}\.(png|mp4)$")
@@ -199,6 +203,7 @@ class Sessao:
         if escala not in self._paginas:
             contexto = self._navegador.new_context(
                 viewport={"width": CARD_L, "height": CARD_A}, device_scale_factor=escala)
+            contexto.set_default_timeout(TEMPO_PADRAO_MS)
             contexto.route("**/*", self._rota)
             contexto.route_web_socket("**/*", self._websocket)
             pagina = contexto.new_page()
@@ -462,6 +467,7 @@ class Sessao:
         opcoes["base"] = self._base
         opcoes["altura"] = altura
         contexto = self._navegador.new_context(viewport={"width": CARD_L, "height": CARD_A})
+        contexto.set_default_timeout(TEMPO_PADRAO_MS)
         try:
             contexto.route("**/*", self._rota)
             contexto.route_web_socket("**/*", self._websocket)
@@ -470,12 +476,19 @@ class Sessao:
             try:
                 r = pagina.evaluate("([p, c, o]) => CMPDF.montar(p, c, o)", [self.projeto, camadas, opcoes])
             except Exception as e:
+                if _estourou_o_tempo(e):
+                    raise ErroRender(LENTO_PDF)
                 raise ErroRender("não consegui montar o PDF: %s" % _mensagem_do_js(e))
-            try:
-                pagina.pdf(path=destino, width="%dpx" % CARD_L, height="%gpx" % altura, print_background=True,
-                           margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
-            except Exception as e:
-                raise ErroRender("não consegui imprimir o PDF: %s" % _mensagem_do_js(e))
+            for tentativa in range(TENTATIVAS_CAPTURA):
+                try:
+                    pagina.pdf(path=destino, width="%dpx" % CARD_L, height="%gpx" % altura, print_background=True,
+                               margin={"top": "0", "right": "0", "bottom": "0", "left": "0"})
+                    break
+                except Exception as e:
+                    if not _estourou_o_tempo(e):
+                        raise ErroRender("não consegui imprimir o PDF: %s" % _mensagem_do_js(e))
+                    if tentativa == TENTATIVAS_CAPTURA - 1:
+                        raise ErroRender(LENTO_PDF)
             return r
         finally:
             contexto.close()

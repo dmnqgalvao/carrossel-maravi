@@ -273,8 +273,8 @@ O que ajuda no caminho:
 
 Mostre a folha de contato (abra o arquivo pra ela, se der, e diga o caminho) e explique em três linhas: o
 conceito, por que os cards ficaram assim, e os avisos que você manteve e por quê, sem comandos nem medidas.
-Depois ligue a tela: `cm servir "$PRJ"` em segundo plano (fica rodando; rodar de novo só repete o endereço) e
-mande o endereço: lá ela reordena os cards, move, aumenta e edita as peças, mexe nas fotos e exporta, ou pede aqui.
+Toda entrega (a primeira, cada ajuste, a exportação) termina com o link da tela, inteiro, numa linha só: rode `cm servir
+"$PRJ"` em segundo plano (aberta, só repete o endereço; fechada, abre de novo). Lá ela mexe em tudo e exporta, ou pede aqui.
 
 ## 9. Ajustes pedidos no chat
 
@@ -310,7 +310,7 @@ cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
   entram pelo nome, o carrossel inteiro muda junto, e os próximos da marca também.
 
 Depois de qualquer mudança, o ciclo de novo: `cm medir`, `cm conferir`, `cm previa`, olhar a
-folha, e só então mostrar. Se o pedido quebra uma regra que é erro (texto em cima do rosto, letra
+folha, e só então mostrar, com o link da tela de novo. Se o pedido quebra uma regra que é erro (texto em cima do rosto, letra
 de corpo abaixo de 30, texto sem contraste), não entregue com erro: diga em uma linha por que
 não fica bom e ofereça o mais perto disso que funciona. Se é só aviso, a decisão é dela.
 
@@ -321,7 +321,7 @@ cm exportar "$PRJ" png      # exportados/01.png, 02.mp4 (card com vídeo), 03.pn
 cm exportar "$PRJ" canva    # um PDF que abre editável no Canva: o caminho, as fontes e os avisos
 ```
 
-Exporte quando ela pedir ou disser que está bom, só com o `conferir` sem erro e a última folha olhada; diga a pasta (os
+Exporte quando ela pedir ou disser que está bom, só com o `conferir` sem erro e a última folha olhada; diga a pasta e mande o link da tela (os
 números são a ordem de postar; exportar de novo troca os antigos). Pro Canva: o caminho do PDF, as fontes que ela sobe no
 Canva antes (as do "suba no Canva") e as duas linhas: 1. Criar design → Importar arquivo e escolha o PDF (ou arraste pra
 página inicial); 2. vira design editável de 1080 × 1350: confira os textos. Card com vídeo vai como imagem: troca pelo MP4.

@@ -128,6 +128,72 @@ def test_captura_com_outro_erro_nao_tenta_de_novo():
     assert len(card.chamadas) == 1
 
 
+class _PaginaPdfFalsa:
+    def __init__(self, falhas_pdf=0, montar_estoura=False):
+        self.falhas_pdf, self.montar_estoura, self.pdfs = falhas_pdf, montar_estoura, 0
+
+    def goto(self, url):
+        pass
+
+    def evaluate(self, js, args=None):
+        if self.montar_estoura:
+            raise _Estourou("Page.evaluate: Timeout 30000ms exceeded.")
+        return {"ok": True}
+
+    def pdf(self, **opcoes):
+        self.pdfs += 1
+        if self.pdfs <= self.falhas_pdf:
+            raise _Estourou("Page.pdf: Timeout 30000ms exceeded.")
+
+
+class _ContextoFalso:
+    def __init__(self, pagina):
+        self.pagina, self.tempo, self.fechado = pagina, None, False
+
+    def set_default_timeout(self, ms):
+        self.tempo = ms
+
+    def route(self, *a):
+        pass
+
+    def route_web_socket(self, *a):
+        pass
+
+    def new_page(self):
+        return self.pagina
+
+    def close(self):
+        self.fechado = True
+
+
+def _sessao_pdf_falsa(pagina):
+    from motor import render
+    s = render.Sessao.__new__(render.Sessao)
+    s.projeto, s._css, s._base = {"cards": []}, "", ""
+    contexto = _ContextoFalso(pagina)
+    s._navegador = type("N", (), {"new_context": lambda self, **k: contexto})()
+    return s, contexto
+
+
+def test_pdf_que_estoura_uma_vez_passa_na_segunda_com_tempo_largo(tmp_path):
+    from motor import render
+    pagina = _PaginaPdfFalsa(falhas_pdf=1)
+    s, contexto = _sessao_pdf_falsa(pagina)
+    assert s.imprimir_pdf([], str(tmp_path / "x.pdf")) == {"ok": True}
+    assert pagina.pdfs == 2 and contexto.fechado
+    assert contexto.tempo == render.TEMPO_PADRAO_MS >= 120000
+
+
+def test_pdf_que_estoura_sempre_da_frase_de_maquina_lenta(tmp_path):
+    from motor import render
+    for pagina in (_PaginaPdfFalsa(falhas_pdf=99), _PaginaPdfFalsa(montar_estoura=True)):
+        s, contexto = _sessao_pdf_falsa(pagina)
+        with pytest.raises(render.ErroRender) as e:
+            s.imprimir_pdf([], str(tmp_path / "x.pdf"))
+        assert str(e.value) == render.LENTO_PDF and "Timeout" not in str(e.value)
+        assert contexto.fechado
+
+
 # ---------------------------------------------------------------- geometria (sem navegador)
 
 def test_janela_da_foto_cobre():
