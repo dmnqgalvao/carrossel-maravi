@@ -31,7 +31,7 @@ from urllib.parse import parse_qs, quote, unquote, urlsplit
 
 from PIL import Image
 
-from motor import canva, conferir, dentro, fontes, foto, marca, projeto, sistema, trocar, video
+from motor import caminhos, canva, conferir, dentro, fontes, foto, gosto, marca, projeto, sistema, trocar, video
 from motor.foto import ErroFoto
 from motor.marca import ErroMarca
 from motor.projeto import ErroProjeto
@@ -426,6 +426,76 @@ class Exportador:
                 self._pdf = pronta["saida"]["pdf"]
 
 
+TEMPO_GOSTO = 300   # s que o desenho do PNG de uma marcação do gosto pode levar
+
+
+class DesenhistaDoGosto:
+    """Desenha, um por vez e fora da resposta, o PNG das marcações de gostei / não gostei que a tela fez:
+    `cm gosto imagem <prj> <card>` num processo à parte (abre o navegador invisível). Pedir de novo o mesmo card
+    enquanto ele espera não desenha duas vezes. `rodar(pasta, card) -> codigo` troca o subprocesso (nos testes)."""
+
+    def __init__(self, pasta, rodar=None):
+        self.pasta = pasta
+        self._rodar = rodar or self._rodar_cm
+        self._trava = threading.Lock()
+        self._fila = []
+        self._linha = None
+        self._processo = None
+        self._parado = False
+
+    def pedir(self, card):
+        with self._trava:
+            if self._parado:
+                return
+            if card not in self._fila:
+                self._fila.append(card)
+            if self._linha is None or not self._linha.is_alive():
+                self._linha = threading.Thread(target=self._trabalhar, daemon=True)
+                self._linha.start()
+
+    def ocupado(self):
+        with self._trava:
+            return bool(self._fila) or (self._linha is not None and self._linha.is_alive())
+
+    def parar(self):
+        with self._trava:
+            self._parado = True
+            self._fila = []
+            processo = self._processo
+        if processo is not None:
+            _matar_grupo(processo)
+        if self._linha is not None:
+            self._linha.join(timeout=10)
+
+    def _rodar_cm(self, pasta, card):
+        with self._trava:
+            if self._parado:
+                return 70
+            self._processo = subprocess.Popen([sys.executable, CLI, "gosto", "imagem", pasta, card],
+                                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                              **sistema.grupo_proprio())
+        try:
+            self._processo.wait(timeout=TEMPO_GOSTO)
+        except subprocess.TimeoutExpired:
+            _matar_grupo(self._processo)
+            self._processo.wait()
+        finally:
+            with self._trava:
+                codigo, self._processo = self._processo.returncode, None
+        return codigo
+
+    def _trabalhar(self):
+        while True:
+            with self._trava:
+                if self._parado or not self._fila:
+                    return
+                card = self._fila.pop(0)
+            try:
+                self._rodar(self.pasta, card)
+            except Exception:   # a imagem é um extra: a marcação já está gravada, e `cm gosto imagem` refaz
+                pass
+
+
 class Servidor:
     """O servidor da tela de um projeto, numa thread.
 
@@ -436,11 +506,13 @@ class Servidor:
     quando ele muda por fora; `rodar_conferir` troca o subprocesso dele (nos testes). As exportações (uma por
     vez) passam por um `Exportador`; `rodar_exportar` troca o subprocesso dele."""
 
-    def __init__(self, pasta_prj, porta=0, segredo=None, conferir=True, rodar_conferir=None, rodar_exportar=None):
+    def __init__(self, pasta_prj, porta=0, segredo=None, conferir=True, rodar_conferir=None, rodar_exportar=None,
+                 rodar_gosto=None):
         self.pasta = os.path.realpath(pasta_prj)
         self.segredo = segredo or secrets.token_urlsafe(32)
         self.conferidor = Conferidor(self.pasta, rodar=rodar_conferir) if conferir else None
         self.exportador = Exportador(self.pasta, rodar=rodar_exportar)
+        self.desenhista = DesenhistaDoGosto(self.pasta, rodar=rodar_gosto)
         self._fontes = []   # caminhos dos arquivos de fonte que /fontes/<n>/<nome> serve (refeita a cada projeto)
         self._linha = None
         # uma foto entra por vez (o nome livre é escolhido e gravado sem outra no meio) e um recorte por vez
@@ -472,6 +544,7 @@ class Servidor:
             if self.conferidor is not None:
                 self.conferidor.parar()
         self.exportador.parar()
+        self.desenhista.parar()
         self.http.server_close()
 
     # ------------------------------------------------------------ o que a API devolve
@@ -497,7 +570,56 @@ class Servidor:
         self._fontes = tabela
         return {"projeto": dados, "versao": antes, "css_fontes": css, "fontes": _faixas_das_vozes(m),
                 "falta_fonte": fontes.faltando(m), "guias": conferir.guias(dados), "videos": self.videos(dados),
-                "tem_ffmpeg": bool(video.ffmpeg())}
+                "tem_ffmpeg": bool(video.ffmpeg()), "gosto": self._gosto_do_projeto(),
+                "rotulos_caminhos": caminhos.ROTULOS}
+
+    def _gosto_do_projeto(self):
+        try:
+            return gosto.do_projeto(self.pasta)
+        except ErroProjeto:   # a gaveta do gosto com problema não impede a tela de abrir
+            return {}
+
+    # ------------------------------------------------------------ três caminhos e gosto
+
+    def escolher_caminho(self, nome, base):
+        """(status, resposta) do `POST /api/caminho`: o mesmo do `cm caminhos escolher`, se o projeto ainda está na
+        `base` (a versão que a tela mostrou)."""
+        if not isinstance(nome, str) or not isinstance(base, str):
+            return 400, {"erro": "invalido", "msg": 'o pedido precisa de "nome" (o caminho) e "base" (a versão)'}
+        try:
+            caminhos.escolher(self.pasta, nome, base=base)
+            dados = self._com_marca(projeto.ler(self.pasta))
+            v = projeto.versao(self.pasta)
+        except projeto.ErroConflito as e:
+            try:
+                atual = self._com_marca(e.dados)
+            except ErroMarca as em:
+                return 500, {"erro": "projeto", "msg": str(em)}
+            return 409, {"erro": "conflito", "msg": "o projeto mudou enquanto a tela escolhia: olhe de novo",
+                         "projeto": atual, "versao": e.versao, "guias": conferir.guias(atual)}
+        except ErroMarca as e:
+            return 500, {"erro": "projeto", "msg": str(e)}
+        except ErroProjeto as e:
+            return 400, {"erro": "invalido", "msg": str(e)}
+        if self.conferidor is not None:
+            self.conferidor.pedir()
+        return 200, {"versao": v, "projeto": dados, "guias": conferir.guias(dados)}
+
+    def marcar_gosto(self, card, voto, nota):
+        """(status, resposta) do `POST /api/gosto`: grava (ou tira, com voto null) o gostei / não gostei do card e
+        pede o PNG dele em segundo plano. A resposta traz as marcações do projeto inteiro."""
+        if not isinstance(card, str) or voto not in gosto.VOTOS + (None,) or not isinstance(nota, (str, type(None))):
+            return 400, {"erro": "invalido", "msg": 'o pedido precisa de "card", "voto" ("gostei", "nao" ou null) '
+                                                    'e, se quiser, "nota" (texto)'}
+        try:
+            if voto is None:
+                gosto.desmarcar(self.pasta, card)
+            else:
+                gosto.marcar(self.pasta, card, voto, nota or "", imagem=False)
+                self.desenhista.pedir(card)
+        except ErroProjeto as e:
+            return 400, {"erro": "invalido", "msg": str(e)}
+        return 200, {"gosto": self._gosto_do_projeto()}
 
     def videos(self, dados):
         """{arquivo: {l, a, duracao, som} | "lendo" | None} dos vídeos que os cards usam. O GET não espera o ffmpeg:
@@ -1034,6 +1156,15 @@ class Servidor:
                     if not isinstance(corpo, dict):
                         return self._erro(400, "invalido", 'o pedido precisa de "arquivo"')
                     return self._json(*srv.recortar(corpo.get("arquivo")))
+                if partes.path in ("/api/caminho", "/api/gosto"):
+                    corpo = self._corpo_json()
+                    if corpo is None:
+                        return
+                    if not isinstance(corpo, dict):
+                        return self._erro(400, "invalido", "o pedido precisa ser um objeto JSON")
+                    if partes.path == "/api/caminho":
+                        return self._json(*srv.escolher_caminho(corpo.get("nome"), corpo.get("base")))
+                    return self._json(*srv.marcar_gosto(corpo.get("card"), corpo.get("voto"), corpo.get("nota")))
                 if partes.path in ("/api/exportar", "/api/mostrar"):
                     corpo = self._corpo_json()
                     if corpo is None:
