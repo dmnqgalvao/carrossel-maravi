@@ -48,6 +48,7 @@ MSG_ID = "precisa ter de 1 a 40 letras sem acento, números, - ou _ (e não ser 
 # ajustes de cor de foto em `trat`: campo -> (menor, maior, padrão); no padrão a foto fica como é
 ZOOM_MAXIMO = 20
 DESFOQUE_MAXIMO = 200
+CURVA_MAXIMA = 180     # graus do arco do texto em curva: positivo sorri, negativo franze
 CAIXA_MAXIMA = 10000   # px de largura ou altura de uma caixa de imagem ou forma (o card tem 1080 x 1350)
 AJUSTES_COR = {
     "saturacao": (0, 2, 1),
@@ -404,6 +405,8 @@ def _val_peca(erros, c, p, exigir_ids=False):
     texto_ = lambda v: isinstance(v, str)
     if tipo == "texto":
         _val_campos_texto(erros, c, p)
+        _checar(erros, c, p, "curva", lambda v: _num(v) and -CURVA_MAXIMA <= v <= CURVA_MAXIMA,
+                "precisa ser número de -%d a %d (graus; 0 = reto)" % (CURVA_MAXIMA, CURVA_MAXIMA))
     elif tipo in ("foto", "recorte"):
         _checar(erros, c, p, "arquivo", _arquivo_ok, MSG_ARQUIVO, obrigatorio=True)
         _nao_e_video(erros, c, p)

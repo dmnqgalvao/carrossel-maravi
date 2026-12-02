@@ -12,10 +12,10 @@
  * Na tela: dois cliques num texto (ou no texto de uma tarja) liga `contenteditable="plaintext-only"` no
  * `.texto` dele. Enter quebra a linha; Esc cancela; clicar fora (menos no painel) ou Cmd/Ctrl+Enter confirma
  * com {"op":"peca","campos":{"trechos","a"}} (na tarja, {"texto": {...}} inteiro). Caixa alta é só desenho: o que
- * se digita fica como foi digitado.
+ * se digita fica como foi digitado. Texto em curva: enquanto se escreve, o bloco reto aparece por cima do arco.
  *
  * Painel texto (quando a seleção é texto ou tarja): fichas dos trechos ("todo o texto" por padrão), voz,
- * tamanho, espaço entre letras e entre linhas (os três valem pra peça e remedem o `a`), peso (dentro da faixa da família), cor (só da paleta, pelo nome), alinhamento (vale
+ * tamanho, espaço entre letras e entre linhas e, só no texto solto, a curva (de −180° a 180°; valem pra peça e remedem o `a`), peso (dentro da faixa da família), cor (só da paleta, pelo nome), alinhamento (vale
  * pra peça) e destaque (sublinhado, marca-texto, negrito, sem destaque). Com texto selecionado durante a edição,
  * os botões valem pra seleção: o trecho se divide, muda, e se junta de novo com os vizinhos iguais; a edição
  * termina ali, gravando o que foi escrito junto. Na tarja, "separar caixa e texto" e "tirar o fundo" (Tela.tarja).
@@ -31,6 +31,9 @@
     { campo: "espaco_letras", id: "texto-letras", rotulo: "espaço entre letras", min: -0.05, max: 0.3, passo: 0.01, padrao: 0 },
     { campo: "entrelinha", id: "texto-entrelinha", rotulo: "espaço entre linhas", min: 0.8, max: 2, passo: 0.05, padrao: 1.2 },
   ];
+  // a curva do texto (só da peça texto): graus do arco, positivo sorri, negativo franze, 0 reto
+  var CURVA = { campo: "curva", id: "texto-curva", rotulo: "curva", min: -180, max: 180, passo: 1, padrao: 0,
+                escrever: function (v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "°"; } };
   var ALINHAMENTOS = [["esq", "esquerda"], ["centro", "centro"], ["dir", "direita"]];
 
   function el(id) {
@@ -230,11 +233,12 @@
     var bloco = div && div.querySelector(".texto");
     if (!bloco) return;
     S().gesto = true;
+    div.classList.add("editando");   // texto em curva: escreve-se no bloco reto, que aparece por cima do arco
     var sombra = bloco.querySelector(".sombra");
     if (sombra) sombra.contentEditable = "false";
     bloco.contentEditable = "plaintext-only";
     bloco.spellcheck = false;
-    ed = { card: window.Tela.palco.card, id: id, bloco: bloco, antes: copia(textoDa(p).trechos) };
+    ed = { card: window.Tela.palco.card, id: id, bloco: bloco, div: div, antes: copia(textoDa(p).trechos) };
     bloco.addEventListener("keydown", teclasDaEdicao);
     bloco.focus();
     var r = x != null && document.caretRangeFromPoint ? document.caretRangeFromPoint(x, y) : null;
@@ -252,6 +256,7 @@
     ed = null;
     e.bloco.removeEventListener("keydown", teclasDaEdicao);
     e.bloco.removeAttribute("contenteditable");
+    e.div.classList.remove("editando");
     S().gesto = false;
     return e;
   }
@@ -426,7 +431,7 @@
     valor.className = "valor";
     faixaEl.addEventListener("input", function () {
       var v = noPasso(e, faixaEl.value);
-      valor.textContent = escrito(v);
+      valor.textContent = (e.escrever || escrito)(v);
       var q = pecaSel();
       if (!q || v === espacoDe(textoDa(q), e)) return;
       var campos = {};
@@ -507,6 +512,7 @@
     ESPACOS.forEach(function (e) {
       painel.appendChild(deslizanteDeEspaco(e, p));
     });
+    if (p.tipo === "texto") painel.appendChild(deslizanteDeEspaco(CURVA, p));
 
     var peso = document.createElement("select");
     peso.id = "texto-peso";
@@ -644,10 +650,10 @@
     var faixaTam = el("texto-tam-faixa");
     if (document.activeElement !== num) num.value = t.tam;
     if (document.activeElement !== faixaTam) faixaTam.value = t.tam;
-    ESPACOS.forEach(function (e) {
+    ESPACOS.concat(p.tipo === "texto" ? [CURVA] : []).forEach(function (e) {
       var faixaEl = el(e.id);
       if (document.activeElement !== faixaEl) faixaEl.value = espacoDe(t, e);
-      el(e.id + "-valor").textContent = escrito(document.activeElement === faixaEl ? noPasso(e, faixaEl.value) : espacoDe(t, e));
+      el(e.id + "-valor").textContent = (e.escrever || escrito)(document.activeElement === faixaEl ? noPasso(e, faixaEl.value) : espacoDe(t, e));
     });
 
     var voz = lista[0].voz;

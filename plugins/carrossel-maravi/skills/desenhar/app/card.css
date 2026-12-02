@@ -76,3 +76,39 @@
 .sem-texto .glifos {
   opacity: 0;
 }
+
+/* texto em curva: o arco em SVG; o bloco reto fica embaixo, invisível, pra editar na tela */
+.peca-curva > .texto {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  visibility: hidden;
+}
+
+.peca-curva > svg.curva {
+  position: absolute;
+  top: 0;
+  overflow: visible;
+}
+
+.peca-curva > .sombra-curva {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #000000;
+  pointer-events: none;
+}
+
+.sem-texto svg.curva text {
+  opacity: 0;
+}
+
+/* na tela, escrevendo num texto em curva: o bloco reto aparece e o arco some até gravar */
+.peca-curva.editando > .texto {
+  visibility: visible;
+}
+
+.peca-curva.editando > svg.curva {
+  visibility: hidden;
+}

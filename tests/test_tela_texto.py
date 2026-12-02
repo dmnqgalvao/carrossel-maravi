@@ -358,3 +358,32 @@ def test_espaco_fora_da_faixa_fica_no_limite(tela):
     _deslizar(t, "texto-letras", "0.9")        # o navegador já prende o range; o painel prende de novo
     esperar(lambda: _peca(t, "c2", "p1").get("espaco_letras") == 0.3)
     assert t.pagina.locator("#texto-letras-valor").text_content() == "0,30"
+
+
+def test_curva_no_painel_desenha_o_arco_e_edita_reto(tela):
+    t = tela(_com_tarja())
+    _abrir(t, "c2")
+    t.pagina.mouse.click(*_na_tela(t, 200, 320))
+    curva = t.pagina.locator("#texto-curva")
+    assert [curva.get_attribute(k) for k in ("min", "max", "step")] == ["-180", "180", "1"]
+    assert t.pagina.locator("#texto-curva-valor").text_content() == "0°"
+    _deslizar(t, "texto-curva", "-60")
+    assert t.pagina.locator("#texto-curva-valor").text_content() == "−60°"
+    esperar(lambda: _peca(t, "c2", "p1").get("curva") == -60)
+    t.pagina.wait_for_selector("#palco-card .peca[data-id=p1] svg.curva text", state="attached", timeout=3000)
+    esperar_salvo(t.pagina)
+    p = _peca(t, "c2", "p1")
+    assert abs(p["a"] - _medida(t, "c2", "p1")["altura"]) <= 1
+    # dois cliques: escreve no bloco reto, que aparece no lugar do arco
+    caixa = t.pagina.locator("#palco-card .peca[data-id=p1]").bounding_box()
+    t.pagina.mouse.dblclick(caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2)
+    t.pagina.wait_for_selector('#palco-card .peca-curva.editando .texto[contenteditable="plaintext-only"]', timeout=3000)
+    assert t.pagina.evaluate("() => getComputedStyle(document.querySelector("
+                             "'#palco-card .peca-curva.editando svg.curva')).visibility") == "hidden"
+    t.pagina.keyboard.press("Escape")
+    t.pagina.wait_for_selector("#palco-card .peca-curva.editando", state="detached", timeout=3000)
+    # a tarja não tem curva
+    _abrir(t, "c4")
+    t.pagina.mouse.click(*_na_tela(t, 150, 525))
+    t.pagina.wait_for_selector("#texto-letras", timeout=3000)
+    assert t.pagina.locator("#texto-curva").count() == 0

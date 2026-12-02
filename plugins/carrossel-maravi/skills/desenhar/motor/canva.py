@@ -33,6 +33,7 @@ APP_DO_CANVA = "/Applications/Canva.app"
 AVISO_VIDEO = ("o card %d tem vídeo: no Canva ele chega como imagem; troque pelo vídeo exportado (%02d.mp4) ou suba o "
                "vídeo no Canva")
 JPG_QUALIDADE = 92
+CURVA_MINIMA = 0.5     # graus: abaixo disso o card.js desenha o texto reto (a mesma conta de lá)
 
 NOMES_TEXTO = {"titulo": "o título", "corpo": "o texto", "detalhe": "o detalhe", "assinatura": "a assinatura"}
 NOMES_PESO = {100: "Thin", 200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold",
@@ -98,6 +99,11 @@ def _de(nome):
     return "de " + nome
 
 
+def em_curva(p):
+    """Texto em curva (o importador do Canva não leva texto em caminho: ele vai como imagem)."""
+    return p["tipo"] == "texto" and abs(p.get("curva") or 0) >= CURVA_MINIMA
+
+
 def _tem_fonte(familia):
     chave = " ".join(familia.split()).casefold()
     return any(" ".join(f.split()).casefold() == chave for f in FONTES_TESTADAS)
@@ -123,6 +129,10 @@ def _avisos_do_projeto(dados):
                 continue
             t = _texto_de(p)
             nome = _nome_da_peca(p)
+            if em_curva(p):
+                avisos.append(onde + "%s em curva vai como imagem (o Canva não importa texto em curva): pra mudar "
+                              "a letra, escreva no Canva e use Efeitos › Curvar" % nome)
+                continue
             if t.get("espaco_letras"):
                 avisos.append(onde + "o espaço entre as letras %s não vai pro Canva (ele ignora); "
                               "acerte lá se precisar" % _de(nome))
@@ -350,7 +360,7 @@ def _camadas(s, dados, pasta_tmp):
             im = Image.new("RGBA", (render.CARD_L, render.CARD_A), _cor_do_fundo(m, f["cor"]) + (255,))
             guardar(card["id"], im, (0, 0, render.CARD_L, render.CARD_A), "%02d-fundo" % n)
         for k, p in enumerate(card["pecas"]):
-            if p["tipo"] in ("foto", "recorte", "desenho", "video"):
+            if p["tipo"] in ("foto", "recorte", "desenho", "video") or em_curva(p):
                 im, caixa = s.camada(card["id"], p["id"])
                 guardar("%s/%s" % (card["id"], p["id"]), im, caixa, "%02d-%02d" % (n, k))
             elif p["tipo"] in ("texto", "tarja") and _texto_de(p).get("apoio") == "sombra":

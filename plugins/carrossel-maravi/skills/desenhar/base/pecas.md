@@ -59,6 +59,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `espaco_letras` | número, em fração do `tam` | 0 | abre as letras: 0.08 numa assinatura em caixa alta |
 | `apoio` | `null` ou `sombra` | `null` | `sombra` põe uma mancha escura e borrada atrás do bloco, pra texto claro sobre foto (regra 18) |
 | `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o A17 e o A3 deixam passar |
+| `curva` | graus, de -180 a 180 | 0 (reto) | o texto corre num arco: positivo sorri, negativo franze (logo abaixo). Só na peça `texto` |
 
 Cada trecho:
 
@@ -71,6 +72,8 @@ Cada trecho:
 | `sublinhado` | `true` ou `false` | `false` | conta como destaque (A2) |
 | `cor` | cor | `texto_escuro` | diga sempre: sem ela o texto some em fundo escuro. Um trecho de cor diferente do resto da peça conta como destaque (A2) |
 | `marca_texto` | cor, ou `null` | `null` | uma faixa de cor atrás do trecho; conta como destaque (A2) |
+
+**Texto em curva.** O arco da primeira linha tem o comprimento da coluna (`l`) e abre `curva` graus; cada `\n` desce uma linha, num arco junto. Quando usar: palavra curta de capa que abraça um objeto redondo (o prato, o selo, a cabeça da pessoa), um carimbo, um título que imita o gesto da copy. De 1 a 4 palavras, 1 ou 2 linhas, título de 60 pra cima; parágrafo em curva não se lê. Exemplo: `{"tipo": "texto", "x": 190, "y": 140, "l": 700, "tam": 90, "papel": "titulo", "alinhamento": "centro", "curva": -100, "trechos": [{"t": "feito à mão", "voz": "grita", "cor": "texto_claro"}]}`. O `cm medir` grava a altura do arco e devolve a caixa da tinta (é por ela que o `conferir` mede rosto e contraste); texto maior que o arco estoura (A18). Marca-texto não acompanha a curva. No Canva ele vai como imagem, com aviso.
 
 ## Foto
 

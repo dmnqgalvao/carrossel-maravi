@@ -10,8 +10,8 @@
  * importador do Canva entende:
  *   - cada `section` vira uma página de `altura` px (1349,3: com 1350 o Canva cria 1351);
  *   - o primeiro filho é a imagem do fundo, cheia (sem ela o Canva funde as formas vizinhas numa só);
- *   - foto, recorte, desenho e vídeo (o quadro parado) viram a <img> da camada na caixa reta (a rotação já está
- *     na imagem);
+ *   - foto, recorte, desenho, vídeo (o quadro parado) e texto em curva viram a <img> da camada na caixa reta (a
+ *     rotação já está na imagem);
  *   - a sombra do texto sai e entra a <img> dela logo antes do texto; o fundo da tarja vira um retângulo à
  *     parte; cada marca-texto vira um retângulo por linha atrás do texto; cada sublinhado, um traço por linha
  *     (todos medidos sem rotação e girados junto com a peça), e o trecho fica sem fundo, sem folga e sem
@@ -28,6 +28,7 @@
   "use strict";
 
   var CARD_L = 1080;
+  var CURVA_MINIMA = 0.5; // graus: a mesma conta do card.js e do canva.py
   var EMOJI = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
   var TRANSPARENTE = /^(transparent|rgba\(\s*0,\s*0,\s*0,\s*0\s*\))$/;
 
@@ -199,7 +200,9 @@
     (card.pecas || []).forEach(function (p) {
       var div = sec.querySelector(":scope > .peca[data-id=" + seletor(p.id) + "]");
       if (!div) return;
-      if (p.tipo === "foto" || p.tipo === "recorte" || p.tipo === "desenho" || p.tipo === "video") {
+      // o texto em curva vai como imagem: o importador do Canva não leva texto num caminho (o canva.py avisa)
+      var curva = p.tipo === "texto" && Math.abs(p.curva || 0) >= CURVA_MINIMA;
+      if (p.tipo === "foto" || p.tipo === "recorte" || p.tipo === "desenho" || p.tipo === "video" || curva) {
         var c = camadas[card.id + "/" + p.id];
         if (!c) throw erro("falta a imagem da peça " + p.id + " do card " + card.id);
         sec.replaceChild(imagem(c, esperas), div);

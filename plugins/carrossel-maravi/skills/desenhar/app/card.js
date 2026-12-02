@@ -49,8 +49,9 @@
   var CURVA_TRECHOS = 64; // a curva de tons é uma tabela com 65 pontos
   var CURVA_FORCA = 0.15; // realces ou sombras em ±1 sobem/descem o meio da sua metade em 15% (até 1/2π a curva só sobe)
   var SVG_NS = "http://www.w3.org/2000/svg";
+  var CURVA_MINIMA = 0.5; // graus: abaixo disso o texto é reto (a mesma conta do canva.py)
 
-  var estado = { alvo: null, filtros: 0, mascaras: 0, desenhos: 0 };
+  var estado = { alvo: null, filtros: 0, mascaras: 0, desenhos: 0, curvas: 0 };
   var porAlvo = new WeakMap(); // alvo -> {projeto} do último desenho nele (alvo que sai da página é esquecido)
 
   function erro(msg) {
@@ -241,8 +242,121 @@
     div.style.top = p.y + "px";
     div.style.width = p.l + "px";
     div.appendChild(blocoDeTexto(p, ctx));
+    if (emCurva(p)) desenharCurva(div, p, ctx);
     girar(div, p.rot);
     return div;
+  }
+
+  // ---------------------------------------------------------------- texto em curva
+
+  // Texto com `curva` (graus, -180 a 180): cada linha corre num arco de círculo. O arco da 1ª linha tem o
+  // comprimento da coluna (`l`) e abre `curva` graus; positivo sorri (o centro do círculo fica em cima), negativo
+  // franze (o centro fica embaixo). As outras linhas são arcos concêntricos, uma entrelinha abaixo. As letras
+  // ficam centradas no arco (dominant-baseline central), e a faixa de cada linha tem a altura da entrelinha,
+  // como na linha reta. A peça tem a largura da coluna e a altura da faixa toda (o que o `cm medir` grava);
+  // a caixa medida é a da tinta das letras. O `.texto` reto continua lá, invisível: é ele que se edita na tela.
+  function emCurva(p) {
+    return p.tipo === "texto" && Math.abs(p.curva || 0) >= CURVA_MINIMA;
+  }
+
+  function transformar(texto, t, marca) {
+    if (t.caixa === "alta" || (t.papel === "titulo" && marca.titulo_caixa === "alta")) return texto.toLocaleUpperCase("pt-BR");
+    if (t.papel === "titulo" && marca.titulo_caixa === "minusculas") return texto.toLocaleLowerCase("pt-BR");
+    return texto;
+  }
+
+  // [[{tr, t}]]: as linhas do texto (quebradas no \n), cada uma com os pedaços de cada trecho
+  function linhasDosTrechos(t, marca) {
+    var linhas = [[]];
+    (t.trechos || []).forEach(function (tr) {
+      transformar(tr.t || "", t, marca).split("\n").forEach(function (pedaco, i) {
+        if (i > 0) linhas.push([]);
+        if (pedaco) linhas[linhas.length - 1].push({ tr: tr, t: pedaco });
+      });
+    });
+    return linhas;
+  }
+
+  // a geometria dos arcos: raio de cada linha, o centro do círculo e a caixa da faixa toda (sem rotação)
+  function arcos(p, n) {
+    var theta = (Math.abs(p.curva) * Math.PI) / 180;
+    var sinal = p.curva > 0 ? 1 : -1; // 1: o centro em cima (sorri); -1: o centro embaixo (franze)
+    var lh = p.tam * (p.entrelinha == null ? 1.2 : p.entrelinha);
+    var r0 = p.l / theta;
+    var raios = [];
+    for (var i = 0; i < n; i++) raios.push(Math.max(lh / 2 + 1, r0 + sinal * i * lh)); // as linhas descem
+    var xs = [];
+    var ys = [];
+    raios.forEach(function (r) {
+      [r - lh / 2, r + lh / 2].forEach(function (rr) {
+        [-theta / 2, 0, theta / 2].forEach(function (f) {
+          xs.push(rr * Math.sin(f));
+          ys.push(sinal * rr * Math.cos(f));
+        });
+      });
+    });
+    var x0 = Math.min.apply(null, xs);
+    var x1 = Math.max.apply(null, xs);
+    var y0 = Math.min.apply(null, ys);
+    var y1 = Math.max.apply(null, ys);
+    return { theta: theta, sinal: sinal, raios: raios, cx: -x0, cy: -y0, l: x1 - x0, a: y1 - y0 };
+  }
+
+  function caminhoDoArco(g, r) {
+    var dx = r * Math.sin(g.theta / 2);
+    var dy = g.sinal * r * Math.cos(g.theta / 2);
+    // da ponta esquerda pra direita: por cima (franze) no sentido horário, por baixo (sorri) no anti-horário
+    return "M " + arred(g.cx - dx) + " " + arred(g.cy + dy) + " A " + arred(r) + " " + arred(r) + " 0 0 " +
+      (g.sinal > 0 ? 0 : 1) + " " + arred(g.cx + dx) + " " + arred(g.cy + dy);
+  }
+
+  function svgEl(nome, attrs) {
+    var e = document.createElementNS(SVG_NS, nome);
+    Object.keys(attrs || {}).forEach(function (k) {
+      e.setAttribute(k, attrs[k]);
+    });
+    return e;
+  }
+
+  function desenharCurva(div, p, ctx) {
+    var marca = ctx.marca;
+    div.classList.add("peca-curva");
+    var linhas = linhasDosTrechos(p, marca);
+    var g = arcos(p, linhas.length);
+    div.style.height = arred(g.a) + "px";
+    if (p.apoio === "sombra") {
+      var sombra = document.createElement("div");
+      sombra.className = "sombra sombra-curva";
+      sombra.style.opacity = String(SOMBRA_OPACIDADE);
+      sombra.style.filter = "blur(" + SOMBRA_RAIO + "px)";
+      div.appendChild(sombra);
+    }
+    var svg = svgEl("svg", { class: "curva", width: arred(g.l), height: arred(g.a),
+                             viewBox: "0 0 " + arred(g.l) + " " + arred(g.a) });
+    svg.style.left = arred(p.l / 2 - g.l / 2) + "px";
+    var ancora = { esq: ["0%", "start"], centro: ["50%", "middle"], dir: ["100%", "end"] }[p.alinhamento || "esq"];
+    linhas.forEach(function (linha, i) {
+      if (!linha.length) return;
+      var id = "cm-curva-" + ++estado.curvas;
+      svg.appendChild(svgEl("path", { id: id, d: caminhoDoArco(g, g.raios[i]), fill: "none" }));
+      var texto = svgEl("text", { class: "glifos", "font-size": p.tam, "dominant-baseline": "central" });
+      texto.style.letterSpacing = (p.espaco_letras || 0) + "em";
+      var caminho = svgEl("textPath", { href: "#" + id, startOffset: ancora[0], "text-anchor": ancora[1] });
+      linha.forEach(function (pedaco) {
+        var tr = pedaco.tr;
+        var f = fonteDaVoz(marca, tr.voz);
+        var span = svgEl("tspan", { fill: cor(marca, tr.cor || "texto_escuro") });
+        span.style.fontFamily = familiaCss(f.familia);
+        span.style.fontWeight = String(tr.peso == null ? f.peso : tr.peso);
+        span.style.fontStyle = tr.italico ? "italic" : "normal";
+        if (tr.sublinhado) span.setAttribute("text-decoration", "underline");
+        span.textContent = pedaco.t;
+        caminho.appendChild(span);
+      });
+      texto.appendChild(caminho);
+      svg.appendChild(texto);
+    });
+    div.appendChild(svg);
   }
 
   function pecaTarja(p, ctx) {
@@ -854,11 +968,27 @@
     var bloco = div.querySelector(".texto");
     var dentro = bloco.getBoundingClientRect();
     var t = p.tipo === "tarja" ? p.texto : p;
-    var rets = retangulosDoTexto(bloco);
-    var estoura = rets.some(function (r) {
-      return r.right > dentro.right + k || r.left < dentro.left - k;
-    });
-    var linhas = contarLinhas(rets, t.tam * (t.entrelinha == null ? 1.2 : t.entrelinha) * k);
+    var curvas = emCurva(p) ? div.querySelectorAll("svg.curva text") : null;
+    var rets, estoura, linhas;
+    if (curvas) {
+      // a tinta de cada linha do arco; estoura quando a linha é mais comprida que o arco dela (o resto some)
+      rets = Array.prototype.map.call(curvas, function (tx) {
+        return tx.getBoundingClientRect();
+      }).filter(function (r) {
+        return r.width > 0.5 && r.height > 0;
+      });
+      estoura = Array.prototype.some.call(curvas, function (tx) {
+        var arco = document.getElementById(tx.firstChild.getAttribute("href").slice(1));
+        return tx.getComputedTextLength() > arco.getTotalLength() + 1;
+      });
+      linhas = curvas.length;
+    } else {
+      rets = retangulosDoTexto(bloco);
+      estoura = rets.some(function (r) {
+        return r.right > dentro.right + k || r.left < dentro.left - k;
+      });
+      linhas = contarLinhas(rets, t.tam * (t.entrelinha == null ? 1.2 : t.entrelinha) * k);
+    }
     var ox = (fora.left - origem.left) / k;
     var oy = (fora.top - origem.top) / k;
     var largura = fora.width / k;
@@ -866,11 +996,19 @@
     var m;
     if (p.tipo === "tarja") {
       m = { x: ox, y: oy, l: largura, a: altura };
+    } else if (curvas) {
+      if (!rets.length) rets = [fora];
+      var cx0 = Math.min.apply(null, rets.map(function (r) { return r.left; }));
+      var cx1 = Math.max.apply(null, rets.map(function (r) { return r.right; }));
+      var cy0 = Math.min.apply(null, rets.map(function (r) { return r.top; }));
+      var cy1 = Math.max.apply(null, rets.map(function (r) { return r.bottom; }));
+      m = { x: (cx0 - origem.left) / k, y: (cy0 - origem.top) / k, l: (cx1 - cx0) / k, a: (cy1 - cy0) / k };
     } else {
       var x0 = rets.length ? Math.min.apply(null, rets.map(function (r) { return r.left; })) : dentro.left;
       var x1 = rets.length ? Math.max.apply(null, rets.map(function (r) { return r.right; })) : dentro.left;
       m = { x: (x0 - origem.left) / k, y: (dentro.top - origem.top) / k, l: (x1 - x0) / k, a: dentro.height / k };
     }
+    var tinta = curvas ? { x: m.x, y: m.y, l: m.l, a: m.a } : null; // sem rotação
     div.style.transform = antes;
     if (p.rot) m = caixaGirada(m.x, m.y, m.l, m.a, ox + largura / 2, oy + altura / 2, p.rot);
     return {
@@ -884,6 +1022,7 @@
       altura: arred(altura),
       ox: ox,
       oy: oy,
+      tinta: tinta,
     };
   }
 
@@ -932,7 +1071,14 @@
     var saida = [];
     cadaPeca(alvo, function (card, sec, div, p, escala) {
       var c;
-      if (p.tipo === "texto") {
+      if (p.tipo === "texto" && emCurva(p)) {
+        var mc = medirPeca(sec, div, p, escala());
+        var ti = mc.tinta;
+        var bx0 = Math.min(p.x, ti.x);
+        var by0 = Math.min(p.y, ti.y);
+        c = { x: arred(bx0), y: arred(by0), l: arred(Math.max(p.x + p.l, ti.x + ti.l) - bx0),
+              a: arred(Math.max(p.y + mc.altura, ti.y + ti.a) - by0) };
+      } else if (p.tipo === "texto") {
         c = { x: p.x, y: p.y, l: p.l, a: medirPeca(sec, div, p, escala()).altura };
       } else if (p.tipo === "tarja") {
         var m = medirPeca(sec, div, p, escala());

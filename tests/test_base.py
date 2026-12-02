@@ -224,7 +224,7 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
-                       ("referencia.md", 200), ("pecas.md", 170), ("repertorio.md", 600)):
+                       ("referencia.md", 200), ("pecas.md", 190), ("repertorio.md", 600)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 
