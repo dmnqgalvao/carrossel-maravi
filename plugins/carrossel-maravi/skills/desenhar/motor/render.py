@@ -149,8 +149,11 @@ class Sessao:
             s.medir(); s.png(destino); s.fundo_sem_texto("c1")
     """
 
-    def __init__(self, pasta_prj):
+    def __init__(self, pasta_prj, cards=None):
+        """`cards`: desenha estes (já com ids e padrões) no lugar dos do projeto, com a marca e as fotos dele
+        (os rascunhos dos três caminhos, o card guardado do gosto)."""
         self.pasta = os.path.abspath(pasta_prj)
+        self._cards = cards
         self._pw = None
         self._navegador = None
         self._paginas = {}  # escala -> página
@@ -162,6 +165,8 @@ class Sessao:
 
     def __enter__(self):
         dados = projeto.ler(self.pasta)
+        if self._cards is not None:
+            dados = dict(dados, cards=self._cards)
         m = marca.conferir_do_projeto(dados["marca"])
         _garantir_recortes(self.pasta, dados)
         _garantir_quadros(self.pasta, dados)

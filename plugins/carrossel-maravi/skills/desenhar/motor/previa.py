@@ -94,7 +94,7 @@ def gerar(pasta_prj):
         folha = os.path.join(destino, "folha.jpg")
         imagem_folha = _folha(cards, jpgs)
         gravar_por_troca(folha, lambda t: imagem_folha.save(t, "JPEG", quality=QUALIDADE))
-        guardar = set(os.path.basename(c) for c in jpgs) | {"folha.jpg"}
+        guardar = set(os.path.basename(c) for c in jpgs) | {"folha.jpg", "caminhos.jpg"}   # a dos três caminhos fica
         for nome in os.listdir(destino):
             antigo = os.path.join(destino, nome)
             if nome not in guardar and _JPG_DA_PREVIA.match(nome) and os.path.isfile(antigo) \

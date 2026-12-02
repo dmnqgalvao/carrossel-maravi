@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, canva, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
+from motor import (buscar, caminhos, canva, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
                    projeto, prova, referencia, render, repertorio, servidor, sistema, versao, video)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
@@ -139,6 +139,47 @@ def registrar_projeto(sub):
     p.add_argument("card")
     p.add_argument("peca")
     p.set_defaults(func=lambda a: projeto.remover_peca(a.prj, a.card, a.peca))
+
+
+def _caminhos(a):
+    _exigir_projeto(a.prj)
+    if a.acao == "salvar":
+        cards = caminhos.salvar(a.prj, a.nome, a.conceito, a.ideia, _arquivo_json(a.arquivo))
+        print("\n".join("%s: %s" % (a.nome, linha) for linha in projeto.ids(cards).splitlines()))
+    elif a.acao == "folha":
+        print(caminhos.folha(a.prj))
+    elif a.acao == "escolher":
+        print(caminhos.escolher(a.prj, a.nome))
+    elif a.json:
+        _mostrar(caminhos.listar(a.prj))
+    else:
+        print(caminhos.descrever(caminhos.listar(a.prj)))
+
+
+def registrar_caminhos(sub):
+    acoes = sub.add_parser("caminhos", help="três caminhos antes de compor (seguro, ousado, fora): só a capa e o card "
+                           "2 de cada; salvar, folha, escolher, listar").add_subparsers(dest="acao", required=True,
+                                                                                         metavar="ação")
+    p = acoes.add_parser("salvar", help="guarda (ou troca) um caminho com os 2 cards de um arquivo .json")
+    p.add_argument("prj")
+    p.add_argument("nome", choices=projeto.NOMES_CAMINHO)
+    p.add_argument("--conceito", required=True, help="a frase do conceito deste caminho")
+    p.add_argument("--ideia", required=True, metavar="objeto ou cena", help="a ideia visual deste caminho")
+    p.add_argument("--json", required=True, dest="arquivo", metavar="arquivo.json",
+                   help="a lista com a capa e o card 2, no formato dos cards do compor")
+    p.set_defaults(func=_caminhos)
+    p = acoes.add_parser("folha", help="desenha os caminhos lado a lado em previa/caminhos.jpg e imprime o caminho")
+    p.add_argument("prj")
+    p.set_defaults(func=_caminhos)
+    p = acoes.add_parser("escolher", help="grava o conceito e a ideia do caminho no projeto e imprime o arquivo com "
+                         "os 2 cards dele (o começo do cards.json)")
+    p.add_argument("prj")
+    p.add_argument("nome")
+    p.set_defaults(func=_caminhos)
+    p = acoes.add_parser("listar", help="os caminhos salvos e qual foi escolhido")
+    p.add_argument("prj")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_caminhos)
 
 
 def _marca_criar(a):
@@ -619,12 +660,23 @@ def registrar_versao(sub):
     p.set_defaults(func=_versao)
 
 
-REGISTRADORES = [registrar_projeto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
+REGISTRADORES = [registrar_projeto, registrar_caminhos, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
                  registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela,
                  registrar_versao]
 
 
+ACOES_CAMINHOS = ("salvar", "folha", "escolher", "listar")
+
+
+def _ordem_dos_caminhos(argv):
+    """`cm caminhos <prj> <ação>` também vale: vira `cm caminhos <ação> <prj>` (a ordem dos outros grupos)."""
+    if len(argv) >= 3 and argv[0] == "caminhos" and argv[1] not in ACOES_CAMINHOS and argv[2] in ACOES_CAMINHOS:
+        return [argv[0], argv[2], argv[1]] + argv[3:]
+    return argv
+
+
 def main(argv=None):
+    argv = _ordem_dos_caminhos(list(sys.argv[1:] if argv is None else argv))
     parser = argparse.ArgumentParser(prog="cm", description="carrossel maravi")
     sub = parser.add_subparsers(dest="comando", required=True, metavar="comando")
     for registrar in REGISTRADORES:

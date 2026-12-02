@@ -34,6 +34,8 @@ ALINHAMENTOS = ("esq", "centro", "dir")
 CAIXAS = ("normal", "alta")
 FORMAS = ("ret", "elipse", "linha")
 LADOS_DEGRADE = ("baixo", "cima", "esq", "dir")   # a borda da caixa da foto de onde o degradê parte
+NOMES_CAMINHO = ("seguro", "ousado", "fora")   # os três caminhos (rascunhos de capa e card 2) antes de compor
+CARDS_DO_CAMINHO = 2
 NOMES_PALETA = ("fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "acento", "acento2")
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -522,6 +524,7 @@ def validar(dados, exigir_ids=False):
     _checar(erros, "projeto", dados, "conceito", lambda v: isinstance(v, str), "precisa ser texto")
     _checar(erros, "projeto", dados, "ideia", lambda v: isinstance(v, str), "precisa ser texto")
     _checar(erros, "projeto", dados, "sem_ideia", lambda v: isinstance(v, str), "precisa ser texto")
+    _val_caminhos(erros, dados, exigir_ids)
     cards = dados.get("cards", [])
     if not isinstance(cards, list):
         erros.append("cards: precisa ser lista")
@@ -530,6 +533,34 @@ def validar(dados, exigir_ids=False):
     for i, c in enumerate(cards):
         _val_card(erros, "cards[%d]" % i, c, vistos, exigir_ids)
     return erros
+
+
+def _val_caminhos(erros, dados, exigir_ids=False):
+    """`caminhos`: {seguro|ousado|fora: {conceito, ideia, cards (os 2)}}; `caminho`: o escolhido ("" = nenhum)."""
+    caminhos = dados.get("caminhos", {})
+    if not isinstance(caminhos, dict):
+        erros.append("caminhos: precisa ser objeto {seguro, ousado, fora}")
+        caminhos = {}
+    for nome, c in caminhos.items():
+        cc = "caminhos.%s" % nome
+        if nome not in NOMES_CAMINHO:
+            erros.append("%s: o caminho é seguro, ousado ou fora" % cc)
+            continue
+        if not isinstance(c, dict):
+            erros.append("%s: precisa ser objeto {conceito, ideia, cards}" % cc)
+            continue
+        cheio = lambda v: isinstance(v, str) and bool(v.strip())
+        _checar(erros, cc, c, "conceito", cheio, "precisa ser texto, não vazio", obrigatorio=True)
+        _checar(erros, cc, c, "ideia", cheio, "precisa ser texto, não vazio", obrigatorio=True)
+        cards = c.get("cards")
+        if not isinstance(cards, list) or len(cards) != CARDS_DO_CAMINHO:
+            erros.append("%s.cards: precisa ser a lista dos %d cards (a capa e o card 2)" % (cc, CARDS_DO_CAMINHO))
+            continue
+        vistos = set()
+        for i, card in enumerate(cards):
+            _val_card(erros, "%s.cards[%d]" % (cc, i), card, vistos, exigir_ids)
+    _checar(erros, "projeto", dados, "caminho", lambda v: v == "" or (isinstance(v, str) and v in caminhos),
+            "precisa ser vazio ou o nome de um caminho salvo")
 
 
 # ---------------------------------------------------------------- padrões
@@ -581,46 +612,56 @@ def _preencher(dados):
     d.setdefault("conceito", "")
     d.setdefault("ideia", "")
     d.setdefault("sem_ideia", "")
+    d.setdefault("caminhos", {})
+    d.setdefault("caminho", "")
     d.setdefault("cards", [])
+    for c in d["caminhos"].values():
+        for card in c["cards"]:
+            _preencher_card(card)
     for card in d["cards"]:
-        card.setdefault("tipo", "")
-        card.setdefault("fundo", {"tipo": "cor", "cor": "fundo_claro"})
-        card.setdefault("pecas", [])
-        f = card["fundo"]
-        if f["tipo"] in ("foto", "video"):
-            f["enq"] = _enq(f.get("enq"))
-            f["trat"] = _trat(f.get("trat"))
-        if f["tipo"] == "video":
-            _padroes_video(f)
-        for p in card["pecas"]:
-            p.setdefault("rot", 0)
-            t = p["tipo"]
-            if t == "texto":
-                p.setdefault("a", 0)
-                _padroes_texto(p)
-            elif t == "foto":
-                p["enq"] = _enq(p.get("enq"))
-                p["trat"] = _trat(p.get("trat"))
-                p.setdefault("raio", 0)
-            elif t == "video":
-                p["enq"] = _enq(p.get("enq"))
-                p["trat"] = _trat(p.get("trat"))
-                p.setdefault("raio", 0)
-                _padroes_video(p)
-            elif t == "recorte":
-                p["enq"] = _enq(p.get("enq"))
-            elif t == "forma":
-                p.setdefault("cor", None)
-                p.setdefault("contorno", None)
-                p.setdefault("raio", 0)
-            elif t == "tarja":
-                p.setdefault("l", 0)
-                p.setdefault("a", 0)
-                p.setdefault("raio", 0)
-                p["pad"] = dict({"x": 24, "y": 12}, **(p.get("pad") or {}))
-                p.setdefault("ancora", "esq")
-                _padroes_texto(p["texto"])
+        _preencher_card(card)
     return d
+
+
+def _preencher_card(card):
+    """Os padrões do esquema num card (supõe card válido), no lugar."""
+    card.setdefault("tipo", "")
+    card.setdefault("fundo", {"tipo": "cor", "cor": "fundo_claro"})
+    card.setdefault("pecas", [])
+    f = card["fundo"]
+    if f["tipo"] in ("foto", "video"):
+        f["enq"] = _enq(f.get("enq"))
+        f["trat"] = _trat(f.get("trat"))
+    if f["tipo"] == "video":
+        _padroes_video(f)
+    for p in card["pecas"]:
+        p.setdefault("rot", 0)
+        t = p["tipo"]
+        if t == "texto":
+            p.setdefault("a", 0)
+            _padroes_texto(p)
+        elif t == "foto":
+            p["enq"] = _enq(p.get("enq"))
+            p["trat"] = _trat(p.get("trat"))
+            p.setdefault("raio", 0)
+        elif t == "video":
+            p["enq"] = _enq(p.get("enq"))
+            p["trat"] = _trat(p.get("trat"))
+            p.setdefault("raio", 0)
+            _padroes_video(p)
+        elif t == "recorte":
+            p["enq"] = _enq(p.get("enq"))
+        elif t == "forma":
+            p.setdefault("cor", None)
+            p.setdefault("contorno", None)
+            p.setdefault("raio", 0)
+        elif t == "tarja":
+            p.setdefault("l", 0)
+            p.setdefault("a", 0)
+            p.setdefault("raio", 0)
+            p["pad"] = dict({"x": 24, "y": 12}, **(p.get("pad") or {}))
+            p.setdefault("ancora", "esq")
+            _padroes_texto(p["texto"])
 
 
 # ---------------------------------------------------------------- operações
