@@ -529,6 +529,7 @@ def validar(dados, exigir_ids=False):
     _checar(erros, "projeto", dados, "conceito", lambda v: isinstance(v, str), "precisa ser texto")
     _checar(erros, "projeto", dados, "ideia", lambda v: isinstance(v, str), "precisa ser texto")
     _checar(erros, "projeto", dados, "sem_ideia", lambda v: isinstance(v, str), "precisa ser texto")
+    _val_revisao(erros, dados)
     _val_caminhos(erros, dados, exigir_ids)
     cards = dados.get("cards", [])
     if not isinstance(cards, list):
@@ -538,6 +539,48 @@ def validar(dados, exigir_ids=False):
     for i, c in enumerate(cards):
         _val_card(erros, "cards[%d]" % i, c, vistos, exigir_ids)
     return erros
+
+
+REVISAO_CAMPOS = ("achou", "mudou", "mais_fraco", "quando")
+REVISAO_TETO = 400   # letras de cada campo da revisão: é um campo curto
+
+
+def _val_revisao(erros, dados):
+    """`revisao`: o que a revisão de diretora de arte achou e mudou ({achou, mudou, mais_fraco, quando}, textos curtos)."""
+    if "revisao" not in dados:
+        return
+    v = dados["revisao"]
+    if not isinstance(v, dict):
+        erros.append("revisao: precisa ser objeto {achou, mudou, mais_fraco, quando}")
+        return
+    for k in v:
+        if k not in REVISAO_CAMPOS:
+            erros.append("revisao.%s: campo desconhecido (use %s)" % (k, ", ".join(REVISAO_CAMPOS)))
+    for k in REVISAO_CAMPOS:
+        _checar(erros, "revisao", v, k, lambda x: isinstance(x, str) and len(x) <= REVISAO_TETO,
+                "precisa ser texto de até %d letras" % REVISAO_TETO)
+
+
+@_travado
+def anotar_revisao(pasta, **campos):
+    """Grava no projeto o que a revisão achou e mudou (só os campos que vierem; texto vazio apaga o campo)."""
+    dados = ler(pasta)
+    revisao = dict(dados.get("revisao") or {})
+    for k, v in campos.items():
+        if v is None:
+            continue
+        if not isinstance(v, str):
+            raise ErroProjeto("revisao.%s: precisa ser texto" % k)
+        v = " ".join(v.split())
+        if len(v) > REVISAO_TETO:
+            raise ErroProjeto("revisao.%s: passou de %d letras: diga em uma ou duas frases" % (k, REVISAO_TETO))
+        if v:
+            revisao[k] = v
+        else:
+            revisao.pop(k, None)
+    dados["revisao"] = revisao
+    gravar(pasta, dados)
+    return revisao
 
 
 def _val_caminhos(erros, dados, exigir_ids=False):

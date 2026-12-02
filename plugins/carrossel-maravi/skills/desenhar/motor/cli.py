@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, caminhos, canva, colagem, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, objeto, origens, previa,  # noqa: E402
+from motor import (buscar, caminhos, canva, colagem, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, objeto, origens, previa, revisar,  # noqa: E402
                    projeto, prova, referencia, render, repertorio, servidor, sistema, versao, video)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
@@ -773,9 +773,39 @@ def registrar_colagem(sub):
     p.set_defaults(func=_colagem)
 
 
+def _revisar(a):
+    _exigir_projeto(a.prj)
+    if any(v is not None for v in (a.achou, a.mudou, a.mais_fraco)):
+        import datetime
+        r = projeto.anotar_revisao(a.prj, achou=a.achou, mudou=a.mudou, mais_fraco=a.mais_fraco,
+                                   quando=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
+        if a.json:
+            _mostrar(r)
+        else:
+            print("revisão gravada no projeto: " + "; ".join("%s: %s" % (k.replace("_", " "), v) for k, v in r.items()
+                                                             if k != "quando"))
+        return
+    r = revisar.rodar(a.prj)
+    if a.json:
+        _mostrar(r)
+    else:
+        print(revisar.formatar(a.prj, r))
+
+
+def registrar_revisar(sub):
+    p = sub.add_parser("revisar", help="revisão de diretora de arte antes de mostrar: folha previa/revisao.jpg e os "
+                       "números (escala, texto, arranjo repetido, ideia, capa no feed)")
+    p.add_argument("prj")
+    p.add_argument("--achou", metavar="texto", help="grava no projeto o que a revisão achou (uma frase)")
+    p.add_argument("--mudou", metavar="texto", help="grava no projeto o que a revisão mudou (uma frase)")
+    p.add_argument("--mais-fraco", dest="mais_fraco", metavar="card", help="grava qual foi o card mais fraco")
+    p.add_argument("--json", action="store_true", help="a saída em JSON")
+    p.set_defaults(func=_revisar)
+
+
 REGISTRADORES = [registrar_projeto, registrar_caminhos, registrar_gosto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
                  registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela,
-                 registrar_versao, registrar_recorte, registrar_colagem]
+                 registrar_versao, registrar_recorte, registrar_colagem, registrar_revisar]
 
 
 ACOES_CAMINHOS = ("salvar", "folha", "escolher", "listar")

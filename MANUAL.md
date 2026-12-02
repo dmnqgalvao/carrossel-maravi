@@ -81,6 +81,18 @@ Na tela, ao lado do card aberto (no canto de cima, à direita), tem **♥ gostei
 
 Isso fica guardado só no seu computador, por marca, e o Claude olha antes de rabiscar os próximos caminhos: o que você gostou puxa, o que não gostou não volta. Pra ver tudo que marcou, peça "mostra o meu gosto da marca X".
 
+### Título em curva, objeto recortado, colagem
+
+Três peças pra sair do retângulo, que você pede com as suas palavras:
+
+- **Título em curva:** "faz o título em curva", "a palavra abraçando o prato", "curva pra cima". O texto corre num arco (pra cima, como um sorriso, ou pra baixo, como um arco-íris). Na tela, a aba texto tem o deslizante **curva**; dois cliques ainda editam o texto (ele aparece reto enquanto você escreve). Vai melhor em título curto, de uma ou duas linhas. No Canva ele chega como imagem: pra mudar a palavra lá, escreva de novo e use Efeitos › Curvar.
+- **Objeto recortado:** "recorta a xícara da foto 2", "tira o fundo do produto", "o livro saindo do card". O Claude recorta só o objeto (no Mac, com o mesmo recurso do "recortar objeto" do app Fotos; nos outros computadores, com um modelo pequeno que ele baixa na primeira vez) e põe ele no card como uma figura que você move, aumenta, gira e muda de camada na tela. Se ele pegou o objeto errado, diga qual ("a xícara da esquerda").
+- **Colagem:** "faz uma colagem com essas fotos", "as fotos jogadas na mesa", "em pilha", "em diagonal". Fotos e recortes sobrepostos, levemente tortos, sem fita adesiva nem moldura de polaroid (só se a sua marca usar). São três jeitos (espalhada, pilha, diagonal) e "outra colagem" sorteia outro arranjo. Serve pra bastidor, coleção, "o que tem dentro", várias provas juntas; não serve quando cada foto precisa ser lida sozinha.
+
+### A revisão antes de te mostrar
+
+Antes de mostrar, o Claude faz uma revisão de diretora de arte: olha os cards lado a lado e a capa no tamanho do feed, se pergunta se a capa para o dedo, se o ritmo alterna, se tem um momento de surpresa e se o último card fecha, escolhe o card mais fraco e refaz. Quando te mostra, ele diz numa linha o que a revisão mudou.
+
 ## 3. A marca
 
 Uma marca é salva uma vez e vale pra todos os carrosséis dela. O que informar:
@@ -165,7 +177,7 @@ Do lado esquerdo, em cima, ficam os cards em miniatura; no meio, o card aberto; 
 O que dá pra fazer:
 
 - **Cards:** arraste uma miniatura pra trocar a ordem. Passando o mouse aparecem "duplicar" e "apagar" (apagou sem querer? clique em "desfazer" no aviso que aparece). O **+** no fim cria um card vazio ou duplica o aberto.
-- **Peças:** clique numa peça pra selecionar. Arraste pra mover, puxe as alças pra aumentar (com Shift a proporção fica), ou use as setas do teclado (com Shift anda mais). Na foto é como no Canva: puxar um **canto** aumenta ou diminui a foto inteira, sem cortar nada do que aparece; puxar um **lado** corta (ou mostra mais da foto daquele lado), sem a foto sair do lugar, até a borda da foto. As linhas tracejadas rosa são a margem e o limite acima da assinatura. Arrastando, quando a peça chega no meio do card (na horizontal ou na vertical) ela encaixa e aparece uma linha rosa confirmando; o mesmo quando encosta na margem. Segure Cmd (Ctrl no Windows) pra arrastar sem encaixar.
+- **Peças:** clique numa peça pra selecionar. Arraste pra mover, puxe as alças pra aumentar (com Shift a proporção fica), ou use as setas do teclado (com Shift anda mais). A bolinha acima da peça gira (com Shift, de 15 em 15 graus). Na foto é como no Canva: puxar um **canto** aumenta ou diminui a foto inteira, sem cortar nada do que aparece; puxar um **lado** corta (ou mostra mais da foto daquele lado), sem a foto sair do lugar, até a borda da foto. As linhas tracejadas rosa são a margem e o limite acima da assinatura. Arrastando, quando a peça chega no meio do card (na horizontal ou na vertical) ela encaixa e aparece uma linha rosa confirmando; o mesmo quando encosta na margem. Segure Cmd (Ctrl no Windows) pra arrastar sem encaixar.
 - **Mandar uma peça pra frente ou pra trás:** com a peça selecionada, os botões **camada** embaixo do card: **avançar** e **recuar** passam uma camada; **pra frente** e **pra trás** levam pra frente ou pra trás de tudo. No teclado, como no Canva: Cmd+] e Cmd+[ (uma camada), Cmd+Option+] e Cmd+Option+[ (tudo); no Windows, Ctrl e Alt. A pessoa recortada da foto vai junto, sempre por cima da foto dela.
 - **Texto:** dois cliques no texto pra escrever ali mesmo; Enter quebra a linha, Esc cancela, clicar fora confirma. Na aba texto você muda tamanho, peso, cor (só as da marca), alinhamento e o destaque (sublinhado, marca-texto, negrito). Selecionando uma palavra, o destaque vale só pra ela. Dois deslizantes mexem no respiro do texto inteiro (também o de dentro da tarja): **espaço entre letras** afasta ou aproxima as letras (de -0,05 a 0,3; 0 é o normal da fonte) e **espaço entre linhas** afasta ou aproxima as linhas (de 0,8 a 2; o normal é 1,2). O card muda enquanto você arrasta, e Cmd+Z desfaz.
 - **Frase dentro de uma caixa de cor (tarja):** na aba texto, **separar caixa e texto** vira duas peças no mesmo lugar, que você move, apaga e muda de camada uma sem a outra; **tirar o fundo** apaga a caixa e deixa só o texto. Cmd+Z volta a tarja inteira.
@@ -182,7 +194,7 @@ O que a tela não faz (é na conversa): criar ou mudar a marca, trocar fonte, de
 
 ## 8. O que o plugin confere sozinho
 
-Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Erro ele corrige. Aviso ele corrige ou te explica por que deixou.
+Antes de te mostrar, ele passa o carrossel por uma lista de regras de design. Só três coisas são erro, e erro ele corrige sempre: texto em cima de rosto, letra de texto pequena demais e texto sem contraste. O resto é aviso, e aviso é decisão de design: quando foi de propósito ele deixa e te diz por quê numa linha; quando foi descuido, corrige.
 
 - texto em cima de rosto
 - texto em cima da parte movimentada da foto

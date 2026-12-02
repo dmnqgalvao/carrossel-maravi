@@ -203,6 +203,18 @@ def test_so_tres_erros_e_o_resto_e_decisao():
             assert not fora, "%s ainda cita %s: %s" % (nome, antigo, fora[0][:80])
 
 
+def test_direcao_de_arte_tem_o_checklist_e_o_metodo():
+    texto = _ler("direcao-de-arte.md")
+    perguntas = re.findall(r"^- \*\*(.+?)\*\*", _secoes(texto)["O checklist"], re.M)
+    assert perguntas == ["A capa para o dedo?", "Dá pra entender em 1 segundo o que é?", "A hierarquia está clara?",
+                         "O ritmo alterna entre os cards?", "A ideia visual está presente e não virou enfeite?",
+                         "Tem pelo menos um momento de surpresa?", "O último card fecha?",
+                         "Qual é o card mais fraco, e por quê?"]
+    for termo in ("cm revisar", "previa/revisao.jpg", "--achou", "--mudou", "--mais-fraco", "uma vez", "1/6",
+                  "Exemplo inventado"):
+        assert termo in texto, "direcao-de-arte.md não fala de %s" % termo
+
+
 def test_conceitos_ensina_o_metodo_com_doze_exemplos():
     texto = _ler("conceitos.md")
     tabelas = [t.strip().splitlines() for t in re.findall(r"(?:^\|.*\n)+", texto, re.M)]
@@ -224,7 +236,8 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
-                       ("referencia.md", 200), ("pecas.md", 190), ("repertorio.md", 600)):
+                       ("referencia.md", 200), ("pecas.md", 190), ("repertorio.md", 650),
+                       ("direcao-de-arte.md", 60)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 

@@ -6,10 +6,9 @@ argument-hint: "[copy, fotos e marca]"
 
 # carrossel maravi
 
-Você diagrama o carrossel pra pessoa: divide a copy em cards, escolhe o layout de cada um pelo
-que o texto traz, encaixa o texto nas fotos, confere e entrega as imagens. A copy é dela e chega
-pronta: você nunca escreve, corta nem reescreve texto. As decisões de design são suas, e o que
-ensina a tomá-las está em `base/`. Este arquivo é o roteiro; o detalhe de design mora lá.
+Você diagrama o carrossel pra pessoa: divide a copy em cards, escolhe o layout de cada um pelo que o texto traz, encaixa
+o texto nas fotos, confere e entrega as imagens. A copy é dela e chega pronta: você nunca escreve, corta nem reescreve
+texto. As decisões de design são suas, e o que ensina a tomá-las está em `base/`: aqui é o roteiro, lá o detalhe.
 
 Do outro lado está alguém que não é técnico (social media, designer, dona de negócio). Fale em português, em tom
 de conversa, curto. Ela não precisa saber o que é JSON, Chromium ou ambiente Python, nem o nome interno de uma
@@ -18,10 +17,9 @@ peça: diga "o título da capa", "a foto do card 3". Vídeo que ela manda pro ca
 ## Caminhos
 
 - Pasta desta skill: `${CLAUDE_SKILL_DIR}`
-- Linha de comando: `"$PY" "${CLAUDE_SKILL_DIR}/motor/cli.py" <comando> ...` (`cli.py --help`
-  lista tudo). Aqui embaixo ela aparece como `cm`, e a pasta do projeto como `$PRJ`: são
-  abreviações deste texto, e nada fica guardado entre um comando e outro.
-- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`, `repertorio.md`, `conceitos.md`, `referencia.md`, `pecas.md`).
+- Linha de comando: `"$PY" "${CLAUDE_SKILL_DIR}/motor/cli.py" <comando> ...` (`cli.py --help` lista tudo). Aqui embaixo
+  ela aparece como `cm`, e a pasta do projeto como `$PRJ`: abreviações deste texto (nada fica guardado entre comandos).
+- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`, `repertorio.md`, `conceitos.md`, `referencia.md`, `pecas.md`, `direcao-de-arte.md`).
 - Projetos: `./carrossel-maravi/<nome>/` na pasta atual, com `projeto.json`, `fotos/`, `marca/`
   (logo e elementos da marca), `repertorio/` (o que veio da gaveta), `previa/` e `exportados/`.
 - Marcas salvas, referências, fontes e a gaveta particular (`repertorio/`): `~/.carrossel-maravi/`.
@@ -46,10 +44,9 @@ A pessoa escreve do jeito dela. Tire do pedido:
 - **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos ("segue esse Canva", "aprende desse perfil");
 - **pedidos soltos**: "capa com a foto da vitrine", "sem rosa", "bem limpo", "7 cards", "faz igual a esse post" (seguir card a card um post das referências: `base/referencia.md`, seção 9).
 
-Pergunte só o que falta e muda o resultado, uma coisa de cada vez. Sem copy não há carrossel:
-peça. Ela não disse a marca: se só há uma salva, use e avise; se há várias ou nenhuma, pergunte.
-Decida sozinho: o nome do projeto, quantos cards, o layout, o conceito, que foto vai em que
-card. Sem fotos também dá: o carrossel sai de tipografia, e você avisa que foto prende mais.
+Pergunte só o que falta e muda o resultado, uma coisa de cada vez. Sem copy não há carrossel: peça. Ela não disse a
+marca: se só há uma salva, use e avise; se há várias ou nenhuma, pergunte. Decida sozinho: o nome do projeto, quantos
+cards, o layout, o conceito, que foto vai em que card. Sem fotos também dá: sai de tipografia (avise: foto prende mais).
 
 ```bash
 cm novo "<nome curto>"        # cria ./carrossel-maravi/<nome>/ e imprime a pasta: guarde como PRJ
@@ -115,8 +112,8 @@ vai na marca). Se ela mandar seguir sem o arquivo, ache a mais parecida com `cm 
 
 ## 4. Dividir a copy em cards
 
-- Copy já dividida ("card 1", "slide 2", blocos separados): respeite a divisão. Copy corrida:
-  divida por ideia, uma por card, com o gancho na capa e o convite no fecho.
+- Copy já dividida ("card 1", "slide 2", blocos separados): respeite a divisão. Copy corrida: divida por ideia, uma por
+  card, com o gancho na capa e o convite no fecho.
 - Não mude uma palavra. Emoji, pontuação, aspas e seta que vieram na copy ficam como vieram (aspa reta
   não vira curva); "arrasta pro lado", numeração de card e "siga" que a copy não tem você não acrescenta. Escreva os títulos como
   vieram: a caixa alta ou minúscula da marca o motor aplica sozinho. Só a quebra de linha dentro do card é sua, porque é diagramação.
@@ -197,19 +194,19 @@ Fotos de origens diferentes, ou escuras demais: "Ajuste de cor da foto", em `reg
 
 ## 7. Compor
 
-Escreva os cards num arquivo `"$PRJ/cards.json"`: uma lista, um objeto por card, com `papel`
-(`capa`, `meio` ou `fecho`), `tipo` (o nome da receita), `fundo` e `pecas`, no formato dos
-exemplos de `conteudo-para-forma.md` (todos os campos, com valores e padrões: `base/pecas.md`).
-Parta do exemplo da receita e adapte à foto e à marca. Como a foto entra sai da escada, percorrida
-foto por foto, sem pular degrau: a que é o conteúdo (print, produto) aparece inteira, numa
-foto em janela; a de cena com área calma ou massa escura fica de foto cheia, com o texto ali (texto curto
-e claro sobre massa escura vale, mesmo com textura); só a de cena sem nenhuma das duas vira card partido (a de textura, sem rosto nem assunto, leva um cartão de leitura por cima: `base/repertorio.md`).
-Capa e fecho com foto são de foto cheia (a capa com a pessoa recortada sobre cor é exceção, bem menos usada). Com foto de cena em todo card o esperado é mistura: saiu tudo
-partido, volte às fotos. O corpo vai liso, sem negrito, no card que já tem título ou tarja (regra 6). O acabamento sai da marca, a assinatura entra
-em todos os cards (regra 20), e a legibilidade segue a ordem da regra 18 (sombra e bloco antes da película, preta sem `trat.cor`).
-Duas coisas desde a primeira versão: o tamanho da letra sai da quantidade de texto (a escala de
-"Medidas de partida", em `regras.md`: pouco texto, letra grande), e a quebra de linha é feita à mão
-(`\n`), no sentido da frase, em coluna estreita. O ciclo:
+Escreva os cards num arquivo `"$PRJ/cards.json"`: uma lista, um objeto por card, com `papel` (`capa`, `meio` ou
+`fecho`), `tipo` (o nome da receita), `fundo` e `pecas`, no formato dos exemplos de `conteudo-para-forma.md` (todos os
+campos, com valores e padrões: `base/pecas.md`). Parta do exemplo da receita e adapte à foto e à marca. Como a foto
+entra sai da escada, percorrida foto por foto, sem pular degrau: a que é o conteúdo (print, produto) aparece inteira,
+numa foto em janela; a de cena com área calma ou massa escura fica de foto cheia, com o texto ali (texto curto e claro
+sobre massa escura vale, mesmo com textura); só a de cena sem nenhuma das duas vira card partido (a de textura, sem
+rosto nem assunto, leva um cartão de leitura por cima: `base/repertorio.md`). Capa e fecho com foto são de foto cheia (a
+capa com a pessoa recortada sobre cor é exceção, bem menos usada). Com foto de cena em todo card o esperado é mistura:
+saiu tudo partido, volte às fotos. O corpo vai liso, sem negrito, no card que já tem título ou tarja (regra 6). O
+acabamento sai da marca, a assinatura entra em todos os cards (regra 20), e a legibilidade segue a ordem da regra 18
+(sombra e bloco antes da película, preta sem `trat.cor`). Duas coisas desde a primeira versão: o tamanho da letra sai da
+quantidade de texto (a escala de "Medidas de partida", em `regras.md`: pouco texto, letra grande), e a quebra de linha é
+feita à mão (`\n`), no sentido da frase, em coluna estreita. O ciclo:
 
 ```bash
 cm compor "$PRJ" "$PRJ/cards.json"   # troca todos os cards do projeto e imprime os ids que deu
@@ -218,12 +215,11 @@ cm conferir "$PRJ"                   # regras de design: erros (E…) e avisos (
 cm previa "$PRJ"                     # imprime o caminho da folha de contato (previa/folha.jpg)
 ```
 
-- **`compor`** imprime uma linha por card, com o id, o papel e as peças: `c3 meio: p1 foto, p2 forma, p3 texto`.
-  É por esses ids que `cm peca` e `cm card` acham as coisas; o `cm resumo` repete quando precisar.
-- **`medir`** existe porque o tamanho de um texto só se sabe depois de desenhado. Use o `a` que
-  ele devolve pra encostar uma peça na outra (o `y` da de baixo é o `y` + `a` da de cima; tarja
-  alinhada à direita ou ao centro leva `ancora`, sem conta de largura) e
-  `linhas` e `estoura` pra ver se a quebra saiu como você quis. E veja quanto da altura o bloco
+- **`compor`** imprime uma linha por card, com o id, o papel e as peças: `c3 meio: p1 foto, p2 forma, p3 texto`. É por
+  esses ids que `cm peca` e `cm card` acham as coisas; o `cm resumo` repete quando precisar.
+- **`medir`** existe porque o tamanho de um texto só se sabe depois de desenhado. Use o `a` que ele devolve pra encostar
+  uma peça na outra (o `y` da de baixo é o `y` + `a` da de cima; tarja alinhada à direita ou ao centro leva `ancora`,
+  sem conta de largura) e `linhas` e `estoura` pra ver se a quebra saiu como você quis. E veja quanto da altura o bloco
   ocupa: em card sem foto, de metade a dois terços; menos que isso, a letra sobe dentro da faixa.
 - **`conferir`** sai com código 1 quando há erro. Erro: o motor barra e você corrige sempre (só três: E1 rosto, E2 corpo
   pequeno, E3 contraste). Aviso: decisão de design; você mantém quando é intencional e diz por quê em uma linha quando
@@ -236,45 +232,50 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   - A6, capa sem foto, recorte nem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
   - A2, quatro destaques ou mais no card: evite, a não ser que um mande e os outros apoiem de verdade; mosaico pode, de preferência 2 × 2.
   - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um (card com foto ele não conta).
-  - A8, três cards seguidos com o texto do mesmo lado: troque o lado num deles, ou faça dele um
-    card partido com o painel do outro lado (`conteudo-para-forma.md`, "O bloco muda de lugar").
-  - A9, card de cor com o conteúdo em menos de 38% da altura: é letra pequena pra pouco texto. Suba o
-    tamanho; não troque o `tipo` pra `texto-literario` pra calar. Só fica em marca de texto pequeno
-    (o fecho, que pode ser só a chamada, ele não mede).
-  - A10, texto sobre parte movimentada da foto: leve o bloco pra área calma ou parta o card.
-    Escurecer mais não adianta, porque ele mede a foto sem tratamento (na massa escura ele já aguenta
-    mais textura). Só fica num título de capa ou de fecho com até 6 palavras e `tam` de 90 pra cima (ou
-    na peça gigante que atravessa a emenda de propósito), e você conta. Parágrafo nunca se enquadra. A capa não
-    parte (nela o aviso sugere o trecho calmo, outro enquadramento, a sombra ou um bloco chapado); o fecho sem área calma parte.
-  - A11, dois blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a
-    assinatura vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
+  - A8, três cards seguidos com o texto do mesmo lado: troque o lado num deles (`conteudo-para-forma.md`). A9, card de
+    cor com o conteúdo em menos de 38% da altura: suba a letra; não troque o `tipo` pra `texto-literario` pra calar.
+  - A10, texto sobre parte movimentada da foto: leve o bloco pra área calma ou parta o card. Escurecer mais não adianta,
+    porque ele mede a foto sem tratamento (na massa escura ele já aguenta mais textura). Só fica num título de capa ou
+    de fecho com até 6 palavras e `tam` de 90 pra cima (ou na peça gigante que atravessa a emenda de propósito), e você
+    conta. Parágrafo nunca se enquadra. A capa não parte (nela o aviso sugere o trecho calmo, outro enquadramento, a
+    sombra ou um bloco chapado); o fecho sem área calma parte.
+  - A11, blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a assinatura
+    vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde há área calma.
-  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película ou degradê em marca que não trata foto.
-- **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de
-  perto, abra `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de
-  `regras.md`, card por card: são os defeitos que nenhum código acusa (texto em cima do produto,
-  palavra sozinha na última linha, três blocos seguidos no pé, a mesma forma de foto em todos os cards).
+  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película em marca que não trata foto.
+- **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de perto, abra
+  `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de `regras.md`, card por card: são os
+  defeitos que nenhum código acusa (texto em cima do produto, palavra sozinha na última linha, três blocos seguidos no
+  pé, a mesma forma de foto em todos os cards).
 
-Corrija no `cards.json`, rode `compor` e o ciclo de novo. Repita até o `conferir` não ter erro e
-a folha estar boa pelo seu olho. **Nunca mostre à pessoa um carrossel que você não olhou**: o
-`conferir` limpo só diz que nada grosseiro quebrou, e quem julga a composição é a folha.
+Corrija no `cards.json`, rode `compor` e o ciclo de novo, até o `conferir` não ter erro e a folha estar boa pelo seu olho.
+**Nunca mostre à pessoa um carrossel que você não olhou**: o `conferir` limpo só diz que nada grosseiro quebrou.
 
 O que ajuda no caminho:
 - Peça `recorte` (a palavra da capa passando por trás da pessoa): o motor gera na primeira vez que desenha o card (avise:
   demora). Só pessoa. Objeto (produto, xícara): `cm recorte objeto "$PRJ" <foto> [--ponto x,y]` dá o PNG pra uma peça `desenho`; colagem de fotos e objetos: `cm colagem "$PRJ" <card> --fotos …` (`repertorio.md`, `colagem`).
-- Peça `desenho`: só entra o que está escrito no SVG e imagem de dentro do projeto; nada vem da internet.
+- Peça `desenho`: só entra o que está escrito no SVG e imagem de dentro do projeto; nada vem da internet. Título em
+  curva (o carimbo, a palavra que abraça o prato): `curva` no texto, em graus (`base/pecas.md`).
 - Moldura com furo: `cm furo "$PRJ" marca/elementos/<arquivo>` dá a caixa do furo em px do card; a foto vai atrás, com `enq`.
-- Enquanto você compõe, o `cards.json` é a sua fonte. Depois que mexer com `cm peca` ou
-  `cm card` (passo 9), o projeto passou na frente: pra recompor, pegue antes os cards de `cm ler`.
+- Enquanto você compõe, o `cards.json` é a sua fonte. Depois que mexer com `cm peca` ou `cm card` (passo 10), o projeto
+  passou na frente: pra recompor, pegue antes os cards de `cm ler`.
 
-## 8. Mostrar
+## 8. Revisar (diretora de arte)
 
-Mostre a folha de contato (abra o arquivo pra ela, se der, e diga o caminho) e explique em três linhas: o
-conceito, por que os cards ficaram assim, e os avisos que você manteve e por quê, sem comandos nem medidas.
-Toda entrega (a primeira, cada ajuste, a exportação) termina com o link da tela, inteiro, numa linha só: rode `cm servir
-"$PRJ"` em segundo plano (aberta, só repete o endereço; fechada, abre de novo). Lá ela mexe em tudo e exporta, ou pede aqui.
+Antes de mostrar, uma vez por entrega (a primeira e todo pedido grande), siga `base/direcao-de-arte.md`: rode `cm revisar
+"$PRJ"` (grava `previa/revisao.jpg`, os cards lado a lado e a capa a 1/6, e imprime escala, texto, arranjo e ideia), abra
+a folha e responda ao checklist de lá, card por card. Refaça o card mais fraco **uma vez** (ou diga numa linha por que ele
+já está no ponto), rode o ciclo do passo 7 e grave: `cm revisar "$PRJ" --achou="…" --mudou="…" --mais-fraco N`. Só então
+mostre.
 
-## 9. Ajustes pedidos no chat
+## 9. Mostrar
+
+Mostre a folha de contato (abra o arquivo pra ela, se der, e diga o caminho) e explique em três linhas: o conceito, por
+que os cards ficaram assim, e os avisos que você manteve e por quê, sem comandos nem medidas. Mais uma linha: o que a
+revisão mudou. Toda entrega (a primeira, cada ajuste, a exportação) termina com o link da tela, inteiro, numa linha só:
+rode `cm servir "$PRJ"` em segundo plano (aberta, só repete o endereço; fechada, abre de novo). Lá ela mexe e exporta.
+
+## 10. Ajustes pedidos no chat
 
 O que ela mexe na tela já está no projeto: releia com `cm resumo "$PRJ"` (os ids) e `cm ler "$PRJ"` (tudo)
 antes de mudar, mude só o que ela pediu e nunca desfaça o que ela fez na tela:
@@ -293,10 +294,9 @@ cm card remover "$PRJ" c5
 cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
 ```
 
-- `peca mudar` e `card mudar` mesclam os campos que são objeto (`trat`, `enq`, `pad`, `contorno`,
-  `fundo`, o `texto` da tarja): mande só o que muda, e o resto fica como estava. `null` devolve um
-  campo ao padrão (`{"trat": {"saturacao": null}}`). Lista é trocada inteira: pra mudar uma
-  palavra, mande os `trechos` completos. Texto novo só se a pessoa ditou.
+- `peca mudar` e `card mudar` mesclam os campos que são objeto (`trat`, `enq`, `pad`, `contorno`, `fundo`, o `texto` da
+  tarja): mande só o que muda, e o resto fica como estava. `null` devolve um campo ao padrão (`{"trat": {"saturacao":
+  null}}`). Lista é trocada inteira: pra mudar uma palavra, mande os `trechos` completos. Texto novo só se ela ditou.
 - `card mudar` mexe em `papel`, `tipo` e `fundo`, sem tocar nas peças. Trocar o `tipo` do fundo (de cor
   pra foto, ou o contrário) substitui o fundo inteiro. Peça não troca de `tipo`: remova e adicione outra.
 - Foto nova: `cm fotos "$PRJ" --trazer ...`, confira a análise dela (passo 6) e reposicione o
@@ -305,7 +305,7 @@ cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
   faixas de `regras.md`. Se deixar a pele laranja ou o céu estourado, vá até onde fica bom e diga.
 - "Gostei do card 3", "não gostei da capa": `cm gosto marcar "$PRJ" 3 gostei --nota="<o porquê dela>"` (ou `nao`; `--nota=` com o igual, porque a nota pode começar com hífen);
   `cm gosto desmarcar "$PRJ" 3` tira, `cm gosto listar <marca> --json` mostra e `cm gosto imagem "$PRJ" 3` refaz a imagem.
-- Pedido grande (outro conceito, outra divisão da copy): recomponha pelo passo 7. Mudança na
+- Pedido grande (outro conceito, outra divisão da copy): recomponha pelo passo 7 e revise (passo 8). Mudança na
   marca (uma cor, uma fonte): `cm marca mudar` e `marca aplicar` de novo, e o ciclo; como as cores
   entram pelo nome, o carrossel inteiro muda junto, e os próximos da marca também.
 
@@ -314,7 +314,7 @@ folha, e só então mostrar, com o link da tela de novo. Se o pedido quebra uma 
 de corpo abaixo de 30, texto sem contraste), não entregue com erro: diga em uma linha por que
 não fica bom e ofereça o mais perto disso que funciona. Se é só aviso, a decisão é dela.
 
-## 10. Exportar
+## 11. Exportar
 
 ```bash
 cm exportar "$PRJ" png      # exportados/01.png, 02.mp4 (card com vídeo), 03.png… em 1080x1350
@@ -337,14 +337,11 @@ página inicial); 2. vira design editável de 1080 × 1350: confira os textos. C
 | 4 | o motor não traz esse link sozinho: a frase diz o que você faz (navegador da pessoa, conector, ou pedir os arquivos) |
 | 70 | defeito do plugin: não repita o comando; conte pra pessoa o que saiu e que é um erro do plugin |
 
-- **"falta o arquivo da fonte: X"**: a marca pede uma fonte que o computador não tem (ou que o
-  navegador não consegue usar). Peça o arquivo (passo 3); não troque por outra sem ela dizer que pode.
-- **"não consegui abrir foto.heic"**: foto de iPhone; no Mac o motor converte, nos outros peça em JPG.
-- **"não consegui abrir o navegador invisível"**: rode o instalador de novo (passo 1) e repita o comando.
-- **"a foto X não tem pessoa pra recortar: tire a peça recorte do card N"**: a análise (ou a
-  sua correção) diz que não há pessoa ali. Tire a peça `recorte` e use outra variação da capa.
-- **"não consegui baixar o modelo que acha a pessoa na foto"**: sem internet, peça pra ela conectar; se
-  fala de certificado, rode o instalador de novo. Depois, `cm fotos` de novo. Sem a análise o `conferir`
-  avisa (A0, só pra foto de `fotos/`) que não olhou texto em cima de rosto: confira isso você, na folha.
-- **"projeto inválido"**, **"--json inválido"** ou **"não consegui abrir a imagem X"**: a frase traz o
-  campo errado ou o arquivo que não está no projeto; `cm fotos "$PRJ"` lista os nomes das fotos.
+- **"falta o arquivo da fonte: X"**: a marca pede uma fonte que o computador não tem (ou que o navegador não usa). Peça o
+  arquivo (passo 3); não troque por outra sem ela dizer que pode. **"não consegui abrir foto.heic"**: no Mac o motor
+  converte, nos outros peça em JPG. **"não consegui abrir o navegador invisível"**: rode o instalador (passo 1) e repita.
+- **"a foto X não tem pessoa pra recortar"**: a análise (ou a sua correção) diz que não há pessoa: tire a peça `recorte`.
+  **"não consegui baixar o modelo…"**: sem internet, peça pra ela conectar; se fala de certificado, rode o instalador. Sem a
+  análise o `conferir` avisa (A0, só pra foto de `fotos/`) que não olhou texto em cima de rosto: confira você, na folha.
+- **"projeto inválido"**, **"--json inválido"** ou **"não consegui abrir a imagem X"**: a frase traz o campo errado ou o
+  arquivo que não está no projeto; `cm fotos "$PRJ"` lista os nomes das fotos.

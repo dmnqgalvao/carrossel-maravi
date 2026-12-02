@@ -312,7 +312,7 @@ def test_skill_ensina_o_que_a_terceira_prova_mostrou():
     for trecho in ("E3", "A6", "massa escura", "60 pra cima"):
         assert trecho in compor, "o passo de compor não fala de %s" % trecho
     assert re.search(r"A0[^.]*`fotos/`", texto), "o SKILL.md não diz que o A0 é só de foto de fotos/"
-    ajustes = texto.split("## 9. Ajustes")[1].split("## 10.")[0]
+    ajustes = texto.split("## 10. Ajustes")[1].split("## 11.")[0]
     assert "cm marca mudar" in ajustes and "marca aplicar" in ajustes, "mudança na marca: `marca mudar` e `marca aplicar`"
 
 
