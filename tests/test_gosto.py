@@ -127,12 +127,95 @@ def test_marcar_desenha_o_png_e_ver_monta_a_folha(prj, dados):
     assert len(pngs) == 2
     with Image.open(os.path.join(base, pngs[0])) as im:
         assert im.size == (540, 675)
-    folha = gosto.ver("Loja Inventada")
+    folha = gosto.ver("Loja Inventada")["folha"]
     assert folha == os.path.join(base, "folha.jpg")
     with Image.open(folha) as im:
         assert im.size[0] == gosto.COLUNAS * (gosto.MINI_L + gosto.MARGEM) + gosto.MARGEM
         assert im.size[1] > 2 * gosto.MINI_L, "duas seções: gostei e não gostei"
-    assert gosto.ver() == os.path.join(dados, "gosto", "folha.jpg")
+    assert gosto.ver()["folha"] == os.path.join(dados, "gosto", "folha.jpg")
     # desenhar de novo, a partir do card guardado, mesmo depois que o projeto mudou
     projeto.compor(prj, [_card("capa", "fundo_claro", "mudou")])
     assert gosto.desenhar(prj, "c3").endswith("-c3.png")
+
+
+# ---------------------------------------------------------------- a marcação é do conteúdo do card, não só do id
+
+def test_card_que_mudou_nao_mostra_a_marcacao_antiga(prj):
+    gosto.marcar(prj, "c2", "gostei", nota="o meio", imagem=False)
+    # o compor recicla o id: c2 agora é outro card
+    projeto.compor(prj, [_card("capa", "acento", "capa"), _card("meio", "fundo_escuro", "outro texto")])
+    assert gosto.do_projeto(prj) == {}
+    assert len(gosto.listar()) == 1, "a marcação antiga continua na gaveta"
+    # o mesmo conteúdo de volta: a marcação volta a aparecer
+    projeto.compor(prj, [_card("capa", "acento", "capa"), _card("meio", "fundo_escuro", "meio")])
+    assert gosto.do_projeto(prj) == {"c2": {"voto": "gostei", "nota": "o meio"}}
+
+
+def test_altura_medida_nao_conta_como_mudanca(prj):
+    gosto.marcar(prj, "c1", "gostei", imagem=False)
+    d = projeto.ler(prj)
+    d["cards"][0]["pecas"][0]["a"] = 97.5          # o que o cm medir (ou a tela) grava
+    projeto.gravar(prj, d)
+    assert "c1" in gosto.do_projeto(prj)
+
+
+def test_numero_que_nao_e_ascii_e_erro_do_projeto(prj):
+    for card in ("²", "١", "c²"):
+        with pytest.raises(ErroGosto, match="não tem o card"):
+            gosto.marcar(prj, card, "gostei", imagem=False)
+
+
+def test_ver_tem_teto_por_folha_e_paginas(tmp_path, dados):
+    pasta = projeto.novo(str(tmp_path), "Muitos")
+    projeto.compor(pasta, [_card("meio", "acento", "card %d" % i) for i in range(30)])
+    for i in range(1, 31):
+        gosto.marcar(pasta, str(i), "gostei" if i <= 27 else "nao", imagem=False)
+    r = gosto.ver()
+    assert r["fora"] == {"gostei": 3, "nao": 0} and r["paginas"] == 2
+    with Image.open(r["folha"]) as im:
+        mini_a = round(gosto.MINI_L * 1350 / 1080)
+        assert im.size[1] < 8 * (mini_a + 100), "no máximo 24 por voto: 5 linhas de gostei e 1 de não gostei"
+    r2 = gosto.ver(pagina=2)
+    assert r2["fora"] == {"gostei": 0, "nao": 0} and r2["folha"] != r["folha"]
+    assert gosto.ver(pagina=3) is None
+
+
+def test_cli_ver_diz_o_que_ficou_de_fora(tmp_path, dados, capsys):
+    pasta = projeto.novo(str(tmp_path), "Muitos")
+    projeto.compor(pasta, [_card("meio", "acento", "card %d" % i) for i in range(26)])
+    for i in range(1, 27):
+        gosto.marcar(pasta, str(i), "gostei", imagem=False)
+    assert cli.main(["gosto", "ver"]) == 0
+    saida = capsys.readouterr().out.splitlines()
+    assert saida[0].endswith(".jpg") and "2 gostei" in saida[1] and "--pagina 2" in saida[1]
+    assert cli.main(["gosto", "ver", "--pagina", "2"]) == 0
+    assert len(capsys.readouterr().out.splitlines()) == 1
+
+
+def test_leitura_que_falha_no_meio_de_uma_troca_nao_some_com_a_marcacao(prj, monkeypatch):
+    gosto.marcar(prj, "c1", "gostei", imagem=False)
+    chamadas = []
+    real = gosto.ler_bytes
+
+    def ler_que_falha_uma_vez(caminho):
+        chamadas.append(caminho)
+        if len(chamadas) == 1:
+            raise PermissionError("trocando")
+        return real(caminho)
+    monkeypatch.setattr(gosto, "ler_bytes", ler_que_falha_uma_vez)
+    assert gosto.do_projeto(prj) == {}        # a leitura falhou: some da tela nesta rodada…
+    assert "c1" in gosto.do_projeto(prj)       # …mas a marcação continua lá
+
+
+@pytest.mark.navegador
+def test_desenhar_nao_apaga_o_png_por_uma_leitura_que_falhou(prj, dados, monkeypatch):
+    gosto.marcar(prj, "c1", "gostei", imagem=False)
+    real = gosto._do_card
+    chamadas = []
+
+    def falha_na_segunda(pasta, card):
+        chamadas.append(card)
+        return real(pasta, card) if len(chamadas) == 1 else None
+    monkeypatch.setattr(gosto, "_do_card", falha_na_segunda)
+    png = gosto.desenhar(prj, "c1")
+    assert png and os.path.isfile(png)

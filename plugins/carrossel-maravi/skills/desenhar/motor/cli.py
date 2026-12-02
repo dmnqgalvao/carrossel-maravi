@@ -196,7 +196,14 @@ def _gosto(a):
         _exigir_projeto(a.prj)
         print(gosto.desenhar(a.prj, a.card) or "o card %s não está marcado" % a.card)
     elif a.acao == "ver":
-        print(gosto.ver(a.marca) or "nada marcado ainda")
+        r = gosto.ver(a.marca, a.pagina)
+        if r is None:
+            print("nada marcado ainda" if a.pagina == 1 else "a página %d passou do fim" % a.pagina)
+            return
+        print(r["folha"])
+        fora = ["%d %s" % (n, gosto.NOMES_VOTO[v]) for v, n in r["fora"].items() if n]
+        if fora:
+            print("ficaram de fora %s, das mais antigas: --pagina %d mostra" % (" e ".join(fora), a.pagina + 1))
     elif a.json:
         _mostrar(gosto.listar(a.marca))
     else:
@@ -219,6 +226,8 @@ def registrar_gosto(sub):
     p.set_defaults(func=_gosto)
     p = acoes.add_parser("ver", help="folha de contato dos gostei e dos não gostei, com a nota (imprime o caminho)")
     p.add_argument("marca", nargs="?", help="sem marca: todas")
+    p.add_argument("--pagina", type=int, default=1, help="as %d mais novas de cada voto por folha; 2: as seguintes"
+                   % gosto.POR_FOLHA)
     p.set_defaults(func=_gosto)
     p = acoes.add_parser("listar", help="as marcações, da mais nova pra mais velha")
     p.add_argument("marca", nargs="?", help="sem marca: todas")

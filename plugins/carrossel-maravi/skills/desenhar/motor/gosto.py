@@ -14,12 +14,13 @@ import tempfile
 
 from PIL import Image, ImageDraw
 
-from motor import dados_dir, dentro, gravar_por_troca, projeto
+from motor import dados_dir, dentro, gravar_por_troca, ler_bytes, projeto
 from motor.projeto import ErroProjeto
 
 VOTOS = ("gostei", "nao")
 NOMES_VOTO = {"gostei": "gostei", "nao": "não gostei"}
 TAMANHO_NOTA = 300
+POR_FOLHA = 24          # marcações de cada voto numa folha do `ver` (as mais novas; o resto vai pras páginas seguintes)
 SEM_MARCA = "sem marca"
 FOLHA = "folha.jpg"
 
@@ -71,12 +72,31 @@ def _chave(pasta_prj, card_id):
     return "%s-%s" % (_id_do_projeto(pasta_prj), card_id)
 
 
+def _sem_volateis(card):
+    """O card sem o que muda sozinho: o id (o `compor` recicla) e a altura medida dos textos e das tarjas
+    automáticas (o `cm medir` e a tela regravam)."""
+    c = copy.deepcopy(card)
+    c.pop("id", None)
+    for p in c.get("pecas") or []:
+        if p.get("tipo") == "texto" or (p.get("tipo") == "tarja" and not p.get("l")):
+            p.pop("a", None)
+    return c
+
+
+def hash_do_card(card):
+    """O carimbo do conteúdo do card (JSON canônico, sem os campos voláteis): a marcação só aparece na tela no card
+    que ainda é o mesmo que ela marcou."""
+    texto = json.dumps(_sem_volateis(card), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:16]
+
+
 def _achar_card(dados, card):
     """(posição a partir de 1, card) pelo id (`c3`) ou pela posição (`3`, como ela diz no chat)."""
     for i, c in enumerate(dados["cards"], 1):
         if c["id"] == card:
             return i, c
-    if isinstance(card, str) and card.isdigit() and 1 <= int(card) <= len(dados["cards"]):
+    # isascii: "²" e "١" são dígitos pro Python, mas não números que ela digitou
+    if isinstance(card, str) and card.isascii() and card.isdigit() and 1 <= int(card) <= len(dados["cards"]):
         return int(card), dados["cards"][int(card) - 1]
     raise ErroGosto("o projeto não tem o card %s (são %d cards: diga o número ou o id, como c3)"
                     % (card, len(dados["cards"])))
@@ -108,8 +128,7 @@ def _registros(slug=None):
                     or not os.path.isfile(caminho):
                 continue
             try:
-                with open(caminho, encoding="utf-8") as f:
-                    r = json.load(f)
+                r = json.loads(ler_bytes(caminho)[0].decode("utf-8"))
             except (OSError, ValueError):
                 continue   # uma marcação quebrada não derruba as outras
             if isinstance(r, dict) and r.get("voto") in VOTOS:
@@ -157,7 +176,7 @@ def marcar(pasta_prj, card, voto, nota="", imagem=True):
         "card": c["id"], "posicao": posicao, "papel": c["papel"], "voto": voto, "nota": nota,
         "data": datetime.datetime.now().astimezone().isoformat(timespec="seconds"),
         "conceito": dados.get("conceito", ""), "ideia": dados.get("ideia", ""),
-        "card_json": copy.deepcopy(c), "imagem": chave + ".png",
+        "card_json": copy.deepcopy(c), "hash_card": hash_do_card(c), "imagem": chave + ".png",
     }
     png = os.path.join(base, chave + ".png")
     if anterior is None or anterior.get("card_json") != registro["card_json"]:
@@ -198,8 +217,9 @@ def desenhar(pasta_prj, card):
         gravar_por_troca(destino, lambda t: shutil.copyfile(gerado, t))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    if _do_card(pasta_prj, card_id) is None and os.path.isfile(destino):
-        os.remove(destino)   # desmarcaram enquanto desenhava
+    # desmarcaram enquanto desenhava? Vale o arquivo sumir, não uma leitura que falhou no meio de uma troca
+    if not os.path.lexists(os.path.join(base, chave + ".json")) and os.path.isfile(destino):
+        os.remove(destino)
         return None
     return destino
 
@@ -218,11 +238,34 @@ def desmarcar(pasta_prj, card):
     return True
 
 
-def do_projeto(pasta_prj):
-    """{id do card: {"voto", "nota"}} das marcações deste projeto (é o que a tela mostra)."""
+def do_projeto(pasta_prj, dados=None):
+    """{id do card: {"voto", "nota"}} das marcações deste projeto que valem pro card que está lá agora (mesmo id e
+    mesmo conteúdo): é o que a tela mostra. A marcação de um card que mudou continua na gaveta, só não aparece."""
     meu = _id_do_projeto(pasta_prj)
-    return {r["card"]: {"voto": r["voto"], "nota": r.get("nota", "")}
-            for _, _, r in _registros() if r.get("projeto_id") == meu and isinstance(r.get("card"), str)}
+    dados = dados if dados is not None else projeto.ler(pasta_prj)
+    atuais = {c["id"]: hash_do_card(c) for c in dados["cards"]}
+    saida = {}
+    for _, _, r in _registros():
+        if r.get("projeto_id") != meu or not isinstance(r.get("card"), str) or r["card"] not in atuais:
+            continue
+        marcado = r.get("hash_card") or (hash_do_card(r["card_json"]) if isinstance(r.get("card_json"), dict) else None)
+        if marcado == atuais[r["card"]]:
+            saida[r["card"]] = {"voto": r["voto"], "nota": r.get("nota", "")}
+    return saida
+
+
+def carimbo():
+    """Muda quando alguma marcação entra, muda ou sai (a data das pastas da gaveta): a vigia da tela olha isto a
+    cada segundo, sem ler as marcações."""
+    _conferir_gaveta()
+    if not os.path.isdir(pasta()):
+        return ""
+    partes = [str(os.stat(pasta()).st_mtime_ns)]
+    for n in sorted(os.listdir(pasta())):
+        c = os.path.join(pasta(), n)
+        if os.path.isdir(c) and not os.path.islink(c):
+            partes.append("%s:%d" % (n, os.stat(c).st_mtime_ns))
+    return hashlib.sha256("|".join(partes).encode("utf-8")).hexdigest()[:16]
 
 
 def _slug_pedido(marca):
@@ -257,7 +300,8 @@ def _secao(desenho, folha, y, titulo, itens, fontes, de_uma_marca):
     from motor.caminhos import _quebrar
     from motor.previa import AMARELO
     titulo_f, nota_f = fontes
-    desenho.text((MARGEM, y), "%s (%d)" % (titulo, len(itens)), font=titulo_f, fill=AMARELO)
+    desenho.text((MARGEM, y), titulo if "," in titulo else "%s (%d)" % (titulo, len(itens)), font=titulo_f,
+                 fill=AMARELO)
     y += TITULO_TAM + 14
     mini_a = round(MINI_L * 1350 / 1080)
     celula_a = mini_a + 8 + (1 + NOTA_LINHAS) * (NOTA_TAM + 4)
@@ -281,29 +325,38 @@ def _secao(desenho, folha, y, titulo, itens, fontes, de_uma_marca):
     return y + linhas * (celula_a + MARGEM) + 10
 
 
-def ver(marca=None):
-    """A folha de contato do gosto (os gostei e, embaixo, os não gostei, com a nota de cada um), de uma marca ou de
-    todas; devolve o caminho do JPG, ou None se não há nada marcado."""
+def ver(marca=None, pagina=1):
+    """A folha de contato do gosto: os gostei e, embaixo, os não gostei, com a nota de cada um, de uma marca ou de
+    todas (aí cada card diz a marca). Cada folha leva as POR_FOLHA mais novas de cada voto; `pagina` 2 em diante,
+    as seguintes. Devolve {"folha": caminho do JPG, "fora": {voto: quantas ficaram pras páginas seguintes},
+    "paginas"}, ou None se não há nada marcado (ou a página passou do fim)."""
     from motor.caminhos import _fonte
     from motor.previa import FUNDO
+    if not isinstance(pagina, int) or pagina < 1:
+        raise ErroGosto("a página começa em 1")
     lista = listar(marca)
-    if not lista:
+    por_voto = {v: [r for r in lista if r["voto"] == v] for v in VOTOS}
+    paginas = max([(len(i) + POR_FOLHA - 1) // POR_FOLHA for i in por_voto.values()] + [0])
+    if pagina > paginas:
         return None
-    grupos = [(NOMES_VOTO[v], [r for r in lista if r["voto"] == v]) for v in VOTOS]
-    grupos = [(t, itens) for t, itens in grupos if itens]
+    ini, fim = (pagina - 1) * POR_FOLHA, pagina * POR_FOLHA
+    grupos = [(NOMES_VOTO[v], por_voto[v][ini:fim], len(por_voto[v])) for v in VOTOS]
+    grupos = [(t, itens, total) for t, itens, total in grupos if itens]
     mini_a = round(MINI_L * 1350 / 1080)
     celula_a = mini_a + 8 + (1 + NOTA_LINHAS) * (NOTA_TAM + 4)
     altura = MARGEM + sum(TITULO_TAM + 14 + ((len(i) + COLUNAS - 1) // COLUNAS) * (celula_a + MARGEM) + 10
-                          for _, i in grupos) + MARGEM
+                          for _, i, _ in grupos) + MARGEM
     largura = COLUNAS * (MINI_L + MARGEM) + MARGEM
     folha = Image.new("RGB", (largura, altura), FUNDO)
     desenho = ImageDraw.Draw(folha)
     fontes = (_fonte(TITULO_TAM, True), _fonte(NOTA_TAM, False))
     y = MARGEM
-    for titulo, itens in grupos:
-        y = _secao(desenho, folha, y, titulo, itens, fontes, marca is not None)
-    destino = os.path.join(_pasta_da_marca(_slug_pedido(marca), criar=True), FOLHA) if marca \
-        else os.path.join(pasta(), FOLHA)
+    for titulo, itens, total in grupos:
+        rotulo = titulo if total <= POR_FOLHA else "%s, %d a %d de %d" % (titulo, ini + 1, ini + len(itens), total)
+        y = _secao(desenho, folha, y, rotulo, itens, fontes, marca is not None)
+    nome = FOLHA if pagina == 1 else "folha-%d.jpg" % pagina
+    destino = os.path.join(_pasta_da_marca(_slug_pedido(marca), criar=True), nome) if marca \
+        else os.path.join(pasta(), nome)
     os.makedirs(os.path.dirname(destino), exist_ok=True)
     gravar_por_troca(destino, lambda t: folha.save(t, "JPEG", quality=QUALIDADE))
-    return destino
+    return {"folha": destino, "fora": {v: max(0, len(por_voto[v]) - fim) for v in VOTOS}, "paginas": paginas}
