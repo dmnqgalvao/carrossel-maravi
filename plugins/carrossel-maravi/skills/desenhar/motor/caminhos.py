@@ -14,7 +14,9 @@ import tempfile
 from PIL import Image, ImageDraw, ImageFont
 
 from motor import gravar_por_troca, projeto
-from motor.projeto import CARDS_DO_CAMINHO, NOMES_CAMINHO, ErroConflito, ErroProjeto
+from motor.projeto import CAMINHO_MISTURADO, CARDS_DO_CAMINHO, NOMES_CAMINHO, ErroConflito, ErroProjeto
+
+MISTURADO = CAMINHO_MISTURADO
 
 ROTULOS = {"seguro": "seguro", "ousado": "ousado", "fora": "fora da caixa"}
 ARQUIVO_ESCOLHIDO = "caminho-escolhido.json"
@@ -105,8 +107,9 @@ def listar(pasta):
 def descrever(lista):
     if not lista["caminhos"]:
         return "nenhum caminho salvo"
-    return "\n".join("%s%s: %s · ideia: %s" % (c["nome"], " (escolhido)" if c["escolhido"] else "", c["conceito"],
-                                               c["ideia"]) for c in lista["caminhos"])
+    misturado = ["escolhido: misturado (o carrossel foi composto misturando os caminhos)"] if lista["escolhido"] == MISTURADO else []
+    return "\n".join(misturado + ["%s%s: %s · ideia: %s" % (c["nome"], " (escolhido)" if c["escolhido"] else "",
+                                                           c["conceito"], c["ideia"]) for c in lista["caminhos"]])
 
 
 # ---------------------------------------------------------------- a folha

@@ -192,3 +192,24 @@ def test_folha_dos_caminhos(prj, dados):
     from motor import previa
     previa.gerar(prj)
     assert os.path.isfile(saida)
+
+
+# ---------------------------------------------------------------- misturar: compor sem escolher
+
+def test_compor_sem_escolher_marca_o_caminho_como_misturado(prj):
+    _salvar_os_tres(prj)
+    projeto.compor(prj, [_dois()[0], _dois("acento")[1]])
+    d = projeto.ler(prj)
+    assert d["caminho"] == caminhos.MISTURADO
+    assert caminhos.listar(prj)["escolhido"] == caminhos.MISTURADO
+    assert "misturado" in caminhos.descrever(caminhos.listar(prj))
+    caminhos.escolher(prj, "fora")                      # escolher depois ainda vale
+    projeto.compor(prj, [_dois()[0]])
+    assert projeto.ler(prj)["caminho"] == "fora", "compor não desfaz um caminho escolhido"
+    caminhos.salvar(prj, "seguro", "outra rodada", "um dado", _dois())
+    assert projeto.ler(prj)["caminho"] == ""
+
+
+def test_compor_sem_caminhos_nao_inventa_misturado(prj):
+    projeto.compor(prj, [_dois()[0]])
+    assert projeto.ler(prj)["caminho"] == ""

@@ -36,6 +36,7 @@ FORMAS = ("ret", "elipse", "linha")
 LADOS_DEGRADE = ("baixo", "cima", "esq", "dir")   # a borda da caixa da foto de onde o degradê parte
 NOMES_CAMINHO = ("seguro", "ousado", "fora")   # os três caminhos (rascunhos de capa e card 2) antes de compor
 CARDS_DO_CAMINHO = 2
+CAMINHO_MISTURADO = "misturado"   # composto direto, sem `escolher` (ela pediu pra misturar os caminhos)
 NOMES_PALETA = ("fundo_claro", "fundo_escuro", "texto_claro", "texto_escuro", "acento", "acento2")
 
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -559,8 +560,9 @@ def _val_caminhos(erros, dados, exigir_ids=False):
         vistos = set()
         for i, card in enumerate(cards):
             _val_card(erros, "%s.cards[%d]" % (cc, i), card, vistos, exigir_ids)
-    _checar(erros, "projeto", dados, "caminho", lambda v: v == "" or (isinstance(v, str) and v in caminhos),
-            "precisa ser vazio ou o nome de um caminho salvo")
+    _checar(erros, "projeto", dados, "caminho",
+            lambda v: v in ("", CAMINHO_MISTURADO) or (isinstance(v, str) and v in caminhos),
+            'precisa ser vazio, "misturado" ou o nome de um caminho salvo')
 
 
 # ---------------------------------------------------------------- padrões
@@ -717,6 +719,8 @@ def compor(pasta, cards):
     novos = copy.deepcopy(cards)
     _dar_ids(novos)
     dados["cards"] = novos
+    if dados["caminhos"] and not dados["caminho"]:
+        dados["caminho"] = CAMINHO_MISTURADO   # compôs sem escolher: os caminhos saem da tela
     gravar(pasta, dados)
     return novos
 
@@ -867,6 +871,10 @@ def definir_conceito(pasta, texto=None, ideia=None, sem_ideia=None):
             raise ErroProjeto("%s: precisa ser texto" % nome)
     if ideia is not None and sem_ideia is not None:
         raise ErroProjeto("ou a ideia visual, ou o motivo de não ter uma: as duas juntas, não")
+    if ideia is not None and not ideia.strip():
+        raise ErroProjeto("a ideia veio vazia: diga o objeto ou a cena (--ideia \"<objeto ou cena>\"); nada mudou")
+    if sem_ideia is not None and not sem_ideia.strip():
+        raise ErroProjeto("o motivo veio vazio: diga por que não tem ideia (--sem-ideia \"<motivo>\"); nada mudou")
     dados = ler(pasta)
     if texto is not None:
         dados["conceito"] = texto.strip()

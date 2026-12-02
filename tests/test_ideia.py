@@ -104,10 +104,6 @@ def test_cli_compor_recusa_sem_ideia(prj, tmp_path, capsys):
     erro = capsys.readouterr().err
     assert "ideia" in erro and "--ideia" in erro and "--sem-ideia" in erro
     assert projeto.ler(prj)["cards"] == []
-    # motivo vazio não vale
-    projeto.definir_conceito(prj, "x", sem_ideia="   ")
-    assert cli.main(["compor", prj, arq]) == 2
-    capsys.readouterr()
     projeto.definir_conceito(prj, "x", sem_ideia="faz igual a esse post")
     assert cli.main(["compor", prj, arq]) == 0
     projeto.definir_conceito(prj, "x", ideia="dominó")
@@ -156,3 +152,15 @@ def test_a15_cala_com_a_peca_ou_o_fundo_marcados_e_sem_ideia():
     assert _regras(_proj("dominó", [dict(_texto(), id="p1")], fundo)) == []
     assert _regras(_proj("", [dict(_texto(), id="p1")])) == []          # sem ideia gravada: nada a conferir
     assert _regras({"nome": "x", "cards": []}) == []
+
+
+def test_ideia_ou_motivo_vazio_e_erro_e_nao_mexe_em_nada(prj, capsys):
+    projeto.definir_conceito(prj, "x", ideia="dominó")
+    for campo in ("ideia", "sem_ideia"):
+        with pytest.raises(ErroProjeto, match="vazi"):
+            projeto.definir_conceito(prj, "outro", **{campo: "   "})
+    d = projeto.ler(prj)
+    assert (d["conceito"], d["ideia"], d["sem_ideia"]) == ("x", "dominó", "")
+    assert cli.main(["conceito", prj, "--sem-ideia", ""]) == 2
+    assert "vazi" in capsys.readouterr().err
+    assert projeto.ler(prj)["ideia"] == "dominó"
