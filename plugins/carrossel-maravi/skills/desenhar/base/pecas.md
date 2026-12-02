@@ -17,7 +17,7 @@ Página de consulta pra hora de escrever o `cards.json`: todo campo que o projet
 | `pecas` | lista de peças | lista vazia | a ordem é a camada: a primeira fica mais ao fundo |
 | `id` | 1 a 40 letras sem acento, números, `-` ou `_` | o `cm compor` dá (`c1`, `c2`…) e imprime, uma linha por card: `c3 meio: p1 foto, p2 forma, p3 texto` | não escreva. É por ele que `cm card` e `cm peca` acham o card (`folha` é reservado) |
 
-O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto do `projeto.json` é o motor que escreve: `versao`, `nome`, `formato` (um objeto com `l` e `a`, 1080 e 1350), `marca` (vem do `cm marca aplicar`), `conceito`, `ideia` e `sem_ideia` (vêm do `cm conceito`), `caminhos` e `caminho` (os rascunhos e o escolhido, do `cm caminhos`) e `cards`.
+O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto do `projeto.json` é o motor que escreve: `versao`, `nome`, `formato` (um objeto com `l` e `a`, 1080 e 1350), `marca` (vem do `cm marca aplicar`), `conceito`, `ideia` e `sem_ideia` (vêm do `cm conceito`), `caminhos` e `caminho` (os rascunhos e o escolhido, do `cm caminhos`, ou `misturado` quando o `cm compor` veio sem escolher) e `cards`.
 
 ## Fundo
 

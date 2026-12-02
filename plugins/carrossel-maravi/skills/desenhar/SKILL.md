@@ -146,10 +146,11 @@ computador dela nem cite (nome de pack, de autor, de página) em nada que vá pr
    capa diferentes de verdade, só a capa e o card 2 de cada (`cm caminhos salvar`, depois `cm caminhos folha "$PRJ"`).
    Mostre a folha com o link da tela e **espere ela escolher**, a única espera do fluxo: na tela ("quero esse") ou no
    chat (`cm caminhos escolher "$PRJ" <nome>`; `cm caminhos listar "$PRJ"` diz qual foi). Escolher grava o conceito e a
-   ideia e imprime o arquivo com os 2 cards: o começo do `cards.json`. As fotos que já chegaram vêm antes (passo 6).
-4. **Sem caminhos** ("faz direto", "sem rascunho", "faz igual a esse post", ajuste do que já existe): grave com
-   `cm conceito "$PRJ" "<frase>" --ideia "<objeto ou cena>"` (ou `--sem-ideia "<motivo>"`), diga em duas linhas os cards
-   e a ideia, e siga. O `cm compor` exige a ideia, e a peça da capa que a carrega leva `"ideia": true`.
+   ideia e imprime o arquivo com os 2 cards: o começo do `cards.json`. Misturar ("a capa do ousado com o card 2 do
+   seguro") é `cm conceito` e `cm compor` direto, sem `escolher`. As fotos que já chegaram vêm antes (passo 6).
+4. **Sem caminhos** ("faz direto", "sem rascunho", "faz igual a esse post"): `cm conceito "$PRJ" "<frase>" --ideia
+   "<objeto ou cena>"` (ou `--sem-ideia "<motivo>"`); no ajuste de um carrossel que já existe, sem inventar ideia:
+   `--sem-ideia "ajuste de carrossel existente"`. Duas linhas pra ela, e siga. A peça da capa com a ideia leva `"ideia": true`.
 
 ## 6. Fotos
 
@@ -302,7 +303,7 @@ cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
   texto, porque o rosto e a área calma mudaram.
 - Ajuste de cor a pedido ("mais contraste na capa", "clareia essa") é o `trat` da foto, nas
   faixas de `regras.md`. Se deixar a pele laranja ou o céu estourado, vá até onde fica bom e diga.
-- "Gostei do card 3", "não gostei da capa": `cm gosto marcar "$PRJ" 3 gostei --nota "<o porquê dela>"` (ou `nao`);
+- "Gostei do card 3", "não gostei da capa": `cm gosto marcar "$PRJ" 3 gostei --nota="<o porquê dela>"` (ou `nao`; `--nota=` com o igual, porque a nota pode começar com hífen);
   `cm gosto desmarcar "$PRJ" 3` tira, `cm gosto listar <marca> --json` mostra e `cm gosto imagem "$PRJ" 3` refaz a imagem.
 - Pedido grande (outro conceito, outra divisão da copy): recomponha pelo passo 7. Mudança na
   marca (uma cor, uma fonte): `cm marca mudar` e `marca aplicar` de novo, e o ciclo; como as cores

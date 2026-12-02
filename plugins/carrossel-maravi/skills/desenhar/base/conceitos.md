@@ -74,9 +74,9 @@ cm caminhos escolher "$PRJ" ousado   # o que ela escolheu no chat: grava conceit
 cm caminhos listar "$PRJ"      # o que existe e qual foi escolhido (--json também)
 ```
 
-Os rascunhos ficam no projeto (campo `caminhos`) e não entram nos cards. Na tela, enquanto nenhum foi escolhido, ela vê os três com o botão "quero esse"; clicar escolhe. O escolhido deixa os 2 cards dele em `caminho-escolhido.json`, na pasta do projeto: é o começo do `cards.json`, e o carrossel continua com a ideia dele. Misturar ("a capa do ousado com o card 2 do seguro") é você quem faz no `cards.json`. Salvar um caminho de novo abre uma escolha nova.
+Os rascunhos ficam no projeto (campo `caminhos`) e não entram nos cards. Na tela, enquanto nenhum foi escolhido, ela vê os três com o botão "quero esse"; clicar escolhe. O escolhido deixa os 2 cards dele em `caminho-escolhido.json`, na pasta do projeto: é o começo do `cards.json`, e o carrossel continua com a ideia dele. Misturar ("a capa do ousado com o card 2 do seguro") é você quem faz no `cards.json`, sem `escolher`: grave o conceito e a ideia da mistura com `cm conceito` e rode o `cm compor`, que marca o caminho como `misturado` (a tela sai dos três caminhos). Salvar um caminho de novo abre uma escolha nova.
 
-Pula os três caminhos quando ela disse "faz direto" ou "sem rascunho", no "faz igual a esse post" e no ajuste de um carrossel que já existe.
+Pula os três caminhos quando ela disse "faz direto" ou "sem rascunho", no "faz igual a esse post" e no ajuste de um carrossel que já existe (aí, sem inventar ideia: `--sem-ideia "ajuste de carrossel existente"`).
 
 ## O filtro
 
