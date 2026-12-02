@@ -3,6 +3,7 @@
 import http.client
 import json
 import os
+import sys
 import time
 
 from PIL import Image
@@ -62,7 +63,9 @@ def esperar(condicao, tempo=20.0, passo=0.05):
         if r:
             return r
         if time.time() > fim:
-            raise AssertionError("passou de %.1f s esperando" % tempo)
+            quem = sys._getframe(1)
+            raise AssertionError("passou de %.1f s esperando (%s:%d)" % (
+                tempo, os.path.basename(quem.f_code.co_filename), quem.f_lineno))
         time.sleep(passo)
 
 
