@@ -92,15 +92,7 @@
   overflow: visible;
 }
 
-.peca-curva > .sombra-curva {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: #000000;
-  pointer-events: none;
-}
-
-.sem-texto svg.curva text {
+.sem-texto svg.curva text.glifos {
   opacity: 0;
 }
 

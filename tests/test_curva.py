@@ -110,12 +110,43 @@ def test_medir_grava_a_altura_da_curva(tmp_path):
 
 
 @pytest.mark.navegador
-def test_curva_com_texto_maior_que_o_arco_estoura(tmp_path):
+def test_curva_maior_que_o_arco_encolhe_sem_perder_letra(tmp_path):
     from motor import render
-    longo = "um texto comprido demais pra caber no arco curto"
+    longo = "um texto comprido demais pra caber"
     pasta = _prj(tmp_path, [_card([_texto("p1", longo, curva=60, l=300, tam=60)])])
     m = render.medir(pasta)[0]
-    assert m["estoura"] is True
+    assert m["estoura"] is False and m["tam"] < 60      # encolheu até caber: nenhuma letra cortada
+    achados = conferir.rodar(pasta)
+    (a20,) = [a for a in achados if a["regra"] == "A20"]
+    assert a20["nivel"] == "aviso" and "reduziu a letra de 60" in a20["msg"]
+    assert "A18" not in [a["regra"] for a in achados]
+    # corpo que encolhe abaixo de 30 é o E2 que barra
+    corpo = _prj(tmp_path, [_card([_texto("p1", longo + " e mais um pouco", curva=40, l=200, tam=40,
+                                          papel="corpo")])], nome="corpo")
+    assert "E2" in [a["regra"] for a in conferir.rodar(corpo) if a["nivel"] == "erro"]
+
+
+@pytest.mark.navegador
+def test_sombra_da_curva_e_das_letras_nao_um_bloco(tmp_path):
+    from motor import render
+    pasta = _prj(tmp_path, [_card([_texto("p1", "SOMBRA", curva=90, cor="#ffffff", apoio="sombra")])])
+    with render.Sessao(pasta) as s:
+        caixa = next(c for c in s._pagina(1).evaluate("() => CM.caixas()") if c["peca"] == "p1")
+        (png,) = s.png(str(tmp_path / "png"))
+    with Image.open(png) as im:
+        im = im.convert("RGB")
+        x, y, l, a = (int(caixa[k]) for k in ("x", "y", "l", "a"))
+        for px, py in ((x + 4, y + 4), (x + l - 5, y + 4)):       # cantos de cima, longe das letras do sorriso
+            assert min(im.getpixel((px, py))) > 245, (px, py, im.getpixel((px, py)))
+        assert min(min(im.getpixel((xx, yy))) for xx in range(x, x + l, 6) for yy in range(y, y + a, 6)) < 200
+
+
+@pytest.mark.navegador
+def test_curva_com_marca_texto_avisa(tmp_path):
+    p = _texto("p1", "MARCADO", curva=-60)
+    p["trechos"][0]["marca_texto"] = "acento"
+    pasta = _prj(tmp_path, [_card([p])])
+    assert "A19" in [a["regra"] for a in conferir.rodar(pasta)]
 
 
 @pytest.mark.navegador

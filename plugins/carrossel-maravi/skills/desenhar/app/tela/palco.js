@@ -337,7 +337,8 @@
     });
     // a alça de girar, acima do meio da caixa (toda peça gira, como no Canva)
     var g = document.createElement("div");
-    g.className = "alca alca-girar";
+    // peça colada no topo do card: a alça vai pra baixo dela, senão fica fora do palco
+    g.className = "alca alca-girar" + (c.y * k < 36 ? " alca-girar-baixo" : "");
     g.dataset.alca = "girar";
     g.title = "girar (Shift: de 15 em 15 graus)";
     d.appendChild(g);
@@ -397,10 +398,13 @@
       if (!c || !p) return;
       e.preventDefault();
       if (alca.dataset.alca === "girar") {
+        // o centro do giro é o centro da peça desenhada (girar em volta do centro não tira o centro do lugar)
+        var dv = divDe(p.id);
+        var rr = dv ? dv.getBoundingClientRect() : null;
         var r0 = el("palco-card").getBoundingClientRect();
         var k0 = escala();
-        var cx = r0.left + (c.x + c.l / 2) * k0;
-        var cy = r0.top + (c.y + c.a / 2) * k0;
+        var cx = rr ? rr.left + rr.width / 2 : r0.left + (c.x + c.l / 2) * k0;
+        var cy = rr ? rr.top + rr.height / 2 : r0.top + (c.y + c.a / 2) * k0;
         gesto = { tipo: "girar", id: p.id, peca: copia(p), caixa: c, recortes: recortesDa(p), cx: cx, cy: cy,
                   a0: Math.atan2(e.clientY - cy, e.clientX - cx), rot0: p.rot || 0, x0: e.clientX, y0: e.clientY,
                   andou: false };

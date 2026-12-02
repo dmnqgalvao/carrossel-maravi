@@ -323,17 +323,25 @@
     div.classList.add("peca-curva");
     var linhas = linhasDosTrechos(p, marca);
     var g = arcos(p, linhas.length);
+    // a caixa da peça abraça a faixa do arco inteira (que pode passar da coluna): é em volta do centro dela que
+    // a peça gira, e é ela que a tela seleciona
+    var largura = Math.max(p.l, g.l);
+    div.style.left = arred(p.x - (largura - p.l) / 2) + "px";
+    div.style.width = arred(largura) + "px";
     div.style.height = arred(g.a) + "px";
-    if (p.apoio === "sombra") {
-      var sombra = document.createElement("div");
-      sombra.className = "sombra sombra-curva";
-      sombra.style.opacity = String(SOMBRA_OPACIDADE);
-      sombra.style.filter = "blur(" + SOMBRA_RAIO + "px)";
-      div.appendChild(sombra);
-    }
     var svg = svgEl("svg", { class: "curva", width: arred(g.l), height: arred(g.a),
                              viewBox: "0 0 " + arred(g.l) + " " + arred(g.a) });
-    svg.style.left = arred(p.l / 2 - g.l / 2) + "px";
+    svg.style.left = arred((largura - g.l) / 2) + "px";
+    var sombra = null;
+    if (p.apoio === "sombra") {
+      // a sombra das letras (como a do texto reto, sem o bloco): as mesmas linhas em preto, borradas, atrás
+      var fid = "cm-sombra-curva-" + ++estado.curvas;
+      var filtro = svgEl("filter", { id: fid, x: "-50%", y: "-50%", width: "200%", height: "200%" });
+      filtro.appendChild(svgEl("feGaussianBlur", { stdDeviation: arred(Math.max(4, p.tam * 0.18)) }));
+      svg.appendChild(filtro);
+      sombra = svgEl("g", { class: "sombra-curva", filter: "url(#" + fid + ")", opacity: SOMBRA_OPACIDADE * 1.6 });
+      svg.appendChild(sombra);
+    }
     var ancora = { esq: ["0%", "start"], centro: ["50%", "middle"], dir: ["100%", "end"] }[p.alinhamento || "esq"];
     linhas.forEach(function (linha, i) {
       if (!linha.length) return;
@@ -354,9 +362,39 @@
         caminho.appendChild(span);
       });
       texto.appendChild(caminho);
+      if (sombra) {
+        var copia = texto.cloneNode(true);
+        copia.setAttribute("class", "sombra-letras");
+        Array.prototype.forEach.call(copia.querySelectorAll("tspan"), function (t) {
+          t.setAttribute("fill", "#000000");
+        });
+        sombra.appendChild(copia);
+      }
       svg.appendChild(texto);
     });
     div.appendChild(svg);
+  }
+
+  // Depois das fontes carregadas: a linha em curva que é mais comprida que o arco dela encolhe até caber (o
+  // textPath cortaria as letras que sobram). O tamanho que ficou vai em data-tam (o `medir` devolve como `tam`).
+  function encaixarCurvas(alvo) {
+    Array.prototype.forEach.call(alvo.querySelectorAll(".peca-curva svg.curva"), function (svg) {
+      var textos = svg.querySelectorAll("text.glifos");
+      var sombras = svg.querySelectorAll("text.sombra-letras");
+      Array.prototype.forEach.call(textos, function (tx, i) {
+        var arco = svg.querySelector("#" + CSS.escape(tx.firstChild.getAttribute("href").slice(1)));
+        var tam = Number(tx.getAttribute("font-size"));
+        for (var volta = 0; volta < 6; volta++) {
+          var comprimento = tx.getComputedTextLength();
+          var cabe = arco.getTotalLength() - 1;
+          if (comprimento <= cabe || !(comprimento > 0)) break;
+          tam = Math.floor(tam * (cabe / comprimento) * 100) / 100 - 0.01;
+          tx.setAttribute("font-size", tam);
+          if (sombras[i]) sombras[i].setAttribute("font-size", tam);
+        }
+        tx.dataset.tam = String(tam);
+      });
+    });
   }
 
   function pecaTarja(p, ctx) {
@@ -897,6 +935,7 @@
           return document.fonts.ready;
         })
         .then(function () {
+          encaixarCurvas(alvo);
           // só as famílias que os cards usam: a página em volta (a tela) tem as fontes dela, que podem
           // faltar no computador (a de título da tela só existe se estiver instalada) sem estragar o card
           var falhas = [];
@@ -969,7 +1008,7 @@
     var dentro = bloco.getBoundingClientRect();
     var t = p.tipo === "tarja" ? p.texto : p;
     var curvas = emCurva(p) ? div.querySelectorAll("svg.curva text") : null;
-    var rets, estoura, linhas;
+    var rets, estoura, linhas, tamCurva = null;
     if (curvas) {
       // a tinta de cada linha do arco; estoura quando a linha é mais comprida que o arco dela (o resto some)
       rets = Array.prototype.map.call(curvas, function (tx) {
@@ -981,6 +1020,9 @@
         var arco = document.getElementById(tx.firstChild.getAttribute("href").slice(1));
         return tx.getComputedTextLength() > arco.getTotalLength() + 1;
       });
+      tamCurva = Math.min.apply(null, Array.prototype.map.call(curvas, function (tx) {
+        return Number(tx.dataset.tam || tx.getAttribute("font-size"));
+      }));
       linhas = curvas.length;
     } else {
       rets = retangulosDoTexto(bloco);
@@ -1023,6 +1065,7 @@
       ox: ox,
       oy: oy,
       tinta: tinta,
+      tam: tamCurva,
     };
   }
 
@@ -1059,10 +1102,12 @@
     cadaPeca(alvo, function (card, sec, div, p, escala) {
       if (p.tipo !== "texto" && p.tipo !== "tarja") return;
       var m = medirPeca(sec, div, p, escala());
-      saida.push({
+      var item = {
         card: card.id, peca: p.id, x: m.x, y: m.y, l: m.l, a: m.a,
         linhas: m.linhas, estoura: m.estoura, largura: m.largura, altura: m.altura,
-      });
+      };
+      if (m.tam != null) item.tam = m.tam; // texto em curva: o tamanho que ficou depois de encaixar no arco
+      saida.push(item);
     });
     return saida;
   }
@@ -1072,12 +1117,9 @@
     cadaPeca(alvo, function (card, sec, div, p, escala) {
       var c;
       if (p.tipo === "texto" && emCurva(p)) {
+        // a caixa da peça (a faixa do arco): o centro dela é o centro do giro
         var mc = medirPeca(sec, div, p, escala());
-        var ti = mc.tinta;
-        var bx0 = Math.min(p.x, ti.x);
-        var by0 = Math.min(p.y, ti.y);
-        c = { x: arred(bx0), y: arred(by0), l: arred(Math.max(p.x + p.l, ti.x + ti.l) - bx0),
-              a: arred(Math.max(p.y + mc.altura, ti.y + ti.a) - by0) };
+        c = { x: arred(mc.ox), y: arred(mc.oy), l: mc.largura, a: mc.altura };
       } else if (p.tipo === "texto") {
         c = { x: p.x, y: p.y, l: p.l, a: medirPeca(sec, div, p, escala()).altura };
       } else if (p.tipo === "tarja") {

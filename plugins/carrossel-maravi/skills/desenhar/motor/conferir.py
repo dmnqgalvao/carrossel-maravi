@@ -189,12 +189,24 @@ def _e1(ctx):
                     break
 
 
+def _tam_real(p, m):
+    """O tamanho com que a letra saiu: no texto em curva, o que ficou depois de encolher pra caber no arco."""
+    if m and m.get("tam") is not None:
+        return min(_tam(p), m["tam"])
+    return _tam(p)
+
+
 def _e2(ctx):
     for i, card in enumerate(ctx.cards):
-        for p, _ in ctx.textos(card):
+        for p, m in ctx.textos(card):
             if _papel(p) == "corpo" and _tam(p) < MIN_CORPO:
                 yield _achado("erro", "E2", card, p, "%s do %s está com tamanho %s, pequeno demais pro corpo (mínimo %d): aumente."
                               % (_maiuscula(_nome_peca(p)), _nome_card(i, card), _tam(p), MIN_CORPO))
+            elif _em_curva(p) and m and m.get("tam") is not None and _papel(p) != "assinatura" \
+                    and _tam_real(p, m) < MIN_CORPO:
+                yield _achado("erro", "E2", card, p, "%s do %s está em curva e encolheu pra %s pra caber no arco, pequeno "
+                              "demais (mínimo %d): alargue a coluna, aumente a curva ou encurte a linha."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), round(_tam_real(p, m), 1), MIN_CORPO))
 
 
 def _mediana(imagem, caixa):
@@ -226,7 +238,7 @@ def _e3(ctx):
             fundo = _mediana(imagem, (m["x"], m["y"], m["l"], m["a"]))
             if fundo is None:
                 continue
-            minimo = _minimo_de_contraste(_tam(p))
+            minimo = _minimo_de_contraste(_tam_real(p, m))
             razoes = [geometria.contraste(_trecho_cor(ctx.marca, tr), fundo) for tr in _trechos(p)]
             if razoes and min(razoes) < minimo:
                 yield _achado("erro", "E3", card, p,
@@ -835,8 +847,33 @@ def _a15(ctx):
                       'com "ideia": true a peça que a carrega (ou o fundo, se é a foto dele).' % (ctx.ideia, _nome_card(i, card)))
 
 
+def _em_curva(p):
+    return p["tipo"] == "texto" and abs(p.get("curva") or 0) >= 0.5
+
+
+def _a19(ctx):
+    """Texto em curva com marca-texto: a faixa de cor não acompanha a curva (não aparece)."""
+    for i, card in enumerate(ctx.cards):
+        for p in card.get("pecas", []):
+            if _em_curva(p) and any(tr.get("marca_texto") for tr in _trechos(p)):
+                yield _achado("aviso", "A19", card, p, "%s do %s está em curva e tem marca-texto: a faixa de cor não "
+                              "acompanha a curva e não aparece. Tire o marca-texto ou deixe o texto reto."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card)))
+
+
+def _a20(ctx):
+    """Texto em curva maior que o arco: o motor encolheu a letra até caber (nenhuma letra some)."""
+    for i, card in enumerate(ctx.cards):
+        for p, m in ctx.textos(card):
+            if _em_curva(p) and m and m.get("tam") is not None and m["tam"] < _tam(p) - 0.5:
+                yield _achado("aviso", "A20", card, p, "%s do %s não cabia no arco: o motor reduziu a letra de %s para %s "
+                              "pra nenhuma letra sumir. Pra voltar ao tamanho, alargue a coluna, aumente a curva ou "
+                              "encurte a linha." % (_maiuscula(_nome_peca(p)), _nome_card(i, card), _tam(p),
+                                                     round(m["tam"], 1)))
+
+
 REGRAS = [_e1, _e2, _e3, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13, _a14, _a15,
-          _a16, _a17, _a18]
+          _a16, _a17, _a18, _a19, _a20]
 
 # Só três regras barram (erro): texto em cima do rosto, letra de corpo pequena demais e pouco contraste. As outras
 # que já foram erro viraram aviso com código novo; quem citava o antigo acha aqui o novo (e em regras.md).

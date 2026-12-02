@@ -387,3 +387,37 @@ def test_curva_no_painel_desenha_o_arco_e_edita_reto(tela):
     t.pagina.mouse.click(*_na_tela(t, 150, 525))
     t.pagina.wait_for_selector("#texto-letras", timeout=3000)
     assert t.pagina.locator("#texto-curva").count() == 0
+
+
+def test_girar_curva_pela_alca_bate_com_o_desenho(tela):
+    import math
+    cards = [{"id": "c1", "papel": "capa", "fundo": {"tipo": "cor", "cor": "fundo_claro"}, "pecas": [
+        {"id": "p1", "tipo": "texto", "x": 340, "y": 10, "l": 400, "tam": 70, "papel": "titulo", "curva": 150,
+         "alinhamento": "centro", "trechos": [{"t": "EM CURVA E MAIS", "voz": "grita", "cor": "texto_escuro"}]}]}]
+    t = tela(cards)
+    _abrir(t, "c1")
+    t.pagina.evaluate("() => Tela.palco.selecionar('p1')")
+    girar = t.pagina.locator("#palco-camada .alca-girar")
+    assert "alca-girar-baixo" in girar.get_attribute("class"), "colada no topo, a alça fica embaixo"
+    peca = t.pagina.locator("#palco-card .peca[data-id=p1]")
+    d0 = peca.bounding_box()
+    cx, cy = d0["x"] + d0["width"] / 2, d0["y"] + d0["height"] / 2
+    sel = t.pagina.locator("#palco-camada .selecao").bounding_box()
+    assert abs(sel["x"] + sel["width"] / 2 - cx) <= 2 and abs(sel["y"] + sel["height"] / 2 - cy) <= 2
+    g = girar.bounding_box()
+    gx, gy = g["x"] + g["width"] / 2, g["y"] + g["height"] / 2
+    raio = math.hypot(gx - cx, gy - cy)
+    a0 = math.atan2(gy - cy, gx - cx)
+    t.pagina.mouse.move(gx, gy)
+    t.pagina.mouse.down()
+    for i in range(1, 9):
+        a = a0 + math.radians(90 * i / 8.0)
+        t.pagina.mouse.move(cx + raio * math.cos(a), cy + raio * math.sin(a))
+    t.pagina.mouse.up()
+    esperar(lambda: abs((_peca(t, "c1", "p1").get("rot") or 0) - 90) <= 2)
+    esperar_salvo(t.pagina)
+    t.pagina.wait_for_function("() => (document.querySelector('#palco-card .peca[data-id=p1]').style.transform || '')"
+                               ".indexOf('rotate') >= 0", timeout=5000)
+    d1 = peca.bounding_box()
+    assert abs(d1["x"] + d1["width"] / 2 - cx) <= 2 and abs(d1["y"] + d1["height"] / 2 - cy) <= 2
+    assert abs(d1["width"] - d0["height"]) <= 3 and abs(d1["height"] - d0["width"]) <= 3

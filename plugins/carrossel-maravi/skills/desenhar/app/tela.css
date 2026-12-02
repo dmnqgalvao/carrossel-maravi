@@ -572,6 +572,10 @@ button {
   cursor: grab;
 }
 
+.alca-girar.alca-girar-baixo {
+  top: calc(100% + 28px);
+}
+
 /* onde a tela mede a altura de um texto antes de gravar: em escala 1, sem aparecer */
 .medidor {
   position: fixed;
