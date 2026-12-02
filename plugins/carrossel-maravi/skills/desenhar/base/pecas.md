@@ -58,7 +58,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `caixa` | `normal`, `alta` | `normal` | `alta` põe a peça em maiúsculas, em qualquer papel. No `titulo`, quem manda é a marca |
 | `espaco_letras` | número, em fração do `tam` | 0 | abre as letras: 0.08 numa assinatura em caixa alta |
 | `apoio` | `null` ou `sombra` | `null` | `sombra` põe uma mancha escura e borrada atrás do bloco, pra texto claro sobre foto (regra 18) |
-| `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o E5 e o A3 deixam passar |
+| `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o A17 e o A3 deixam passar |
 
 Cada trecho:
 
@@ -157,7 +157,7 @@ Um objeto por texto e por tarja, com dez campos:
 | `card`, `peca` | os ids, pra achar a peça |
 | `x`, `y`, `l`, `a` | a caixa que a peça ocupa de verdade no card. No texto, o `l` é a largura da linha mais comprida, não a da coluna. Em peça com `rot`, é a caixa reta que contém a peça girada: mais larga e mais alta que ela |
 | `linhas` | quantas linhas saíram: mais que as suas quebras, a caixa quebrou alguma sozinha |
-| `estoura` | `true` quando uma palavra é mais larga que a caixa (E6) |
+| `estoura` | `true` quando uma palavra é mais larga que a caixa (A18) |
 | `largura`, `altura` | a peça sem a rotação: a largura da coluna (ou da tarja) e a altura real, que é a que o `medir` grava no `a` da peça |
 
 O `y` da peça de baixo é o `y` mais o `a` da de cima, mais a folga que você quiser. Pra centrar uma peça girada em outra (o texto sobre a faixa torta), use a `altura`, não o `a`. A altura não é `tam` × `entrelinha` exato: essa conta é o piso, e a fonte pode dar até 15% a mais. E `linhas` maior que o número de `\n` + 1 quer dizer que alguma linha quebrou sozinha.

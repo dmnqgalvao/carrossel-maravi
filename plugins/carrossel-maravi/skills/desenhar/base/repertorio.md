@@ -55,7 +55,7 @@ Como usar:
 
 **O que varia:** ancorada no topo (corta em cima), pra foto com o assunto embaixo; numa série, a mesma palavra abre cada bloco, com um número pequeno no alto.
 
-**Erro comum:** palavra comprida (com mais de 8 letras o corte come letra inteira e ela não se lê); cortar mais de um quarto da altura; esquecer o `sangra` (o `conferir` acusa E5).
+**Erro comum:** palavra comprida (com mais de 8 letras o corte come letra inteira e ela não se lê); cortar mais de um quarto da altura; esquecer o `sangra` (o `conferir` avisa A17).
 
 **Quanto cabe:** uma palavra e um aparte de 3 a 6 palavras.
 

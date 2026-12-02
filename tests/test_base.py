@@ -160,7 +160,7 @@ def test_cada_receita_diz_como_posicionar_e_como_muda_com_a_marca():
 
 def test_regras_tem_as_quatro_secoes():
     secoes = _secoes(_ler("regras.md"))
-    for titulo in ("Sempre", "Depende da marca", "Medidas de partida", "Nunca"):
+    for titulo in ("Sempre", "Depende da marca", "Medidas de partida", "Evite"):
         assert titulo in secoes, "falta a seção ## %s" % titulo
 
     def numeros(titulo):
@@ -168,7 +168,7 @@ def test_regras_tem_as_quatro_secoes():
 
     assert numeros("Sempre") == list(range(1, 16))
     assert numeros("Depende da marca") == list(range(16, 22))
-    assert numeros("Nunca") == list(range(23, 31))
+    assert numeros("Evite") == list(range(23, 31))
     for campo in ("fontes", "cores", "titulo_caixa", "legibilidade", "enfeite", "cantos", "assinatura",
                   "texto.alvo", "texto.teto", "margem", "observacoes"):
         assert campo in secoes["Depende da marca"], "Depende da marca: não cita o campo `%s`" % campo
@@ -185,6 +185,22 @@ def test_regras_dizem_o_que_o_conferir_pega():
     for codigo in codigos:
         assert re.search(r"`conferir %s`" % codigo, texto), "regras.md não diz que regra o %s do conferir confere" % codigo
     assert "só o olho" in texto
+
+
+def test_so_tres_erros_e_o_resto_e_decisao():
+    """Erro barra sempre; aviso é decisão de design. Os códigos rebaixados têm a linha de equivalência, e nenhum
+    documento cita o código antigo fora dela."""
+    texto = _ler("regras.md")
+    for antigo, novo in conferir.ANTIGOS.items():
+        assert "antigo %s → %s" % (antigo, novo) in texto, "falta a equivalência %s → %s" % (antigo, novo)
+    for doc in ("regras.md", "SKILL.md"):
+        corpo = _skill_md() if doc == "SKILL.md" else texto
+        assert re.search(r"[Ee]rro: o motor barra e você corrige sempre", corpo), doc
+        assert re.search(r"[Aa]viso: decisão de design", corpo) and "quando é intencional" in corpo, doc
+    for nome, corpo in _todos_os_textos_da_skill().items():
+        for antigo in conferir.ANTIGOS:
+            fora = [l for l in corpo.splitlines() if re.search(r"\b%s\b" % antigo, l) and "antigo %s" % antigo not in l]
+            assert not fora, "%s ainda cita %s: %s" % (nome, antigo, fora[0][:80])
 
 
 def test_conceitos_ensina_o_metodo_com_doze_exemplos():
@@ -576,7 +592,7 @@ def test_receitas_tipograficas_ocupam_o_card(tmp_path, dados):
              for i, (_, card) in enumerate(exemplos, 1)]
     pasta = str(tmp_path / "prj")
     projeto.gravar(pasta, {"versao": 1, "nome": "receitas", "marca": {}, "cards": cards})
-    achados = [a for a in conferir.rodar(pasta) if a["regra"] in ("A9", "E5", "E6")]
+    achados = [a for a in conferir.rodar(pasta) if a["regra"] in ("A9", "A17", "A18")]
     assert achados == [], [a["msg"] for a in achados]
     medidas = render.medir(pasta)
     for (slug, _), card in zip(exemplos, cards):
@@ -625,7 +641,7 @@ def test_card_partido_tem_receita_e_dois_exemplos():
                       and painel["y"] <= p["y"] < painel["y"] + painel["a"])
             assert dentro, "%s: o texto %r fica no painel, não na foto" % (_arranjo(card), p["trechos"][0]["t"][:20])
     for termo in ("painel à esquerda", "painel à direita", "foto em cima", "foto embaixo", "`enq`", "emenda",
-                  "paleta", "atravessa", "A10", "não é um `tipo`", "palavra mais comprida", "46%", "54%", "E6", "A12"):
+                  "paleta", "atravessa", "A10", "não é um `tipo`", "palavra mais comprida", "46%", "54%", "A18", "A12"):
         assert termo in corpo, "a receita do card partido não fala de %s" % termo
     assert "A5" not in corpo, "o A5 não acusa mais card com foto: a receita não precisa mandar manter o aviso"
     # os quatro arranjos têm exemplo em algum lugar do documento
@@ -1552,7 +1568,7 @@ def test_foto_de_cena_em_janela_moldura_e_letra_de_largura_variavel():
 def test_margem_nos_quatro_lados_e_nada_quase_encostando():
     regra = _linha_da_regra(14)
     for termo in ("quatro lados", "y 108", "y 1242", "64 px", "y 1181", "moldura", "72 px", "ou sangra ou respeita a margem",
-                  "erro de alinhamento", "grade do perfil", "`sangra: true`", "abaixo da escala", "`conferir A3`", "`conferir E5`"):
+                  "erro de alinhamento", "grade do perfil", "`sangra: true`", "abaixo da escala", "`conferir A3`", "`conferir A17`"):
         assert termo in regra, "a regra 14 não fala de %s" % termo
     assert "Margem lateral" not in _ler("regras.md"), "a margem já não é só lateral"
     assert str(conferir.RESPIRO_DA_ASSINATURA) + " px" in regra and str(conferir.MARGEM_DA_MOLDURA) + " px" in regra
@@ -1783,7 +1799,7 @@ def test_exemplos_usam_a_paleta_e_fotos_genericas():
 
 
 def test_exemplos_obedecem_as_regras_que_ensinam():
-    """As regras do conferir que não dependem de medir no navegador: E2, E4, A1, A2, A4 e A6."""
+    """As regras do conferir que não dependem de medir no navegador: E2, A16, A1, A2, A4 e A6."""
     for nome, card in _exemplos():
         card = dict(card, id="c1", pecas=[dict(p, id="p%d" % i) for i, p in enumerate(card.get("pecas", []), 1)])
         achados = conferir.regras({"versao": 1, "nome": "x", "marca": {}, "cards": [card]}, [], {}, {})

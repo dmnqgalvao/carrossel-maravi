@@ -2,7 +2,7 @@
 
 Esta é a regra 22 da base, e é ela que separa um carrossel desenhado de um carrossel de molde:
 
-**Cada carrossel tem um conceito visual só dele, tirado do gancho da copy. O conceito abre na capa e volta no último card. De um carrossel pro outro, só a identidade da marca se repete.**
+**Cada carrossel tem um conceito visual só dele, tirado do gancho da copy. O conceito abre na capa e volta no último card. De um carrossel pro outro, só a identidade da marca se repete.** Evite dois conceitos no mesmo carrossel, a não ser que a copy seja de fato duas partes (um antes e um depois, um problema e a virada): aí cada parte tem o seu, e os dois se encontram no fecho.
 
 As receitas de `conteudo-para-forma.md` resolvem cada card. O conceito faz os cards pertencerem um ao outro e a esta copy. Sem ele, dois carrosséis da mesma marca ficam iguais, com o texto trocado.
 

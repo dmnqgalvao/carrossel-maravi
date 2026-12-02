@@ -176,46 +176,62 @@ def test_e3_sem_fundo_pula():
     assert "E3" not in ids(regras_de([card([txt(cor="#ffffff")])], [med("p1")]))
 
 
-# ---------------------------------------------------------------- E4
+# ---------------------------------------------------------------- só três erros; A16, A17, A18 (antigos E4, E5, E6)
+
+def test_so_tres_regras_sao_erro():
+    """Só o texto em cima do rosto, a letra de corpo pequena demais e o pouco contraste barram: o resto é aviso."""
+    codigos = [f.__name__.lstrip("_").upper() for f in conferir.REGRAS]
+    assert [c for c in codigos if c.startswith("E")] == ["E1", "E2", "E3"]
+    assert conferir.ANTIGOS == {"E4": "A16", "E5": "A17", "E6": "A18"}
+    assert not set(conferir.ANTIGOS.values()) - set(codigos)
+
 
 MARCA3 = {"fontes": {"grita": {"familia": "A", "peso": 800}, "conversa": {"familia": "B", "peso": 400},
                      "extra": {"familia": "C", "peso": 400}}}
 
 
-def test_e4_tres_familias():
+def test_a16_tres_familias_e_aviso():
     c = card([txt(voz="grita"), txt(id="p2", voz="conversa"), txt(id="p3", voz="extra")])
-    assert "E4" in ids(regras_de([c], marca=MARCA3))
+    (a,) = [a for a in regras_de([c], marca=MARCA3) if a["regra"] == "A16"]
+    assert a["nivel"] == "aviso"
 
 
-def test_e4_extra_dentro_de_tarja_nao_conta():
+def test_a16_extra_dentro_de_tarja_nao_conta():
     tarja = {"id": "t", "tipo": "tarja", "x": 0, "y": 0, "l": 0, "a": 0, "cor": "acento",
              "texto": {"tam": 40, "papel": "detalhe", "trechos": [{"t": "oi", "voz": "extra"}]}}
     c = card([txt(voz="grita"), txt(id="p2", voz="conversa"), tarja])
-    assert "E4" not in ids(regras_de([c], marca=MARCA3))
+    assert "A16" not in ids(regras_de([c], marca=MARCA3))
 
 
-def test_e4_extra_sem_marca_extra_vira_conversa():
+def test_a16_extra_sem_marca_extra_vira_conversa():
     c = card([txt(voz="grita"), txt(id="p2", voz="conversa"), txt(id="p3", voz="extra")])
-    assert "E4" not in ids(regras_de([c]))
+    assert "A16" not in ids(regras_de([c]))
 
 
-# ---------------------------------------------------------------- E5, E6
-
-def test_e5_fora_do_card():
+def test_a17_fora_do_card_e_aviso():
     c = card([txt()])
-    assert "E5" in ids(regras_de([c], [med("p1", x=900, l=400)]))
+    (a,) = [a for a in regras_de([c], [med("p1", x=900, l=400)]) if a["regra"] == "A17"]
+    assert a["nivel"] == "aviso"
 
 
-def test_e5_sangra_e_dentro_passam():
-    assert "E5" not in ids(regras_de([card([txt(sangra=True)])], [med("p1", x=-20, l=400)]))
-    assert "E5" not in ids(regras_de([card([txt()])], [med("p1", x=108, l=400)]))
+def test_a17_sangra_e_dentro_passam():
+    assert "A17" not in ids(regras_de([card([txt(sangra=True)])], [med("p1", x=-20, l=400)]))
+    assert "A17" not in ids(regras_de([card([txt()])], [med("p1", x=108, l=400)]))
 
 
-def test_e6_palavra_estoura():
+def test_a18_palavra_estoura_e_aviso():
     r = regras_de([card([txt()])], [med("p1", estoura=True)])
-    (a,) = [a for a in r if a["regra"] == "E6"]
-    assert a["nivel"] == "erro"
-    assert "E6" not in ids(regras_de([card([txt()])], [med("p1")]))
+    (a,) = [a for a in r if a["regra"] == "A18"]
+    assert a["nivel"] == "aviso"
+    assert "A18" not in ids(regras_de([card([txt()])], [med("p1")]))
+
+
+def test_rebaixados_nao_barram_o_conferir():
+    """Um card só com avisos rebaixados sai sem erro: o `cm conferir` devolve 0 e a exportação passa."""
+    c = card([txt(voz="grita"), txt(id="p2", voz="conversa"), txt(id="p3", voz="extra")])
+    r = regras_de([c], [med("p1", x=900, l=400, estoura=True)], marca=MARCA3)
+    assert {"A16", "A17", "A18"} <= set(ids(r))
+    assert not [a for a in r if a["nivel"] == "erro"]
 
 
 # ---------------------------------------------------------------- A1..A7
@@ -604,8 +620,8 @@ def test_mensagens_sem_de_o_nem_pra_a():
                   [med("p1", x=420, y=200, estoura=True), med("t", x=420, y=200, estoura=True)],
                   {"fotos/x.jpg": ANALISE})
     msgs = [a["msg"] for a in r]
-    assert any(a["regra"] == "E6" and "do título" in a["msg"] for a in r)
-    assert any(a["regra"] == "E6" and "da tarja" in a["msg"] for a in r)
+    assert any(a["regra"] == "A18" and "do título" in a["msg"] for a in r)
+    assert any(a["regra"] == "A18" and "da tarja" in a["msg"] for a in r)
     assert any(a["regra"] == "E1" and "pra área calma" in a["msg"] for a in r)
     for m in msgs:
         assert " de o " not in m and " de a " not in m and "pra a " not in m, m

@@ -230,7 +230,7 @@ def test_mover_texto_pro_rosto_mostra_o_erro(tela, tmp_path, monkeypatch):
 @pytest.mark.navegador
 def test_clicar_no_achado_leva_a_peca(tela):
     achados = [{"nivel": "aviso", "regra": "A4", "card": "c2", "peca": "p1", "msg": "O texto do card 2 tem palavras demais."},
-               {"nivel": "erro", "regra": "E5", "card": "c3", "peca": "p2", "msg": "A assinatura do card 3 está fora."}]
+               {"nivel": "erro", "regra": "E3", "card": "c3", "peca": "p2", "msg": "A assinatura do card 3 tem pouco contraste."}]
 
     def antes(pagina, srv):
         pagina.route("**/api/conferir", lambda rota: rota.fulfill(
@@ -245,7 +245,7 @@ def test_clicar_no_achado_leva_a_peca(tela):
     assert grupos.nth(0).locator(".conferir-card").text_content() == "card 2 (meio)"
     assert t.pagina.locator("#tira .miniatura[data-id=c2] .bolinha.bolinha-aviso").count() == 1
     assert t.pagina.locator("#tira .miniatura[data-id=c3] .bolinha.bolinha-erro").count() == 1
-    t.pagina.click("#painel-conferir [data-regra=E5]")
+    t.pagina.click("#painel-conferir [data-regra=E3]")
     t.pagina.wait_for_function("() => Tela.palco.card === 'c3' && Tela.palco.selecao === 'p2'", timeout=3000)
 
 

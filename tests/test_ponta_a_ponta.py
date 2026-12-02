@@ -336,9 +336,9 @@ def test_skill_ensina_o_que_o_fecho_das_provas_decidiu():
 
 def test_skill_ensina_a_area_segura():
     compor = re.sub(r"\s+", " ", _ler(SKILL_MD).split("## 7. Compor")[1].split("## 8.")[0])
-    a3 = compor[compor.find("- A3, margem"):compor.find("- A6, capa")]
+    a3 = compor[compor.find("- A3 (aviso forte), margem"):compor.find("- A6, capa")]
     for trecho in ("área segura", "em cima e embaixo", "64 px", "assinatura", "sangram ou recuam", "recuando",
-                   "nunca com letra abaixo da escala"):
+                   "não com letra abaixo da escala", "A17 (antigo E5)", "A18 (antigo E6)"):
         assert trecho in a3, "o SKILL.md não diz %r no A3" % trecho
 
 

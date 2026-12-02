@@ -225,16 +225,16 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   alinhada à direita ou ao centro leva `ancora`, sem conta de largura) e
   `linhas` e `estoura` pra ver se a quebra saiu como você quis. E veja quanto da altura o bloco
   ocupa: em card sem foto, de metade a dois terços; menos que isso, a letra sobe dentro da faixa.
-- **`conferir`** sai com código 1 quando há erro. Erro você corrige sempre. Aviso você corrige
-  ou mantém com motivo, e esse motivo vai pra pessoa em uma linha. `regras.md` diz o que cada
-  código olha; `--json` devolve os achados com o card e a peça. Os casos que mais aparecem:
+- **`conferir`** sai com código 1 quando há erro. Erro: o motor barra e você corrige sempre (só três: E1 rosto, E2 corpo
+  pequeno, E3 contraste). Aviso: decisão de design; você mantém quando é intencional e diz por quê em uma linha quando
+  mostrar, e corrige quando foi descuido. `regras.md` diz o que cada código olha; `--json` traz card e peça. Os que mais aparecem:
   - E1 onde não há rosto é análise errada: volte ao passo 6 e corrija a foto, não o card.
   - E3, texto sem contraste: o mínimo cai com a letra (4,5; 3,0 de 48 pra cima; 2,0 de 60 pra cima), e
     por isso o título grande pode ir no acento claro sobre fundo claro, e o corpo não.
-  - A3, margem: o bloco fica na área segura (margem em cima e embaixo, e 64 px livres acima da assinatura do pé), e
-    painel, foto e elemento ou sangram ou recuam pra margem. Resolve-se recuando, nunca com letra abaixo da escala.
+  - A3 (aviso forte), margem: o bloco fica na área segura (em cima e embaixo, e 64 px acima da assinatura do pé), e painel, foto
+    e elemento ou sangram ou recuam pra margem. Resolve-se recuando, não com letra abaixo da escala. A17 (antigo E5): texto saindo do card sem `sangra`; A18 (antigo E6): palavra mais larga que a caixa.
   - A6, capa sem foto, recorte nem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
-  - A2, quatro destaques ou mais no card: é ruído. Mais de um pode (um manda, os outros apoiam); mosaico pode, de preferência 2 × 2.
+  - A2, quatro destaques ou mais no card: evite, a não ser que um mande e os outros apoiem de verdade; mosaico pode, de preferência 2 × 2.
   - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um (card com foto ele não conta).
   - A8, três cards seguidos com o texto do mesmo lado: troque o lado num deles, ou faça dele um
     card partido com o painel do outro lado (`conteudo-para-forma.md`, "O bloco muda de lugar").

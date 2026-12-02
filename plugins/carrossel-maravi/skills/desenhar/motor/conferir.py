@@ -156,7 +156,7 @@ class _Ctx:
         return [(p, self.medida(card, p)) for p in card.get("pecas", []) if p["tipo"] in ("texto", "tarja")]
 
 
-# ---------------------------------------------------------------- erros
+# ---------------------------------------------------------------- erros (só estes três barram)
 
 def _e1(ctx):
     for i, card in enumerate(ctx.cards):
@@ -234,12 +234,15 @@ def _e3(ctx):
                               % (_maiuscula(_nome_peca(p)), _nome_card(i, card), min(razoes), minimo))
 
 
+# ---------------------------------------------------------------- avisos que já foram erro (ANTIGOS)
+
 def _familia(ctx, voz):
     f = ctx.marca["fontes"].get(voz or "conversa") or ctx.marca["fontes"]["conversa"]
     return f["familia"]
 
 
-def _e4(ctx):
+def _a16(ctx):
+    """Mais de duas famílias de fonte no card (antigo E4)."""
     for i, card in enumerate(ctx.cards):
         familias = []
         for p, _ in ctx.textos(card):
@@ -250,25 +253,27 @@ def _e4(ctx):
                 if fam not in familias:
                     familias.append(fam)
         if len(familias) > MAX_FAMILIAS:
-            yield _achado("erro", "E4", card, None, "O %s usa %d famílias de fonte (%s): fique com no máximo %d."
+            yield _achado("aviso", "A16", card, None, "O %s usa %d famílias de fonte (%s): o normal é no máximo %d."
                           % (_nome_card(i, card), len(familias), ", ".join(familias), MAX_FAMILIAS))
 
 
-def _e5(ctx):
+def _a17(ctx):
+    """Texto ou tarja que sai do card sem `sangra` (antigo E5)."""
     for i, card in enumerate(ctx.cards):
         for p, m in ctx.textos(card):
             if not m or _sangra(p):
                 continue
             if m["x"] < -TOL or m["y"] < -TOL or m["x"] + m["l"] > CARD_L + TOL or m["y"] + m["a"] > CARD_A + TOL:
-                yield _achado("erro", "E5", card, p, "%s do %s sai do card: puxe pra dentro (ou marque como sangra, se for de propósito)."
+                yield _achado("aviso", "A17", card, p, "%s do %s sai do card: puxe pra dentro (ou marque como sangra, se for de propósito)."
                               % (_maiuscula(_nome_peca(p)), _nome_card(i, card)))
 
 
-def _e6(ctx):
+def _a18(ctx):
+    """Uma palavra mais larga que a caixa (antigo E6)."""
     for i, card in enumerate(ctx.cards):
         for p, m in ctx.textos(card):
             if m and m.get("estoura"):
-                yield _achado("erro", "E6", card, p, "Uma palavra %s do %s é mais larga que a caixa: alargue a caixa ou diminua o tamanho."
+                yield _achado("aviso", "A18", card, p, "Uma palavra %s do %s é mais larga que a caixa: alargue a caixa ou diminua o tamanho."
                               % (_de_peca(p), _nome_card(i, card)))
 
 
@@ -830,8 +835,12 @@ def _a15(ctx):
                       'com "ideia": true a peça que a carrega (ou o fundo, se é a foto dele).' % (ctx.ideia, _nome_card(i, card)))
 
 
-REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13, _a14,
-          _a15]
+REGRAS = [_e1, _e2, _e3, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13, _a14, _a15,
+          _a16, _a17, _a18]
+
+# Só três regras barram (erro): texto em cima do rosto, letra de corpo pequena demais e pouco contraste. As outras
+# que já foram erro viraram aviso com código novo; quem citava o antigo acha aqui o novo (e em regras.md).
+ANTIGOS = {"E4": "A16", "E5": "A17", "E6": "A18"}
 
 
 def regras(projeto, medidas, analises, fundos, fotos=None):
