@@ -41,8 +41,7 @@ Depois rode `cm versao --checar`: se imprimir uma linha (versão nova), repasse 
 ## 2. Entender o pedido
 
 A pessoa escreve do jeito dela. Tire do pedido:
-- **a copy**: colada na mensagem, num arquivo, ou num link (leia com as suas ferramentas; se não
-  conseguir abrir, peça pra ela colar o texto);
+- **a copy**: colada na mensagem, num arquivo, ou num link (leia com as suas ferramentas; se não conseguir abrir, peça pra ela colar o texto);
 - **as fotos**: arquivos arrastados ou anexados, uma pasta ou um link do Google Drive. Toda foto que ela manda é do conteúdo e entra no carrossel; nenhuma fica de fora sem você dizer qual e por quê (se sobram fotos pros cards, conte e proponha: mosaico, card a mais, ou ela escolhe). Foto marcada na copy ("card 3: a da vitrine") vai naquele card. Imagem colada que não chegou como arquivo você não consegue copiar: peça o arquivo, a pasta ou o link;
 - **a marca**: uma já salva ("no estilo da loja"), uma nova, ou uma a aprender de designs antigos ("segue esse Canva", "aprende desse perfil");
 - **pedidos soltos**: "capa com a foto da vitrine", "sem rosa", "bem limpo", "7 cards", "faz igual a esse post" (seguir card a card um post das referências: `base/referencia.md`, seção 9).
@@ -112,8 +111,7 @@ cm marca mostrar "<marca>"          # leia as `observacoes` e veja os `elementos
 computador vêm com `--todas`). Se o `fonte conferir` acusar uma fonte, **pare e consiga o arquivo** (`.ttf` ou
 `.otf`) antes de compor: fonte aberta (do Google Fonts, por exemplo) ela baixa da página da fonte; fonte
 paga, ela manda. Guarde com `cm fonte adicionar <arquivo>` (ele responde o nome da família, e é esse que
-vai na marca). Se ela mandar seguir sem o arquivo, ache a mais parecida com `cm fonte listar --busca <trecho>`
-e diga qual entrou no lugar, e que é aproximação.
+vai na marca). Se ela mandar seguir sem o arquivo, ache a mais parecida com `cm fonte listar --busca <trecho>` e diga qual entrou no lugar, e que é aproximação.
 
 ## 4. Dividir a copy em cards
 
@@ -121,10 +119,8 @@ e diga qual entrou no lugar, e que é aproximação.
   divida por ideia, uma por card, com o gancho na capa e o convite no fecho.
 - Não mude uma palavra. Emoji, pontuação, aspas e seta que vieram na copy ficam como vieram (aspa reta
   não vira curva); "arrasta pro lado", numeração de card e "siga" que a copy não tem você não acrescenta. Escreva os títulos como
-  vieram: a caixa alta ou minúscula da marca o motor aplica sozinho. Só a quebra de linha
-  dentro do card é sua, porque é diagramação.
-- Um card passou do `texto.teto` da marca (palavras por card)? Não diminua a letra nem corte:
-  mostre onde dividiria em dois e pergunte. É a única pergunta deste passo.
+  vieram: a caixa alta ou minúscula da marca o motor aplica sozinho. Só a quebra de linha dentro do card é sua, porque é diagramação.
+- Um card passou do `texto.teto` da marca (palavras por card)? Não diminua a letra nem corte: mostre onde dividiria em dois e pergunte. É a única pergunta deste passo.
 
 ## 5. Ler a base e decidir
 
@@ -144,15 +140,16 @@ computador dela nem cite (nome de pack, de autor, de página) em nada que vá pr
 
 1. **Classifique cada card** pela tabela do começo de `conteudo-para-forma.md` e olhe a sequência
    inteira: que foto abre e que foto fecha, o que alterna de um card pro outro, onde entra um respiro.
-2. **Escolha o conceito visual** pelo passo a passo de `conceitos.md`: um motivo tirado do gancho
-   desta copy, que abre na capa e volta no fecho, ou um conceito de estrutura quando não cabe
-   forçar. Grave a frase com `cm conceito "$PRJ" "<frase>"`; o `cm resumo` passa a abrir com ela.
-3. **Diga as duas coisas à pessoa em duas linhas** e siga compondo, sem esperar resposta: como
-   dividiu e leu os cards, e qual é o conceito e de que parte da copy ele saiu. Ela vê pra onde
-   o trabalho vai e pode corrigir o rumo antes de você gastar o trabalho todo.
-
-As fotos pesam nessas duas escolhas (uma receita pede a foto do sujeito, um conceito pode morar
-nas fotos). Se elas já chegaram, faça o passo 6 antes de fechar a classificação e o conceito.
+2. **Veja o gosto dela**: `cm gosto ver <marca>` (e `cm gosto ver`, de todas, se a marca tem pouco) e abra a imagem. O
+   que ela gostou puxa os caminhos; o que não gostou não volta. Diga numa linha o que levou em conta.
+3. **Três caminhos** (`conceitos.md`, "A ideia visual" e "Três caminhos", com os comandos): três conceitos com ideia e
+   capa diferentes de verdade, só a capa e o card 2 de cada (`cm caminhos salvar`, depois `cm caminhos folha "$PRJ"`).
+   Mostre a folha com o link da tela e **espere ela escolher**, a única espera do fluxo: na tela ("quero esse") ou no
+   chat (`cm caminhos escolher "$PRJ" <nome>`; `cm caminhos listar "$PRJ"` diz qual foi). Escolher grava o conceito e a
+   ideia e imprime o arquivo com os 2 cards: o começo do `cards.json`. As fotos que já chegaram vêm antes (passo 6).
+4. **Sem caminhos** ("faz direto", "sem rascunho", "faz igual a esse post", ajuste do que já existe): grave com
+   `cm conceito "$PRJ" "<frase>" --ideia "<objeto ou cena>"` (ou `--sem-ideia "<motivo>"`), diga em duas linhas os cards
+   e a ideia, e siga. O `cm compor` exige a ideia, e a peça da capa que a carrega leva `"ideia": true`.
 
 ## 6. Fotos
 
@@ -305,6 +302,8 @@ cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
   texto, porque o rosto e a área calma mudaram.
 - Ajuste de cor a pedido ("mais contraste na capa", "clareia essa") é o `trat` da foto, nas
   faixas de `regras.md`. Se deixar a pele laranja ou o céu estourado, vá até onde fica bom e diga.
+- "Gostei do card 3", "não gostei da capa": `cm gosto marcar "$PRJ" 3 gostei --nota "<o porquê dela>"` (ou `nao`);
+  `cm gosto desmarcar "$PRJ" 3` tira, `cm gosto listar <marca> --json` mostra e `cm gosto imagem "$PRJ" 3` refaz a imagem.
 - Pedido grande (outro conceito, outra divisão da copy): recomponha pelo passo 7. Mudança na
   marca (uma cor, uma fonte): `cm marca mudar` e `marca aplicar` de novo, e o ciclo; como as cores
   entram pelo nome, o carrossel inteiro muda junto, e os próximos da marca também.

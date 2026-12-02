@@ -58,11 +58,28 @@ O que acontece depois:
 
 1. O Claude confere a marca e as fontes.
 2. Traz as fotos e analisa cada uma: onde está a pessoa, onde está o rosto, onde tem espaço calmo pro texto.
-3. Divide a copy em cards e te conta a divisão e a ideia visual do carrossel.
-4. Desenha, mede e confere.
-5. Mostra uma folha com todos os cards lado a lado e abre a tela de ajuste no seu navegador.
-6. Você ajusta: pedindo na conversa ou mexendo com o mouse na tela.
-7. Quando estiver bom, você exporta as imagens ou manda pro Canva.
+3. Divide a copy em cards e olha o que você já marcou como gostei e não gostei nessa marca.
+4. Rabisca **três caminhos** (seguro, ousado e fora da caixa), cada um com uma ideia visual, e mostra só a capa e o card 2 de cada. É a única hora em que ele espera você: escolha um (veja "Três caminhos", logo abaixo).
+5. Desenha o carrossel inteiro a partir do caminho escolhido, mede e confere.
+6. Mostra uma folha com todos os cards lado a lado e abre a tela de ajuste no seu navegador.
+7. Você ajusta: pedindo na conversa ou mexendo com o mouse na tela.
+8. Quando estiver bom, você exporta as imagens ou manda pro Canva.
+
+### Três caminhos
+
+Antes de desenhar tudo, o Claude te mostra três rascunhos lado a lado, cada um com o rótulo, a ideia visual (o objeto ou a cena que mostra o conteúdo: um dominó, um bilhete, uma ampulheta) e o conceito:
+
+- **seguro**: o mais claro e direto;
+- **ousado**: mais contraste, mais escala, uma forma menos óbvia;
+- **fora da caixa**: a ideia mais inesperada que ainda se lê no feed.
+
+Escolha na tela, no botão **quero esse**, ou diga na conversa ("vai o ousado"). Na tela aparece "pronto: volte na conversa e diga 'segue'". Quer misturar? Peça: "a capa do ousado com o card 2 do seguro". Não quer rascunho? Diga "faz direto" ou "sem rascunho" e ele desenha o carrossel inteiro de uma vez (no "faz igual a esse post" e nos ajustes ele também não rabisca).
+
+### Gostei / não gostei
+
+Em cada card da tela, embaixo do card aberto, tem **♥ gostei**, **✕ não gostei** e uma linha pra dizer por quê (não precisa). Clicou, fica marcado e a miniatura ganha o sinal; clicar de novo desmarca. Na conversa vale igual: "gostei do card 3, a foto grande", "não gostei da capa, ficou pesada".
+
+Isso fica guardado só no seu computador, por marca, e o Claude olha antes de rabiscar os próximos caminhos: o que você gostou puxa, o que não gostou não volta. Pra ver tudo que marcou, peça "mostra o meu gosto da marca X".
 
 ## 3. A marca
 
@@ -156,6 +173,7 @@ O que dá pra fazer:
 - **Vídeo:** ele toca no card aberto, mudo e em loop. Na aba foto valem os mesmos ajustes da foto (saturação, contraste…), o enquadrar e as alças, e aparecem os controles dele: **pausar/tocar**, **cortar** (o início e o fim, ou "marcar início aqui" e "marcar fim aqui" com o vídeo no ponto certo), a **capa** (o quadro parado que vai na prévia e no Canva; "usar o quadro de agora" pega o que está na tela) e o **som** (ligado, o áudio do vídeo vai junto no MP4). Pra trocar o vídeo, arraste outro arquivo pra cima dele; arrastar um vídeo pra cima de uma foto transforma a foto em vídeo.
 - **Estilo:** mostra a identidade da marca, troca o fundo do card por outra cor da marca e troca uma cor da marca por outra no carrossel inteiro.
 - **Conferir:** os avisos de design aparecem enquanto você mexe. Clique num aviso pra ir direto na peça. O botão "rosto", embaixo, mostra onde está o rosto em cada foto.
+- **Gostei / não gostei:** embaixo do card aberto (veja a seção 2). Com os três caminhos na mesa, a tela abre neles, e volta ao normal quando um for escolhido.
 - **Desfazer e refazer:** as setinhas lá em cima, ou Cmd+Z e Shift+Cmd+Z (no Windows, Ctrl).
 
 Tudo que você faz fica salvo sozinho no projeto (o "● salvo" em cima mostra). Você e o Claude mexem no mesmo carrossel: se você pede uma mudança no chat com a tela aberta, ela aparece na tela em um segundo, sem apagar o que você fez. Se os dois mexerem na mesma coisa ao mesmo tempo, fica o do Claude e a tela avisa.

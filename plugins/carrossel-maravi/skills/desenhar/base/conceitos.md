@@ -55,6 +55,29 @@ Antes de diagramar, responda: **que objeto ou cena mostra esse conteúdo?** Os c
 
 **Quando não há ideia.** Só em três casos: "faz igual a esse post" (a estrutura do post manda), a pessoa pediu tipográfico ou seco sem imagem, ou a marca proíbe. Grave o motivo com `cm conceito <prj> "<frase>" --sem-ideia "<motivo>"`. Nos casos de "Quando não forçar um conceito", a ideia costuma ser uma cena que as fotos já mostram (a mesma janela em horas diferentes): é ela que vai no `--ideia`.
 
+## Três caminhos
+
+Antes de compor o carrossel inteiro, rabisque três, e mostre. A primeira ideia que vem é a segura; a boa costuma estar na segunda ou na terceira, e só aparece se você for buscar.
+
+- **`seguro`**: o mais claro e direto. A ideia mais legível, a forma de capa que a receita já pede.
+- **`ousado`**: uma forma menos óbvia do repertório (`repertorio.md`), mais contraste, mais escala: a palavra gigante, a foto recortada, o objeto enorme.
+- **`fora`** (fora da caixa): a ideia visual mais inesperada que ainda se lê no feed em um segundo.
+
+Os três são diferentes de verdade: ideia diferente **e** forma de capa diferente. Trocar só a cor, ou o mesmo objeto em outro canto, é um caminho só. O gosto dela (`cm gosto ver <marca>`) pesa: o que ela marcou como gostei puxa pelo menos um dos três; o que marcou como não gostei não volta em nenhum.
+
+Desenhe só a capa e o card 2 de cada (o card 2 mostra como a ideia continua) e salve cada um num arquivo com a lista dos dois cards, no formato do `cards.json`:
+
+```bash
+cm caminhos salvar "$PRJ" seguro --conceito "<frase>" --ideia "<objeto ou cena>" --json seguro.json   # ousado, fora
+cm caminhos folha "$PRJ"       # os três lado a lado em previa/caminhos.jpg: olhe antes de mostrar
+cm caminhos escolher "$PRJ" ousado   # o que ela escolheu no chat: grava conceito e ideia, imprime o arquivo dos 2 cards
+cm caminhos listar "$PRJ"      # o que existe e qual foi escolhido (--json também)
+```
+
+Os rascunhos ficam no projeto (campo `caminhos`) e não entram nos cards. Na tela, enquanto nenhum foi escolhido, ela vê os três com o botão "quero esse"; clicar escolhe. O escolhido deixa os 2 cards dele em `caminho-escolhido.json`, na pasta do projeto: é o começo do `cards.json`, e o carrossel continua com a ideia dele. Misturar ("a capa do ousado com o card 2 do seguro") é você quem faz no `cards.json`. Salvar um caminho de novo abre uma escolha nova.
+
+Pula os três caminhos quando ela disse "faz direto" ou "sem rascunho", no "faz igual a esse post" e no ajuste de um carrossel que já existe.
+
 ## O filtro
 
 Um candidato só fica se a resposta for sim pras quatro perguntas:
