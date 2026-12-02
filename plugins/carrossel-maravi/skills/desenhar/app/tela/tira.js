@@ -21,6 +21,7 @@
 
   var nos = {}; // id do card -> {no, alvo, etiqueta, apagar, chave, bolinha}
   var niveis = {}; // id do card -> "erro" | "aviso" (o que o conferir achou)
+  var votos = {}; // id do card -> {voto: "gostei" | "nao", nota} (o gosto dela)
   var S = null;
   var arraste = null;
   var acabouDeArrastar = false;
@@ -245,7 +246,25 @@
     bolinha.className = "bolinha";
     bolinha.hidden = true;
     no.appendChild(bolinha);
-    return { no: no, alvo: alvo, etiqueta: etiqueta, apagar: apaga, chave: null, bolinha: bolinha };
+    var voto = document.createElement("span");
+    voto.className = "voto";
+    voto.hidden = true;
+    no.appendChild(voto);
+    return { no: no, alvo: alvo, etiqueta: etiqueta, apagar: apaga, chave: null, bolinha: bolinha, voto: voto };
+  }
+
+  function pintarVoto(id) {
+    var v = nos[id].voto;
+    var m = votos[id];
+    v.hidden = !m;
+    v.className = m ? "voto voto-" + m.voto : "voto";
+    v.textContent = m ? (m.voto === "gostei" ? "♥" : "✕") : "";
+    v.title = m ? (m.voto === "gostei" ? "você gostou" : "você não gostou") + (m.nota ? ": " + m.nota : "") : "";
+  }
+
+  function gostos(mapa) {
+    votos = mapa || {};
+    Object.keys(nos).forEach(pintarVoto);
   }
 
   function pintarBolinha(id) {
@@ -274,6 +293,7 @@
       m.etiqueta.textContent = i + 1 + " · " + (card.papel || "");
       m.apagar.hidden = cards.length < 2;
       pintarBolinha(card.id);
+      pintarVoto(card.id);
       tira.insertBefore(m.no, el("tira-fim")); // na ordem dos cards; mover não redesenha
       var chave = JSON.stringify(card) + "\n" + comum;
       if (m.chave !== chave) {
@@ -321,7 +341,7 @@
   }
 
   window.Tela = window.Tela || {};
-  window.Tela.tira = { desenhar: desenhar, marcar: marcar };
+  window.Tela.tira = { desenhar: desenhar, marcar: marcar, gostos: gostos };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
   else iniciar();

@@ -142,6 +142,7 @@
     Array.prototype.forEach.call(el("tira").querySelectorAll(".miniatura"), function (b) {
       b.classList.toggle("aberta", b.dataset.id === S.aberto);
     });
+    if (window.Tela.gosto) window.Tela.gosto.mostrar(cardAberto() ? S.aberto : null);
   }
 
   function ajustarPalco() {
@@ -538,6 +539,7 @@
     S.fontes = dados.fontes || {};
     S.videos = dados.videos || {};
     S.temFfmpeg = dados.tem_ffmpeg !== false;
+    if (window.Tela.gosto) window.Tela.gosto.receber(dados.gosto || {});
     el("nome-projeto").textContent = S.atual.nome || "";
     document.title = "carrossel maravi · " + (S.atual.nome || "");
     raiz.dataset.versao = S.versao;
@@ -555,6 +557,9 @@
       }
       receber(r.dados);
       return redesenhar()
+        .then(function () {
+          return window.Tela.caminhos ? window.Tela.caminhos.receber(r.dados) : null;
+        })
         .then(function () {
           mostrarAviso(avisoFixo);
           raiz.dataset.pronto = "1";
@@ -645,6 +650,7 @@
     segurar: segurar,
     mostrarAviso: mostrarAviso,
     desenharEm: desenharEm,
+    carregar: carregar,
     estado: S,
   };
 

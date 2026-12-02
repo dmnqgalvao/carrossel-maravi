@@ -1160,3 +1160,184 @@ button {
 .video-info.video-aviso {
   color: #b3261e;
 }
+
+/* ---------------------------------------------------------------- gostei / não gostei (rodapé do palco) */
+
+.gosto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 16px;
+}
+
+.gosto[hidden] {
+  display: none;
+}
+
+.gosto-botao {
+  padding: 4px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--grafite);
+  font: inherit;
+  font-size: 12px;
+}
+
+#gostei[aria-pressed="true"] {
+  border-color: var(--rosa);
+  background: var(--rosa);
+  color: var(--branco);
+}
+
+#nao-gostei[aria-pressed="true"] {
+  border-color: var(--grafite);
+  background: var(--grafite);
+  color: var(--branco);
+}
+
+.gosto-nota {
+  width: 200px;
+  padding: 4px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 999px;
+  background: var(--branco);
+  font: inherit;
+  font-size: 12px;
+}
+
+.voto {
+  position: absolute;
+  top: 104px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border: 2px solid var(--branco);
+  border-radius: 999px;
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+  color: var(--branco);
+  pointer-events: none;
+}
+
+.voto[hidden] {
+  display: none;
+}
+
+.voto-gostei {
+  background: var(--rosa);
+}
+
+.voto-nao {
+  background: var(--grafite);
+}
+
+/* ---------------------------------------------------------------- três caminhos (por cima de tudo) */
+
+.caminhos {
+  position: fixed;
+  z-index: 5;
+  inset: 64px 0 0 0;
+  overflow: auto;
+  padding: 16px 24px 32px;
+  background: var(--off);
+}
+
+.caminhos[hidden] {
+  display: none;
+}
+
+.caminhos-topo {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.caminhos-titulo {
+  margin: 0;
+  font-family: var(--titulo);
+  font-size: 22px;
+}
+
+.caminhos-sub {
+  margin: 6px 0 0;
+  color: #6b6b6b;
+}
+
+.caminhos-grade {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.caminho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  background: var(--branco);
+  max-width: 280px;
+}
+
+.caminho-rotulo {
+  margin: 0;
+  font-family: var(--titulo);
+  font-size: 18px;
+  color: var(--rosa-forte);
+}
+
+.caminho-ideia,
+.caminho-conceito {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+}
+
+.caminho-ideia {
+  font-weight: 600;
+}
+
+.caminho-conceito {
+  color: #6b6b6b;
+}
+
+.caminho-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.caminho-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--linha);
+}
+
+.caminho-card .alvo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1080px;
+  height: 1350px;
+  transform-origin: 0 0;
+}
+
+.caminho-quero {
+  margin-top: 4px;
+  padding: 8px 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rosa);
+  color: var(--branco);
+  font-weight: 700;
+}
+
+.caminho-quero:disabled {
+  opacity: 0.5;
+}

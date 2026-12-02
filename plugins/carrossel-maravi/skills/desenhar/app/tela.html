@@ -56,6 +56,14 @@
       <button type="button" class="guia-botao" id="guia-margem" aria-pressed="true">margem</button>
       <button type="button" class="guia-botao" id="guia-rosto" aria-pressed="false"
               title="mostra onde está o rosto em cada foto (o texto não pode ficar em cima)">rosto</button>
+      <div class="gosto" id="gosto" role="group" aria-label="o que você achou deste card" hidden>
+        <button type="button" class="gosto-botao" id="gostei" aria-pressed="false"
+                title="gostei deste card: o Claude leva em conta nos próximos">♥ gostei</button>
+        <button type="button" class="gosto-botao" id="nao-gostei" aria-pressed="false"
+                title="não gostei deste card: o Claude evita nos próximos">✕ não gostei</button>
+        <input type="text" class="gosto-nota" id="gosto-nota" maxlength="300" placeholder="por quê? (opcional)"
+               aria-label="por quê (opcional)">
+      </div>
       <div class="camadas" id="camadas" role="group" aria-label="camada da peça" hidden>
         <span class="etiqueta">camada:</span>
         <button type="button" class="camada-botao" data-camada="tras" title="enviar pra trás de tudo (Cmd+Option+[)">
@@ -106,6 +114,8 @@
 <script src="/app/tela/estilo.js"></script>
 <script src="/app/tela/conferir.js"></script>
 <script src="/app/tela/exportar.js"></script>
+<script src="/app/tela/gosto.js"></script>
+<script src="/app/tela/caminhos.js"></script>
 <script src="/app/tela/principal.js"></script>
 </body>
 </html>
