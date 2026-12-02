@@ -564,6 +564,14 @@ button {
 .alca-nw, .alca-se { cursor: nwse-resize; }
 .alca-ne, .alca-sw { cursor: nesw-resize; }
 
+/* a alça de girar: redonda, acima do meio da caixa */
+.alca-girar {
+  left: 50%;
+  top: -28px;
+  border-radius: 50%;
+  cursor: grab;
+}
+
 /* onde a tela mede a altura de um texto antes de gravar: em escala 1, sem aparecer */
 .medidor {
   position: fixed;

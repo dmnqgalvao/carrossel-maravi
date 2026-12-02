@@ -160,7 +160,7 @@ def test_arrastar_foto_leva_o_recorte(tela):
 def test_alca_da_foto_redimensiona(tela):
     t = tela(_cards_com_foto(), antes=_com_recorte(_cards_com_foto()))
     _clicar(t, 320, 550)
-    assert t.pagina.locator("#palco-camada .alca").count() == 8
+    assert t.pagina.locator("#palco-camada .alca:not(.alca-girar)").count() == 8
     sx, sy = _centro(t, "#palco-camada .alca[data-alca=se]")
     _arrastar_de(t, sx, sy, 40, 30)
     esperar(lambda: _peca(t, "c1", "f1")["l"] != 400)
@@ -190,7 +190,7 @@ def test_alca_do_texto_muda_a_largura_e_grava_a_altura_medida(tela):
     t = tela(cards_de_exemplo())
     _abrir(t, "c2")
     _clicar(t, 200, 320)
-    assert sorted(e.get_attribute("data-alca") for e in t.pagina.locator("#palco-camada .alca").all()) == ["e", "w"]
+    assert sorted(e.get_attribute("data-alca") for e in t.pagina.locator("#palco-camada .alca").all()) == ["e", "girar", "w"]
     k = _k(t)
     antes = t.pagina.evaluate("() => CM.medidas(document.getElementById('palco-card'))[0].linhas")
     sx, sy = _centro(t, "#palco-camada .alca[data-alca=e]")
@@ -487,3 +487,27 @@ def test_clique_atravessa_o_furo_da_moldura_girada(tela):
     assert _selecao(t) == "f1"
     _clicar(t, 80, 675)        # borda esquerda da moldura girada (era o topo da imagem)
     assert _selecao(t) == "m1"
+
+
+def test_alca_de_girar_gira_e_grava_com_o_recorte_junto(tela):
+    t = tela(_cards_com_foto(), antes=_com_recorte(_cards_com_foto()))
+    _clicar(t, 320, 550)
+    assert t.pagina.locator("#palco-camada .alca-girar").count() == 1
+    gx, gy = _centro(t, "#palco-camada .alca-girar")
+    caixa = t.pagina.locator("#palco-camada .selecao").bounding_box()
+    cx, cy = caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2
+    # leva a alça pra direita do centro, na mesma distância: um quarto de volta (90 graus)
+    raio = cy - gy
+    t.pagina.mouse.move(gx, gy)
+    t.pagina.mouse.down()
+    for i in range(1, 9):
+        import math
+        ang = math.radians(90 * i / 8.0)
+        t.pagina.mouse.move(cx + raio * math.sin(ang), cy - raio * math.cos(ang))
+    t.pagina.mouse.up()
+    esperar(lambda: abs((_peca(t, "c1", "f1").get("rot") or 0) - 90) <= 2)
+    f, r = _peca(t, "c1", "f1"), _peca(t, "c1", "r1")
+    assert r["rot"] == f["rot"]
+    esperar_salvo(t.pagina)
+    t.pagina.keyboard.press("ControlOrMeta+z")
+    esperar(lambda: not _peca(t, "c1", "f1").get("rot"))

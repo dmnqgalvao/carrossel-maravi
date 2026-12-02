@@ -34,6 +34,8 @@
  * o lado da foto recorta: a imagem fica parada e do mesmo tamanho (o `enq` é refeito), e a caixa não passa da
  * borda da foto. Durante o gesto das alças a foto é redesenhada a cada quadro. A borda oposta fica
  * parada; peça girada redimensiona em volta do centro. Mínimo 20 px. O fundo não move nem redimensiona.
+ * Girar: toda peça tem a alça redonda acima da caixa; arrastar gira em volta do centro (Shift: de 15 em 15 graus)
+ * e, ao soltar, grava {"op":"peca","campos":{rot}} (a foto leva o recorte dela junto, num lote).
  */
 (function () {
   "use strict";
@@ -333,6 +335,12 @@
       a.style.top = POSICAO[nome][1] + "%";
       d.appendChild(a);
     });
+    // a alça de girar, acima do meio da caixa (toda peça gira, como no Canva)
+    var g = document.createElement("div");
+    g.className = "alca alca-girar";
+    g.dataset.alca = "girar";
+    g.title = "girar (Shift: de 15 em 15 graus)";
+    d.appendChild(g);
     camada.appendChild(d);
     return d;
   }
@@ -388,6 +396,16 @@
       var p = pecaDe(palco.selecao);
       if (!c || !p) return;
       e.preventDefault();
+      if (alca.dataset.alca === "girar") {
+        var r0 = el("palco-card").getBoundingClientRect();
+        var k0 = escala();
+        var cx = r0.left + (c.x + c.l / 2) * k0;
+        var cy = r0.top + (c.y + c.a / 2) * k0;
+        gesto = { tipo: "girar", id: p.id, peca: copia(p), caixa: c, recortes: recortesDa(p), cx: cx, cy: cy,
+                  a0: Math.atan2(e.clientY - cy, e.clientX - cx), rot0: p.rot || 0, x0: e.clientX, y0: e.clientY,
+                  andou: false };
+        return;
+      }
       gesto = { tipo: "alca", alca: alca.dataset.alca, id: p.id, peca: copia(p), caixa: c, recortes: recortesDa(p),
                 img: tamanhoDaImagem(p), x0: e.clientX, y0: e.clientY, k: escala(), andou: false };
       return;
@@ -580,6 +598,10 @@
       g.andou = true;
       S().gesto = true;
     }
+    if (g.tipo === "girar") {
+      girarAoVivo(g, e);
+      return;
+    }
     var n = caixaNova(g, dxt / g.k, dyt / g.k, e.shiftKey);
     var guias = (S().guias || {})[palco.card];
     if (g.tipo === "mover") {
@@ -608,11 +630,42 @@
     if (sel && g.caixa) porNaCaixa(sel, n, g.k);
   }
 
+  // o giro: o ângulo do ponteiro em volta do centro da peça, somado ao `rot` que ela tinha (Shift: de 15 em 15)
+  function girarAoVivo(g, e) {
+    var delta = ((Math.atan2(e.clientY - g.cy, e.clientX - g.cx) - g.a0) * 180) / Math.PI;
+    var rot = normalGraus(g.rot0 + delta);
+    rot = e.shiftKey ? Math.round(rot / 15) * 15 : Math.round(rot * 10) / 10;
+    g.rot = rot;
+    [g.peca].concat(g.recortes).forEach(function (p) {
+      var div = divDe(p.id);
+      if (div) div.style.transform = rot ? "rotate(" + rot + "deg)" : "none";
+    });
+    var sel = el("palco-camada").querySelector(".selecao");
+    if (sel) sel.style.transform = rot ? "rotate(" + rot + "deg)" : "none";
+  }
+
+  function normalGraus(v) {
+    v = v % 360;
+    if (v > 180) v -= 360;
+    if (v <= -180) v += 360;
+    return v;
+  }
+
   function aoSoltar() {
     var g = gesto;
     gesto = null;
     pintarEncaixe(null);
     if (!g) return;
+    if (g.tipo === "girar") {
+      if (!g.andou || g.rot == null) return;
+      S().gesto = false;
+      var ops = [g.peca].concat(g.recortes).map(function (p) {
+        return { op: "peca", card: palco.card, peca: p.id, campos: { rot: g.rot } };
+      });
+      P().mudou(ops.length > 1 ? { op: "lote", ops: ops } : ops[0]);
+      P().gravarAgora();
+      return;
+    }
     if (!g.andou || !g.ultima) return;
     S().gesto = false;
     previa.op = null;
