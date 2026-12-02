@@ -339,9 +339,9 @@ def test_canto_da_foto_escala_sem_cortar_e_ao_vivo(tela):
     m.move(sx, sy)
     m.down()
     m.move(sx + 60, sy + 10, steps=6)       # sem Shift: o canto da foto mantém a proporção
-    t.pagina.wait_for_timeout(200)
+    # espera o quadro ao vivo (no Windows lento 200 ms fixos não bastavam)
+    esperar(lambda: _img_na_tela(t)["caixa"][2] > 400 * _k(t) + 5)   # a caixa já cresceu
     no_meio = _img_na_tela(t)
-    assert no_meio["caixa"][2] > 400 * _k(t) + 5                       # a caixa já cresceu
     assert _relativo(no_meio) == pytest.approx(antes, abs=0.01)        # e a foto cresceu junto, ao vivo
     m.up()
     esperar(lambda: _peca(t, "c1", "f1")["l"] != 400)
