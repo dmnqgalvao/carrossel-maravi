@@ -60,9 +60,12 @@ def _item(pasta, nome):
                           "cm recorte objeto imprimiu (recortes/…)" % nome)
     try:
         with Image.open(caminho) as im:
-            l, a = im.size
-            transparente = im.mode in ("RGBA", "LA") or "transparency" in im.info
-    except (OSError, ValueError) as e:
+            transparente = im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info
+    except (OSError, ValueError):
+        transparente = False   # HEIC e afins: quem abre é o foto
+    try:
+        l, a = foto.tamanho_orientado(caminho)   # como aparece no card (EXIF de lado troca largura e altura)
+    except (foto.ErroFoto, OSError, ValueError) as e:
         raise ErroColagem("não consegui abrir %s (%s)" % (nome, e))
     desenho = rel.split("/")[0] in PASTAS_DE_DESENHO or transparente
     rosto, analisada = None, True
@@ -332,6 +335,24 @@ def _peca(it, p):
     return base
 
 
+def _dentro_inteiro(p, area):
+    """Depois de arredondar pra px inteiros, a caixa girada pode passar da área por menos de 1 px: empurra pra
+    dentro (e, se não couber, encolhe 1 px) até nenhum pedaço passar."""
+    ax, ay, al, aa = area
+    for _ in range(4):
+        gx, gy, gl, ga = _girada(p)
+        dx = math.ceil(ax - gx) if gx < ax else (-math.ceil(gx + gl - (ax + al)) if gx + gl > ax + al else 0)
+        dy = math.ceil(ay - gy) if gy < ay else (-math.ceil(gy + ga - (ay + aa)) if gy + ga > ay + aa else 0)
+        if not dx and not dy:
+            return p
+        p["x"] += dx
+        p["y"] += dy
+        g2 = _girada(p)
+        if g2[0] < ax or g2[1] < ay or g2[0] + g2[2] > ax + al or g2[1] + g2[3] > ay + aa:
+            p["l"], p["a"] = p["l"] - 1, p["a"] - 1
+    return p
+
+
 def montar(pasta, card_ref, nomes, area=None, variacao=1, semente=0, gravar=True):
     """Monta a colagem no card e devolve {card, variacao, arranjo, semente, area, motivo, pecas, avisos, gravado}."""
     pasta = os.path.abspath(pasta)
@@ -354,12 +375,16 @@ def montar(pasta, card_ref, nomes, area=None, variacao=1, semente=0, gravar=True
                 raise ErroColagem("a --area fica toda fora da margem segura do card (%d px): mude a área" % segura[0])
             if dentro_da_margem != tuple(area):
                 avisos.append("a área passava da margem segura: ficou só a parte de dentro dela")
+            if min(dentro_da_margem[2], dentro_da_margem[3]) < LADO_MINIMO:
+                raise ErroColagem("a --area é pequena demais pra uma colagem (dentro da margem ficou %d × %d px; o "
+                                  "mínimo é %d px de cada lado): aumente a área" % (round(dentro_da_margem[2]),
+                                                                                round(dentro_da_margem[3]), LADO_MINIMO))
             area, motivo = dentro_da_margem, "a área pedida"
         ordem, pecas, cobertos = arranjar(itens, area, variacao, int(semente), _rosto_do_fundo(pasta, card))
         if cobertos:
             avisos.append("não achei arranjo que deixasse todos os rostos livres (%d coberto%s): tente outra semente, "
                           "outra área ou menos fotos" % (cobertos, "s" if cobertos > 1 else ""))
-        novas = [_peca(it, p) for it, p in zip(ordem, pecas)]
+        novas = [_dentro_inteiro(_peca(it, p), area) for it, p in zip(ordem, pecas)]
         resultado = {"card": card["id"], "variacao": variacao, "arranjo": VARIACOES[variacao], "semente": int(semente),
                      "area": {"x": round(area[0]), "y": round(area[1]), "l": round(area[2]), "a": round(area[3])},
                      "motivo": motivo, "pecas": novas, "avisos": avisos, "gravado": False}

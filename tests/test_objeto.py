@@ -206,3 +206,75 @@ def test_vision_recorta_o_objeto_do_ponto(prj):
     borda = (a > 0) & (a < 255)
     assert borda.any() and rgba[borda][:, 1].max() < 110, "sem halo branco na borda"
     assert objeto.recortar(prj, foto, motor="auto")["motor"] == "vision"
+
+
+def test_foto_grande_de_camera_rapida_e_png_de_ate_3000(prj, modelo_falso):
+    import time
+    im = Image.new("RGB", (9000, 6000), FUNDO)
+    ImageDraw.Draw(im).ellipse((1000, 1500, 4000, 4500), fill=VERMELHO)
+    im.save(os.path.join(prj, "fotos", "grande.jpg"), quality=85)
+    t0 = time.monotonic()
+    r = objeto.recortar(prj, "fotos/grande.jpg", ponto=(0.28, 0.5), motor="onnx")
+    assert time.monotonic() - t0 < 15
+    assert max(r["l"], r["a"]) <= objeto.LADO_FINAL
+    rgba = np.asarray(_alfa(prj, r))
+    assert rgba[rgba.shape[0] // 2, rgba.shape[1] // 2, 3] == 255 and rgba[0, 0, 3] == 0
+    borda = (rgba[..., 3] > 0) & (rgba[..., 3] < 255)
+    assert borda.any() and rgba[borda][:, 1].max() < 90, "sem halo depois de ampliar"
+
+
+def test_tira_fina_nao_e_objeto(prj, monkeypatch):
+    class Tira(SessaoFalsa):
+        def run(self, _, entradas):
+            m = np.zeros((1, 1, 320, 320), np.float32)
+            m[0, 0, :, 150:154] = 1
+            return [m]
+    monkeypatch.setattr(objeto, "_modelo", lambda: Tira())
+    Image.new("RGB", (600, 400), (250, 250, 250)).save(os.path.join(prj, "fotos", "lisa.png"))
+    with pytest.raises(ErroFoto, match="não achei objeto nenhum"):
+        objeto.recortar(prj, "fotos/lisa.png", motor="onnx")
+
+
+def test_download_que_cai_no_meio_vira_frase_sem_lixo(dados, monkeypatch):
+    import http.client
+    from motor import foto
+
+    class Cai:
+        headers = {"Content-Length": "1000"}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, n):
+            raise http.client.IncompleteRead(b"x" * 10, 990)
+    monkeypatch.setattr(foto.urllib.request, "urlopen", lambda *a, **k: Cai())
+    for modulo in (objeto, foto):
+        monkeypatch.setattr(modulo, "_sessao", None)
+        with pytest.raises(ErroFoto, match="internet"):
+            modulo._modelo()
+    assert not os.listdir(os.path.join(dados, "modelos"))
+
+
+def test_compilar_o_swift_usa_temporario_unico(dados, monkeypatch):
+    feitos = []
+
+    def compila(cmd, **k):
+        saida = cmd[cmd.index("-o") + 1]
+        feitos.append(saida)
+        with open(saida, "wb") as f:
+            f.write(b"exe")
+
+        class R:
+            returncode = 0
+        return R()
+    monkeypatch.setattr(objeto, "_tem_vision", lambda: True)
+    monkeypatch.setattr(objeto, "_swiftc", lambda: "swiftc")
+    monkeypatch.setattr(objeto.subprocess, "run", compila)
+    exe = objeto._programa()
+    assert exe and os.path.isfile(exe) and os.path.basename(feitos[0]).startswith(".recorte-objeto-")
+    assert feitos[0] != exe + ".compilando"
+    assert [n for n in os.listdir(os.path.dirname(exe)) if n.endswith(".compilando")] == []
+    assert objeto._programa() == exe and len(feitos) == 1     # pronto: não compila de novo

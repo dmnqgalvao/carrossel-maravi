@@ -104,10 +104,11 @@ def _alertas(cards, capa, ideia, repetidos):
         a.append("a capa no feed: o título vira %s px a 1/6, pequeno pra ler num segundo" % capa["no_feed"])
     if capa:
         c = next(x for x in cards if x["card"] == capa["card"])
-        if c["escala"] is not None and c["escala"] < 2:
+        if c["maior"] is not None and (c["escala"] or 1) < 2:   # um tamanho só conta como escala 1
             a.append("a capa sem salto de escala (%.1f×): uma palavra ou número carrega a capa, de 2 a 4 vezes o resto"
-                     % c["escala"])
-    chapados = [c["n"] for c in cards if c["papel"] == "meio" and c["escala"] is not None and c["escala"] < ESCALA_CHAPADA]
+                     % (c["escala"] or 1))
+    chapados = [c["n"] for c in cards if c["papel"] == "meio" and c["maior"] is not None
+                and (c["escala"] or 1) < ESCALA_CHAPADA]
     if len(chapados) >= 2:
         a.append("cards %s com a letra quase do mesmo tamanho (escala abaixo de %.1f×)" % (_lista(chapados), ESCALA_CHAPADA))
     cheios = [c["n"] for c in cards if c["texto"] > TEXTO_DEMAIS]
@@ -115,7 +116,7 @@ def _alertas(cards, capa, ideia, repetidos):
         a.append("cards %s com mais de %d%% de texto" % (_lista(cheios), int(TEXTO_DEMAIS * 100)))
     for i, j in repetidos:
         a.append("cards %d e %d com o mesmo arranjo, um atrás do outro" % (i, j))
-    if "sem_ideia" not in ideia:
+    if "sem_ideia" not in ideia and ideia.get("ideia"):
         if not ideia["capa"]:
             a.append("a ideia visual não está marcada na capa")
         if ideia["de_miolo"] and not ideia["miolo"]:
@@ -204,6 +205,8 @@ def formatar(pasta, r):
     i = n["ideia"]
     if "sem_ideia" in i:
         linhas.append("sem ideia visual: %s" % i["sem_ideia"])
+    elif not i["ideia"]:
+        linhas.append("sem ideia visual gravada")
     else:
         linhas.append("ideia (%s): capa %s, miolo %d de %d, fecho %s" % (
             i["ideia"] or "?", "sim" if i["capa"] else "não", i["miolo"], i["de_miolo"], "sim" if i["fecho"] else "não"))

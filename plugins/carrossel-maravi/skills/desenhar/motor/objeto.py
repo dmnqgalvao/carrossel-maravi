@@ -55,6 +55,10 @@ RAIO_DO_PONTO = 0.06            # fração da diagonal: o ponto no fundo pega o 
 TEMPO_SWIFT = 600               # s pra compilar (o swiftc é lento na primeira vez)
 TEMPO_VISION = 120
 MOTORES = ("auto", "vision", "onnx")
+LADO_TRABALHO = 2048            # px: a máscara é achada e acabada neste tamanho (foto de câmera não estoura a memória)
+LADO_FINAL = 3000               # px: o PNG do recorte (é pra um card de 1080)
+AREA_MINIMA = 0.004             # fração da foto: menos que isto de objeto cheio é "não achei objeto"
+LADO_MINIMO_OBJ = 0.03          # fração do lado: objeto mais estreito que isto é uma tira, não um objeto
 _sessao = None
 
 
@@ -116,19 +120,22 @@ def _programa():
     if not compilador:
         return None
     os.makedirs(pasta, exist_ok=True)
-    tmp = exe + ".compilando"
+    # temporário único na mesma pasta e troca atômica: dois recortes ao mesmo tempo não se atropelam, e quem
+    # perde a corrida usa o executável que o outro deixou pronto
+    fd, tmp = tempfile.mkstemp(prefix=".recorte-objeto-", suffix=".compilando", dir=pasta)
+    os.close(fd)
     cmd = ([compilador] if compilador != "xcrun" else ["xcrun", "swiftc"]) + ["-O", SWIFT, "-o", tmp]
     try:
         r = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=TEMPO_SWIFT)
-        if r.returncode != 0 or not os.path.isfile(tmp):
-            return None
-        os.replace(tmp, exe)
+        if r.returncode == 0 and os.path.getsize(tmp) > 0:
+            os.chmod(tmp, 0o755)
+            os.replace(tmp, exe)
     except (OSError, subprocess.SubprocessError):
-        return None
+        pass
     finally:
         if os.path.exists(tmp):
             os.remove(tmp)
-    return exe
+    return exe if os.path.isfile(exe) else None
 
 
 def _mascara_vision(img, ponto):
@@ -288,18 +295,54 @@ def acabar(img, m):
     nucleo = certa.filter(ImageFilter.MinFilter(2 * encolhe + 1))
     alfa = np.asarray(nucleo.filter(ImageFilter.GaussianBlur(raio)), np.float32) / 255
     alfa = np.clip((alfa - 0.02) / 0.96, 0, 1)          # o rabo quase zero do borrão vira 0 de verdade
-    # cor de dentro: borrão da cor × núcleo dividido pelo borrão do núcleo
-    peso = np.asarray(nucleo, np.float32) / 255
+    # cor de dentro: borrão da cor × núcleo dividido pelo borrão do núcleo; a cor vem de mais pra dentro ainda
+    # (a borda da foto reduzida já mistura objeto e fundo)
+    peso = np.asarray(nucleo.filter(ImageFilter.MinFilter(2 * encolhe + 1)), np.float32) / 255
     cor = np.asarray(rgb, np.float32)
     largo = ImageFilter.GaussianBlur(raio * 3)
     soma = np.stack([np.asarray(Image.fromarray(np.clip(cor[..., k] * peso, 0, 255).astype(np.uint8)).filter(largo),
                                 np.float32) for k in range(3)], -1)
     pesos = np.asarray(Image.fromarray((peso * 255).astype(np.uint8)).filter(largo), np.float32)[..., None] / 255
-    de_dentro = np.where(pesos > 0.02, soma / np.maximum(pesos, 1e-3), cor)
+    nucleo_px = peso > 0.5
+    media = cor[nucleo_px].mean(axis=0) if nucleo_px.any() else cor.reshape(-1, 3).mean(axis=0)
+    # longe do núcleo (o rabo do borrão) a cor é a média do objeto, nunca a do fundo
+    de_dentro = np.where(pesos > 0.02, soma / np.maximum(pesos, 1e-3), media)
     cheio = (alfa >= 0.999)[..., None]
     final = np.where(cheio | (peso[..., None] > 0.5), cor, de_dentro)
     saida = np.dstack([np.clip(final, 0, 255).astype(np.uint8), (alfa * 255 + 0.5).astype(np.uint8)])
     return Image.fromarray(saida).convert("RGBA")
+
+
+def _reduzir(img, lado):
+    """A imagem com no máximo `lado` px no lado maior (a mesma, se já cabe)."""
+    if max(img.size) <= lado:
+        return img
+    k = lado / float(max(img.size))
+    return img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
+
+
+def _ampliar(rgba_trab, img):
+    """O recorte acabado no tamanho de trabalho levado pro tamanho final: o alfa ampliado, a cor da foto final onde
+    o objeto é cheio e a cor de dentro (sem halo) na borda."""
+    import numpy as np
+    if rgba_trab.size == img.size:
+        return rgba_trab
+    alfa = rgba_trab.getchannel("A").resize(img.size, Image.BILINEAR)
+    a = np.asarray(alfa)
+    # a cor da borda ampliada pré-multiplicada pelo alfa: o fundo (alfa 0) não entra na mistura
+    t = np.asarray(rgba_trab).astype(np.float32)
+    pre = Image.fromarray(np.clip(t[..., :3] * t[..., 3:] / 255.0, 0, 255).astype(np.uint8)).resize(img.size, Image.BILINEAR)
+    borda = np.asarray(pre, np.float32) / np.maximum(a[..., None].astype(np.float32) / 255.0, 1e-3)
+    cor = np.where((a >= 255)[..., None], np.asarray(img), np.clip(borda, 0, 255).astype(np.uint8))
+    return Image.fromarray(np.dstack([cor, a]).astype(np.uint8)).convert("RGBA")
+
+
+def _conferir_forma(aparado, L, A):
+    """Uma máscara quase vazia ou de forma degenerada (uma tira fina) não é objeto: foto lisa, em branco."""
+    import numpy as np
+    cheio = int((np.asarray(aparado.getchannel("A")) >= 128).sum())
+    if cheio < AREA_MINIMA * L * A or min(aparado.width / float(L), aparado.height / float(A)) < LADO_MINIMO_OBJ:
+        raise ErroFoto("não achei objeto nenhum nessa foto pra recortar")
 
 
 def _aparar(rgba, folga):
@@ -354,17 +397,20 @@ def recortar(pasta_prj, arquivo, ponto=None, caixa=None, motor="auto"):
                 return dict(json.load(f), novo=False)
         except (OSError, ValueError):
             pass
-    img = foto._abrir_da_pasta(caminho, nome).convert("RGB")
+    # a foto no tamanho do PNG final (até LADO_FINAL) e, pra achar e acabar a máscara, até LADO_TRABALHO
+    img = _reduzir(foto.abrir_orientada(caminho, LADO_FINAL).convert("RGB"), LADO_FINAL)
     L, A = img.size
+    trab = _reduzir(img, LADO_TRABALHO)
+    Lt, At = trab.size
     if caixa is not None:
-        cx0, cy0 = int(round(caixa[0] * L)), int(round(caixa[1] * A))
-        cx1, cy1 = max(cx0 + 1, int(round((caixa[0] + caixa[2]) * L))), max(cy0 + 1, int(round((caixa[1] + caixa[3]) * A)))
-        pedaco = img.crop((cx0, cy0, cx1, cy1))
+        cx0, cy0 = int(round(caixa[0] * Lt)), int(round(caixa[1] * At))
+        cx1, cy1 = max(cx0 + 1, int(round((caixa[0] + caixa[2]) * Lt))), max(cy0 + 1, int(round((caixa[1] + caixa[3]) * At)))
+        pedaco = trab.crop((cx0, cy0, cx1, cy1))
     else:
-        cx0, cy0, pedaco = 0, 0, img
+        cx0, cy0, pedaco = 0, 0, trab
     p_local = None
     if ponto is not None:
-        p_local = ((ponto[0] * L - cx0) / pedaco.width, (ponto[1] * A - cy0) / pedaco.height)
+        p_local = ((ponto[0] * Lt - cx0) / pedaco.width, (ponto[1] * At - cy0) / pedaco.height)
     m = _mascara_vision(pedaco, p_local) if escolhido == "vision" else None
     if m is None:
         if motor == "vision":
@@ -374,11 +420,12 @@ def recortar(pasta_prj, arquivo, ponto=None, caixa=None, motor="auto"):
         m = _mascara_onnx(pedaco)
     if escolhido == "onnx" or ponto is None:
         m = _escolher(m, p_local)
-    cheia = np.zeros((A, L), np.float32)
+    cheia = np.zeros((At, Lt), np.float32)
     cheia[cy0:cy0 + pedaco.height, cx0:cx0 + pedaco.width] = m
-    rgba = acabar(img, cheia)
+    rgba = _ampliar(acabar(trab, cheia), img)
     folga = max(2, int(round(min(L, A) / 250)))
     aparado, (ox, oy) = _aparar(rgba, folga)
+    _conferir_forma(aparado, L, A)
     resultado = {"arquivo": destino_rel, "l": aparado.width, "a": aparado.height, "motor": escolhido,
                  "na_foto": {"x": round(ox / L, 4), "y": round(oy / A, 4), "l": round(aparado.width / L, 4),
                              "a": round(aparado.height / A, 4)}}

@@ -90,6 +90,41 @@ def _abrir(caminho):
     raise erro
 
 
+def abrir_orientada(caminho, lado=None):
+    """A imagem como ela aparece (o navegador e o card seguem a orientação do EXIF), com o HEIC convertido.
+
+    Com `lado`, o JPEG grande já é lido reduzido (pelo menos `lado` px no lado maior): foto de câmera não ocupa a
+    memória inteira."""
+    if lado:
+        try:
+            with Image.open(caminho) as bruta:
+                if bruta.format == "JPEG":
+                    bruta.draft("RGB", (lado, lado))
+                    bruta.load()
+                    try:
+                        return ImageOps.exif_transpose(bruta)
+                    except Exception:
+                        return bruta.copy()
+        except (OSError, ValueError, Image.DecompressionBombError):
+            pass
+    img = _abrir(caminho)
+    try:
+        return ImageOps.exif_transpose(img)
+    except Exception:   # EXIF quebrado: fica como está
+        return img
+
+
+def tamanho_orientado(caminho):
+    """(largura, altura) como a imagem aparece, lendo só o cabeçalho (o EXIF 5 a 8 troca os lados); HEIC abre."""
+    try:
+        with Image.open(caminho) as img:
+            l, a = img.size
+            orientacao = img.getexif().get(274)
+        return (a, l) if orientacao in (5, 6, 7, 8) else (l, a)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return abrir_orientada(caminho).size
+
+
 def _tem_transparencia(img):
     if img.mode in ("RGBA", "LA"):
         return img.getchannel("A").getextrema()[0] < 255
@@ -149,7 +184,10 @@ def _eh_certificado(e):
 def baixar_modelo(url, sha256, caminho, o_que, limite=None):
     """Baixa um modelo de revisão fixa em `caminho`, conferindo o tamanho anunciado, o teto `limite` (bytes) e o
     SHA-256; qualquer falha vira ErroFoto com a frase do que fazer (`o_que`: "o modelo que acha a pessoa na foto")."""
-    tmp = caminho + ".baixando"
+    import http.client
+    pasta = os.path.dirname(caminho) or "."
+    fd, tmp = tempfile.mkstemp(prefix="." + os.path.basename(caminho) + "-", suffix=".baixando", dir=pasta)
+    os.close(fd)   # temporário único: dois downloads ao mesmo tempo não escrevem no mesmo arquivo
     try:
         soma = hashlib.sha256()
         with urllib.request.urlopen(url, timeout=120, context=_contexto_ssl()) as r, open(tmp, "wb") as f:
@@ -178,7 +216,7 @@ def baixar_modelo(url, sha256, caminho, o_que, limite=None):
         if os.path.exists(tmp):
             os.remove(tmp)
         raise
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, http.client.HTTPException, ValueError) as e:
         if os.path.exists(tmp):
             os.remove(tmp)
         if _eh_certificado(e):

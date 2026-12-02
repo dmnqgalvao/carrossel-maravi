@@ -47,7 +47,7 @@ def _girada(p):
     return geometria.caixa_girada(p["x"], p["y"], p["l"], p["a"], p["x"] + p["l"] / 2.0, p["y"] + p["a"] / 2.0, p["rot"])
 
 
-def _dentro(c, area, folga=1.5):
+def _dentro(c, area, folga=1e-6):
     return (c[0] >= area[0] - folga and c[1] >= area[1] - folga and c[0] + c[2] <= area[0] + area[2] + folga
             and c[1] + c[3] <= area[1] + area[3] + folga)
 
@@ -182,3 +182,18 @@ def test_cli(prj, capsys):
     r = json.loads(capsys.readouterr().out)
     assert r["gravado"] and r["area"] == {"x": 108, "y": 500, "l": 864, "a": 700}
     assert cli.main(["colagem", prj, "c1", "--fotos", "f1.jpg"]) == 2
+
+
+def test_foto_com_exif_de_lado_entra_em_pe(prj):
+    im = Image.new("RGB", (1200, 800), (90, 120, 160))
+    exif = Image.Exif()
+    exif[274] = 6                       # girar 90°: aparece 800 × 1200
+    im.save(os.path.join(prj, "fotos", "deitada.jpg"), exif=exif)
+    r = colagem.montar(prj, "c1", ["deitada.jpg", "f1.jpg"], gravar=False)
+    p = next(p for p in r["pecas"] if p["arquivo"] == "fotos/deitada.jpg")
+    assert abs(p["l"] / p["a"] - 800 / 1200.0) < 0.03
+
+
+def test_area_pequena_demais_e_recusada(prj):
+    with pytest.raises(colagem.ErroColagem, match="pequena demais"):
+        colagem.montar(prj, "c1", FOTOS, area=(200, 400, 120, 900))

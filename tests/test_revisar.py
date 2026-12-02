@@ -73,6 +73,19 @@ def test_capa_que_nao_le_no_feed_e_sem_salto(tmp_path, dados):
     assert any("não está marcada na capa" in a for a in n["alertas"])
 
 
+def test_capa_de_um_tamanho_so_e_sem_ideia_gravada(tmp_path, dados):
+    cards = _cards()
+    cards[0]["pecas"] = [_txt("Só o título", 150, 300, "titulo")]
+    pasta = projeto.novo(str(tmp_path), "sem-ideia")
+    projeto.compor(pasta, cards)
+    dados_prj = projeto.ler(pasta)
+    n = revisar.numeros(dados_prj, _medidas(dados_prj["cards"]))
+    assert any("salto de escala (1.0×)" in a for a in n["alertas"])
+    assert not any("ideia" in a for a in n["alertas"])
+    saida = revisar.formatar(pasta, {"folha": "previa/revisao.jpg", "numeros": n})
+    assert "sem ideia visual gravada" in saida and "ideia (" not in saida
+
+
 def test_sem_ideia_nao_cobra_ideia(tmp_path, dados):
     pasta = _prj(tmp_path)
     projeto.definir_conceito(pasta, None, sem_ideia="ajuste de carrossel existente")
