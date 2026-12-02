@@ -39,11 +39,11 @@ ARROBA_GENERICA = "@suamarca"
 # os campos que o motor conhece (projeto.py e app/card.js); `validar` deixa passar chave desconhecida
 CAMPOS_CARD = {"id", "papel", "tipo", "fundo", "pecas"}
 CAMPOS_FUNDO = {"cor": {"tipo", "cor"}, "foto": {"tipo", "arquivo", "enq", "trat"}}
-CAMPOS_COMUNS = {"id", "tipo", "x", "y", "l", "a", "rot"}
+CAMPOS_COMUNS = {"id", "tipo", "x", "y", "l", "a", "rot", "colagem"}
 CAMPOS_TEXTO = {"trechos", "tam", "papel", "entrelinha", "alinhamento", "caixa", "espaco_letras", "apoio", "sangra"}
 CAMPOS_TRECHO = {"t", "voz", "peso", "italico", "sublinhado", "cor", "marca_texto"}
 CAMPOS_PECA = {
-    "texto": CAMPOS_TEXTO,
+    "texto": CAMPOS_TEXTO | {"curva"},
     "foto": {"arquivo", "enq", "trat", "raio"},
     "recorte": {"arquivo", "enq"},
     "forma": {"forma", "cor", "contorno", "raio"},

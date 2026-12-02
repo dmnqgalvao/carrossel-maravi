@@ -45,6 +45,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `rot` | graus, no sentido horário | 0 | gira a peça em volta do centro dela |
 | `id` | como o do card | o `cm compor` dá: `p1`, `p2`… | não escreva |
 | `ideia` | `true` ou `false` | `false` | `true` na peça que carrega a ideia visual (o dominó, o bilhete, a foto do objeto). Na capa, alguma peça (ou o fundo) leva: sem nenhuma, o `conferir A15` avisa |
+| `colagem` | `true` ou `false` | `false` | marca as peças que o `cm colagem` pôs: rodar de novo troca só elas. Não escreva à mão |
 
 ## Texto
 
@@ -152,6 +153,8 @@ Uma caixa de cor que abraça um texto: os dois andam e giram juntos. Conta como 
 O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto, e o `cm furo` diz onde o furo cai. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto. Elemento, foto ou painel parado entre a borda e a margem, sem tocar, leva o A3: ou sangra, ou recua (regra 14).
 
 **Objeto recortado.** `cm recorte objeto "$PRJ" <foto> [--ponto x,y | --caixa x,y,l,a]` (frações da foto) tira o produto, a xícara, o livro ou a planta da foto num PNG transparente, aparado em volta dele, e imprime o caminho (`recortes/<foto>-<chave>.png`) e o tamanho: ele entra como `desenho`, com a caixa na proporção que o comando deu. Com `--ponto`, o objeto que tem o ponto; com `--caixa`, só o que está dentro dela; sem dica, o principal. Quando usar: o objeto que "salta" do card (maior que a janela dele, passando por cima de um título ou da emenda), o produto sobre a cor da marca, as peças de uma colagem. No Mac, o primeiro recorte compila um programa pequeno (leva um minuto); nos outros sistemas, baixa um modelo de 4,6 MB. Exemplo: `{"tipo": "desenho", "x": 560, "y": 520, "l": 420, "a": 470, "arquivo": "recortes/mesa-f382d1988e.png", "rot": 4}`. Pessoa continua sendo a peça `recorte`.
+
+**Colagem.** Não é um tipo: são peças `foto` (a foto inteira, na proporção dela) e `desenho` (o objeto recortado) com `rot` e camadas. Quem monta é o `cm colagem "$PRJ" <card> --fotos a.jpg b.jpg recortes/x.png [--area x,y,l,a] [--variacao 1|2|3] [--semente N] [--so-mostrar]` (área em px do card), que imprime as peças e grava no card, atrás do texto. Quando usar e o exemplo: `repertorio.md`, forma `colagem`.
 
 ## O que o `cm medir` devolve
 

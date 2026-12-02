@@ -261,7 +261,7 @@ a folha estar boa pelo seu olho. **Nunca mostre à pessoa um carrossel que você
 
 O que ajuda no caminho:
 - Peça `recorte` (a palavra da capa passando por trás da pessoa): o motor gera na primeira vez que desenha o card (avise:
-  demora). Só pessoa. Objeto (produto, xícara): `cm recorte objeto "$PRJ" <foto> [--ponto x,y]` dá o PNG pra uma peça `desenho`.
+  demora). Só pessoa. Objeto (produto, xícara): `cm recorte objeto "$PRJ" <foto> [--ponto x,y]` dá o PNG pra uma peça `desenho`; colagem de fotos e objetos: `cm colagem "$PRJ" <card> --fotos …` (`repertorio.md`, `colagem`).
 - Peça `desenho`: só entra o que está escrito no SVG e imagem de dentro do projeto; nada vem da internet.
 - Moldura com furo: `cm furo "$PRJ" marca/elementos/<arquivo>` dá a caixa do furo em px do card; a foto vai atrás, com `enq`.
 - Enquanto você compõe, o `cards.json` é a sua fonte. Depois que mexer com `cm peca` ou

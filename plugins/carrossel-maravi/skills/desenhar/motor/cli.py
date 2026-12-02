@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, caminhos, canva, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, objeto, origens, previa,  # noqa: E402
+from motor import (buscar, caminhos, canva, colagem, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, objeto, origens, previa,  # noqa: E402
                    projeto, prova, referencia, render, repertorio, servidor, sistema, versao, video)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
@@ -742,9 +742,40 @@ def registrar_recorte(sub):
     p.set_defaults(func=_recorte_objeto)
 
 
+def _colagem(a):
+    _exigir_projeto(a.prj)
+    area = colagem.ler_area(a.area) if a.area else None
+    r = colagem.montar(a.prj, a.card, a.fotos, area, a.variacao, a.semente, gravar=not a.so_mostrar)
+    if a.json:
+        _mostrar(r)
+        return
+    print(json.dumps(r["pecas"], ensure_ascii=False, indent=2))
+    ar = r["area"]
+    print("colagem %s (variação %d, semente %d) no card %s, na área %d,%d,%d,%d (%s)%s" % (
+        r["arranjo"], r["variacao"], r["semente"], r["card"], ar["x"], ar["y"], ar["l"], ar["a"], r["motivo"],
+        "" if r["gravado"] else ": só mostrei, não gravei"))
+    for aviso in r["avisos"]:
+        print("aviso: " + aviso)
+
+
+def registrar_colagem(sub):
+    p = sub.add_parser("colagem", help="monta uma colagem (fotos e recortes sobrepostos, levemente girados) num card")
+    p.add_argument("prj")
+    p.add_argument("card", help="o card, pelo número (2) ou pelo id (c2)")
+    p.add_argument("--fotos", nargs="+", required=True, metavar="arquivo",
+                   help="fotos de fotos/ e PNGs do cm recorte objeto (recortes/…), de 2 a 12")
+    p.add_argument("--area", metavar="x,y,l,a", help="a área da colagem em px do card (padrão: fora do texto)")
+    p.add_argument("--variacao", type=int, choices=sorted(colagem.VARIACOES), default=1,
+                   help="1 espalhada, 2 pilha, 3 diagonal")
+    p.add_argument("--semente", type=int, default=0, help="outro número, outro arranjo (o mesmo número repete)")
+    p.add_argument("--so-mostrar", action="store_true", help="só imprime as peças, sem gravar no card")
+    p.add_argument("--json", action="store_true", help="a saída em JSON (peças, área, avisos)")
+    p.set_defaults(func=_colagem)
+
+
 REGISTRADORES = [registrar_projeto, registrar_caminhos, registrar_gosto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
                  registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela,
-                 registrar_versao, registrar_recorte]
+                 registrar_versao, registrar_recorte, registrar_colagem]
 
 
 ACOES_CAMINHOS = ("salvar", "folha", "escolher", "listar")

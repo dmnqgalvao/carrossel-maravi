@@ -396,6 +396,7 @@ def _val_peca(erros, c, p, exigir_ids=False):
     _checar(erros, c, p, "a", _num, "precisa ser número", obrigatorio=(tipo not in ("texto", "tarja")))
     _checar(erros, c, p, "rot", _num, "precisa ser número")
     _checar(erros, c, p, "ideia", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
+    _checar(erros, c, p, "colagem", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
     if tipo in ("foto", "video", "recorte", "forma", "desenho"):
         linha = tipo == "forma" and p.get("forma") == "linha"   # a linha tem altura 0
         _checar(erros, c, p, "l", lambda x: not _num(x) or 0 < x <= CAIXA_MAXIMA,

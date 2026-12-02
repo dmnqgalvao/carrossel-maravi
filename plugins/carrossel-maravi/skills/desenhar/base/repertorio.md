@@ -343,3 +343,30 @@ Como usar:
 **Erro comum:** usar como capa padrão (a primeira opção continua sendo a foto cheia); pessoa boiando no meio do card (o recorte sai por uma borda); o título inteiro atrás da pessoa.
 
 **Quanto cabe:** 4 a 8 palavras no título e um aparte de até 8.
+
+## colagem
+
+**Quando:** variação de `historia` ou de `lista-no-card` (grave o `tipo` do conteúdo): várias fotos que valem juntas e têm cara de coisa de verdade em cima da mesa. Serve pro bastidor do mês, pra coleção, pro "o que tem dentro" (da bolsa, da caixa, do kit) e pra várias provas de uma vez (prints, depoimentos). Não serve quando cada foto precisa ser lida (passo a passo, antes e depois: aí é série ou mosaico), pra foto de rosto que pede a cara inteira, na marca `seco` de foto cheia, nem na capa (a foto cheia segura mais). Uma por carrossel.
+
+**Montagem:** quem monta é o `cm colagem "$PRJ" <card> --fotos …`: posição, escala, `rot` de −8 a 8 e camadas, dentro da área (sem `--area`, fora do texto do card) e da margem. Tem três arranjos (`--variacao 1` espalhada, `2` pilha, `3` diagonal), e `--semente` sorteia outro. O objeto recortado (`cm recorte objeto`) entra como `desenho` e é o que mais dá cara de colagem: ele sai do retângulo. Nada de fita, moldura polaroid ou papel rasgado: só se a marca pedir (nas `observacoes` ou no estilo), e aí como elemento da marca.
+
+```json
+{"papel": "meio", "tipo": "historia", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "foto", "x": 487, "y": 920, "l": 401, "a": 301, "rot": 2.4, "arquivo": "fotos/bancada.jpg", "colagem": true},
+  {"tipo": "foto", "x": 491, "y": 472, "l": 301, "a": 402, "rot": -3.2, "arquivo": "fotos/forma.jpg", "colagem": true},
+  {"tipo": "foto", "x": 191, "y": 443, "l": 386, "a": 386, "rot": -5.5, "arquivo": "fotos/massa.jpg", "colagem": true},
+  {"tipo": "desenho", "x": 117, "y": 830, "l": 415, "a": 290, "rot": 3.7, "arquivo": "recortes/rolo-3f9a0c1d2e.png", "colagem": true},
+  {"tipo": "texto", "x": 108, "y": 130, "l": 760, "tam": 84, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "O que entrou\nno pão de hoje", "voz": "grita", "cor": "texto_escuro"}]}
+ ]}
+```
+
+**Texto:** título no alto, fora da colagem, de 72 a 100, e no máximo uma frase curta de apoio. Nada escrito em cima das fotos.
+
+**Foto:** inteira, na proporção dela (o montador faz a caixa assim), e da mesma luz, ou aproximada pelo ajuste de série (`regras.md`). O rosto de uma foto não fica embaixo de outra peça: o montador põe a foto de rosto por cima e foge do rosto da foto de fundo.
+
+**O que varia:** o arranjo (espalhada, pilha, diagonal); a área (embaixo do título, ao lado do texto, o card inteiro com o texto num cartão); quantas peças (de 3 a 6 é o ponto); um objeto recortado grande saltando por cima das fotos.
+
+**Erro comum:** mais de 6 peças, que vira bagunça; todas do mesmo tamanho e no mesmo ângulo, que vira grade torta; texto por cima da colagem; enfeite de scrapbook sem a marca pedir; colagem em todo card.
+
+**Quanto cabe:** um título de 3 a 8 palavras, ou um título e uma frase.
