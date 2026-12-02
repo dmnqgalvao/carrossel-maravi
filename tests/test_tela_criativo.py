@@ -121,3 +121,28 @@ def test_cada_card_mostra_o_proprio_gosto(tela):
     esperar(lambda: _pressionado(p, "nao-gostei"))
     assert p.locator("#gosto-nota").input_value() == "fecho fraco"
     assert p.locator("#tira .miniatura[data-id=c3] .voto").get_attribute("title") == "você não gostou: fecho fraco"
+
+
+def test_misturar_compondo_direto_solta_a_tela(tela):
+    t = tela(cards_de_exemplo()[:1], antes=_com_caminhos, rodar_gosto=lambda pasta, card: 0)
+    p = t.pagina
+    p.wait_for_function("() => document.documentElement.dataset.caminhos === '1'", timeout=15000)
+    # ela pediu "a capa do ousado com o card 2 do seguro": o Claude compõe direto, sem escolher
+    d = projeto.ler(t.pasta)
+    projeto.definir_conceito(t.pasta, "misturado", ideia="um cadeado gigante")
+    projeto.compor(t.pasta, [d["caminhos"]["ousado"]["cards"][0], d["caminhos"]["seguro"]["cards"][1]])
+    p.wait_for_function("() => document.documentElement.dataset.caminhos === '0'", timeout=15000)
+    p.wait_for_function("() => document.querySelectorAll('#tira .miniatura').length === 2", timeout=15000)
+    assert p.locator("#gosto").is_visible()
+    p.locator("#gostei").click()
+    esperar(lambda: "c1" in gosto.do_projeto(t.pasta))
+
+
+def test_gosto_marcado_pelo_chat_aparece_sem_recarregar(tela):
+    t = tela(cards_de_exemplo(), rodar_gosto=lambda pasta, card: 0)
+    p = t.pagina
+    assert not _pressionado(p, "gostei")
+    gosto.marcar(t.pasta, "c1", "gostei", "a capa", imagem=False)   # o Claude, pelo chat
+    p.wait_for_function("() => document.getElementById('gostei').getAttribute('aria-pressed') === 'true'",
+                        timeout=15000)
+    assert p.locator("#tira .miniatura[data-id=c1] .voto").is_visible()

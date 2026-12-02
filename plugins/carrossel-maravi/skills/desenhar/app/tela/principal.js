@@ -387,6 +387,8 @@
     S.pendentes.splice(0, enviados);
     S.atual = S.pendentes.reduce(window.Tela.estado.aplicar, S.base);
     raiz.dataset.versao = S.versao;
+    // o card que mudou não mostra mais a marcação de gostei / não gostei que era do conteúdo de antes
+    if (dados.gosto && window.Tela.gosto) window.Tela.gosto.receber(dados.gosto);
     indicar();
     if (!window.Tela.estado.igual(antes, S.atual)) redesenhar();
     if (S.pendentes.length) gravar();
@@ -540,6 +542,7 @@
     S.videos = dados.videos || {};
     S.temFfmpeg = dados.tem_ffmpeg !== false;
     if (window.Tela.gosto) window.Tela.gosto.receber(dados.gosto || {});
+    S.gostoCarimbo = dados.gosto_carimbo || "";
     el("nome-projeto").textContent = S.atual.nome || "";
     document.title = "carrossel maravi · " + (S.atual.nome || "");
     raiz.dataset.versao = S.versao;
@@ -583,6 +586,13 @@
         var v = r.dados && r.dados.versao;
         // quem mais olha a versão (o conferir) fica sabendo a cada consulta
         if (r.dados) document.dispatchEvent(new CustomEvent("tela:versao", { detail: r.dados }));
+        // o gosto marcado pelo chat (cm gosto marcar) aparece sem recarregar: o carimbo da gaveta mudou
+        if (r.dados && r.dados.gosto != null && r.dados.gosto !== S.gostoCarimbo) {
+          S.gostoCarimbo = r.dados.gosto;
+          window.Tela.api.pedir("GET", "/api/gosto").then(function (g) {
+            if (g.status === 200 && g.dados && window.Tela.gosto) window.Tela.gosto.receber(g.dados.gosto || {});
+          });
+        }
         // com algo pendente, quem resolve a mudança de fora é a gravação (409 e rebase)
         if (!v || v === S.versao || ocupado() || pedida !== geracao) return null;
         var tinha = S.atual !== null;

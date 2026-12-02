@@ -570,14 +570,20 @@ class Servidor:
         self._fontes = tabela
         return {"projeto": dados, "versao": antes, "css_fontes": css, "fontes": _faixas_das_vozes(m),
                 "falta_fonte": fontes.faltando(m), "guias": conferir.guias(dados), "videos": self.videos(dados),
-                "tem_ffmpeg": bool(video.ffmpeg()), "gosto": self._gosto_do_projeto(),
-                "rotulos_caminhos": caminhos.ROTULOS}
+                "tem_ffmpeg": bool(video.ffmpeg()), "gosto": self._gosto_do_projeto(dados),
+                "gosto_carimbo": self._carimbo_do_gosto(), "rotulos_caminhos": caminhos.ROTULOS}
 
-    def _gosto_do_projeto(self):
+    def _gosto_do_projeto(self, dados=None):
         try:
-            return gosto.do_projeto(self.pasta)
+            return gosto.do_projeto(self.pasta, dados)
         except ErroProjeto:   # a gaveta do gosto com problema não impede a tela de abrir
             return {}
+
+    def _carimbo_do_gosto(self):
+        try:
+            return gosto.carimbo()
+        except (ErroProjeto, OSError):
+            return ""
 
     # ------------------------------------------------------------ três caminhos e gosto
 
@@ -608,7 +614,8 @@ class Servidor:
     def marcar_gosto(self, card, voto, nota):
         """(status, resposta) do `POST /api/gosto`: grava (ou tira, com voto null) o gostei / não gostei do card e
         pede o PNG dele em segundo plano. A resposta traz as marcações do projeto inteiro."""
-        if not isinstance(card, str) or voto not in gosto.VOTOS + (None,) or not isinstance(nota, (str, type(None))):
+        if not isinstance(card, str) or not card or voto not in gosto.VOTOS + (None,) \
+                or not isinstance(nota, (str, type(None))):
             return 400, {"erro": "invalido", "msg": 'o pedido precisa de "card", "voto" ("gostei", "nao" ou null) '
                                                     'e, se quiser, "nota" (texto)'}
         try:
@@ -619,6 +626,8 @@ class Servidor:
                 self.desenhista.pedir(card)
         except ErroProjeto as e:
             return 400, {"erro": "invalido", "msg": str(e)}
+        except (ValueError, TypeError):   # um card que nem número nem id é: o pedido está errado, não o servidor
+            return 400, {"erro": "invalido", "msg": "o card %r não existe neste projeto" % card}
         return 200, {"gosto": self._gosto_do_projeto()}
 
     def videos(self, dados):
@@ -677,7 +686,9 @@ class Servidor:
             if self.conferidor is not None:
                 self.conferidor.pedir()
             dados = self._com_marca(dados)
-            return 200, {"versao": v, "projeto": dados, "guias": conferir.guias(dados)}
+            # o card que mudou na tela não mostra mais a marcação de antes
+            return 200, {"versao": v, "projeto": dados, "guias": conferir.guias(dados),
+                         "gosto": self._gosto_do_projeto(dados)}
         except RecursionError:
             # aninhado fundo demais pra copiar ou gravar: nada foi gravado (a gravação é por troca)
             return 400, {"erro": "invalido", "msg": "a tela mandou uma mudança que o projeto não aceita",
@@ -706,7 +717,8 @@ class Servidor:
         c = self.dados_do_conferir()
         t = self.exportador.tarefa()
         return {"versao": v, "conferir": {"versao": c["versao"], "rodando": c["rodando"]},
-                "tarefa": {"id": t["id"], "estado": t["estado"]} if t else None}
+                "tarefa": {"id": t["id"], "estado": t["estado"]} if t else None,
+                "gosto": self._carimbo_do_gosto()}
 
     # ------------------------------------------------------------ exportar e mostrar
 
@@ -1045,6 +1057,8 @@ class Servidor:
                     self._json(200, srv.dados_da_versao())
                 elif rota == "/api/conferir":
                     self._json(200, srv.dados_do_conferir())
+                elif rota == "/api/gosto":
+                    self._json(200, {"gosto": srv._gosto_do_projeto()})
                 elif rota == "/api/tarefa":
                     self._json(200, srv.dados_da_tarefa())
                 elif rota.startswith("/app/"):

@@ -108,3 +108,27 @@ def test_o_png_do_gosto_sai_pelo_cm_de_verdade(prj, dados):
         esperar(lambda: not s.desenhista.ocupado(), tempo=60)
     finally:
         s.parar()
+
+
+def test_card_esquisito_na_rota_e_400(srv):
+    for card in ("²", "١", "", "../c1"):
+        status, d = pedido(srv, "POST", "/api/gosto", {"card": card, "voto": "gostei"}, _seg(srv))
+        assert status == 400, (card, status, d)
+
+
+def test_vigia_ve_o_gosto_marcado_pelo_chat(srv, prj):
+    antes = pedido(srv, "GET", "/api/versao")[1]["gosto"]
+    assert pedido(srv, "GET", "/api/gosto")[1] == {"gosto": {}}
+    gosto.marcar(prj, "c3", "nao", "fecho fraco", imagem=False)
+    depois = pedido(srv, "GET", "/api/versao")[1]["gosto"]
+    assert depois != antes
+    assert pedido(srv, "GET", "/api/gosto")[1] == {"gosto": {"c3": {"voto": "nao", "nota": "fecho fraco"}}}
+
+
+def test_gravar_pela_tela_devolve_o_gosto(srv, prj):
+    gosto.marcar(prj, "c2", "gostei", imagem=False)
+    d = pedido(srv, "GET", "/api/projeto")[1]
+    cards = d["projeto"]["cards"]
+    cards[1]["pecas"][0]["trechos"][0]["t"] = "mudou na tela"
+    status, r = pedido(srv, "PUT", "/api/projeto", {"cards": cards, "base": d["versao"]}, _seg(srv))
+    assert status == 200 and r["gosto"] == {}, "o card mudou: a marcação antiga não aparece nele"
