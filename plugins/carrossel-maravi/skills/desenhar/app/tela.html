@@ -50,12 +50,6 @@
         <div class="palco-camada" id="palco-camada"></div>
         <div class="palco-encaixe" id="palco-encaixe"></div>
       </div>
-    </div>
-    <footer class="rodape">
-      <span class="etiqueta">guias:</span>
-      <button type="button" class="guia-botao" id="guia-margem" aria-pressed="true">margem</button>
-      <button type="button" class="guia-botao" id="guia-rosto" aria-pressed="false"
-              title="mostra onde está o rosto em cada foto (o texto não pode ficar em cima)">rosto</button>
       <div class="gosto" id="gosto" role="group" aria-label="o que você achou deste card" hidden>
         <button type="button" class="gosto-botao" id="gostei" aria-pressed="false"
                 title="gostei deste card: o Claude leva em conta nos próximos">♥ gostei</button>
@@ -64,6 +58,12 @@
         <input type="text" class="gosto-nota" id="gosto-nota" maxlength="300" placeholder="por quê? (opcional)"
                aria-label="por quê (opcional)">
       </div>
+    </div>
+    <footer class="rodape">
+      <span class="etiqueta">guias:</span>
+      <button type="button" class="guia-botao" id="guia-margem" aria-pressed="true">margem</button>
+      <button type="button" class="guia-botao" id="guia-rosto" aria-pressed="false"
+              title="mostra onde está o rosto em cada foto (o texto não pode ficar em cima)">rosto</button>
       <div class="camadas" id="camadas" role="group" aria-label="camada da peça" hidden>
         <span class="etiqueta">camada:</span>
         <button type="button" class="camada-botao" data-camada="tras" title="enviar pra trás de tudo (Cmd+Option+[)">

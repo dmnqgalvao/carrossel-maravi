@@ -1,4 +1,4 @@
-/* carrossel maravi: gostei / não gostei do card aberto, no rodapé do palco.
+/* carrossel maravi: gostei / não gostei do card aberto, no canto de cima do palco.
  *
  * Dois botões e uma linha de "por quê" (opcional). Clicar grava na gaveta do gosto (POST /api/gosto) e o botão fica
  * marcado; clicar de novo no marcado desmarca. A nota vai junto com o voto, e mudar a nota de um card já marcado

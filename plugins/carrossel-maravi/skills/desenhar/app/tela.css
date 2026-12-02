@@ -383,6 +383,7 @@ button {
 
 /* card aberto */
 .palco {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1161,13 +1162,19 @@ button {
   color: #b3261e;
 }
 
-/* ---------------------------------------------------------------- gostei / não gostei (rodapé do palco) */
+/* ---------------------------------------------------------------- gostei / não gostei (no canto do palco) */
 
+/* fica por cima do palco, no canto de cima à direita: não tira espaço do card nem do rodapé */
 .gosto {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  width: 170px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 6px;
-  margin-left: 16px;
 }
 
 .gosto[hidden] {
@@ -1175,6 +1182,8 @@ button {
 }
 
 .gosto-botao {
+  white-space: nowrap;
+  text-align: left;
   padding: 4px 12px;
   border: 1px solid var(--linha);
   border-radius: 999px;
@@ -1197,7 +1206,7 @@ button {
 }
 
 .gosto-nota {
-  width: 200px;
+  width: 100%;
   padding: 4px 12px;
   border: 1px solid var(--linha);
   border-radius: 999px;

@@ -77,7 +77,7 @@ Escolha na tela, no botão **quero esse**, ou diga na conversa ("vai o ousado").
 
 ### Gostei / não gostei
 
-Em cada card da tela, embaixo do card aberto, tem **♥ gostei**, **✕ não gostei** e uma linha pra dizer por quê (não precisa). Clicou, fica marcado e a miniatura ganha o sinal; clicar de novo desmarca. Na conversa vale igual: "gostei do card 3, a foto grande", "não gostei da capa, ficou pesada".
+Na tela, ao lado do card aberto (no canto de cima, à direita), tem **♥ gostei**, **✕ não gostei** e uma linha pra dizer por quê (não precisa). Clicou, fica marcado e a miniatura ganha o sinal; clicar de novo desmarca. Na conversa vale igual: "gostei do card 3, a foto grande", "não gostei da capa, ficou pesada".
 
 Isso fica guardado só no seu computador, por marca, e o Claude olha antes de rabiscar os próximos caminhos: o que você gostou puxa, o que não gostou não volta. Pra ver tudo que marcou, peça "mostra o meu gosto da marca X".
 
@@ -173,7 +173,7 @@ O que dá pra fazer:
 - **Vídeo:** ele toca no card aberto, mudo e em loop. Na aba foto valem os mesmos ajustes da foto (saturação, contraste…), o enquadrar e as alças, e aparecem os controles dele: **pausar/tocar**, **cortar** (o início e o fim, ou "marcar início aqui" e "marcar fim aqui" com o vídeo no ponto certo), a **capa** (o quadro parado que vai na prévia e no Canva; "usar o quadro de agora" pega o que está na tela) e o **som** (ligado, o áudio do vídeo vai junto no MP4). Pra trocar o vídeo, arraste outro arquivo pra cima dele; arrastar um vídeo pra cima de uma foto transforma a foto em vídeo.
 - **Estilo:** mostra a identidade da marca, troca o fundo do card por outra cor da marca e troca uma cor da marca por outra no carrossel inteiro.
 - **Conferir:** os avisos de design aparecem enquanto você mexe. Clique num aviso pra ir direto na peça. O botão "rosto", embaixo, mostra onde está o rosto em cada foto.
-- **Gostei / não gostei:** embaixo do card aberto (veja a seção 2). Com os três caminhos na mesa, a tela abre neles, e volta ao normal quando um for escolhido.
+- **Gostei / não gostei:** ao lado do card aberto, no canto de cima (veja a seção 2). Com os três caminhos na mesa, a tela abre neles, e volta ao normal quando um for escolhido.
 - **Desfazer e refazer:** as setinhas lá em cima, ou Cmd+Z e Shift+Cmd+Z (no Windows, Ctrl).
 
 Tudo que você faz fica salvo sozinho no projeto (o "● salvo" em cima mostra). Você e o Claude mexem no mesmo carrossel: se você pede uma mudança no chat com a tela aberta, ela aparece na tela em um segundo, sem apagar o que você fez. Se os dois mexerem na mesma coisa ao mesmo tempo, fica o do Claude e a tela avisa.
