@@ -260,8 +260,8 @@ a folha estar boa pelo seu olho. **Nunca mostre à pessoa um carrossel que você
 `conferir` limpo só diz que nada grosseiro quebrou, e quem julga a composição é a folha.
 
 O que ajuda no caminho:
-- Peça `recorte` (a palavra da capa passando por trás da pessoa): o motor gera o recorte na
-  primeira vez que desenha o card e demora um pouco por foto: avise antes. Só em foto com pessoa.
+- Peça `recorte` (a palavra da capa passando por trás da pessoa): o motor gera na primeira vez que desenha o card (avise:
+  demora). Só pessoa. Objeto (produto, xícara): `cm recorte objeto "$PRJ" <foto> [--ponto x,y]` dá o PNG pra uma peça `desenho`.
 - Peça `desenho`: só entra o que está escrito no SVG e imagem de dentro do projeto; nada vem da internet.
 - Moldura com furo: `cm furo "$PRJ" marca/elementos/<arquivo>` dá a caixa do furo em px do card; a foto vai atrás, com `enq`.
 - Enquanto você compõe, o `cards.json` é a sua fonte. Depois que mexer com `cm peca` ou

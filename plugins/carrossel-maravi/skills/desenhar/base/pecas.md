@@ -147,9 +147,11 @@ Uma caixa de cor que abraça um texto: os dois andam e giram juntos. Conta como 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
 | `svg` | o texto de um SVG | um dos dois é obrigatório | um traço simples (seta, check, canto de moldura), com o hex copiado de `marca.cores` |
-| `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>` ou `repertorio/<nome>` (da gaveta, pelo `cm repertorio usar`; o `conferir` não analisa nem um nem outro). Capa com um desenho de arquivo não leva o A6 |
+| `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>`, `repertorio/<nome>` (da gaveta, pelo `cm repertorio usar`) ou `recortes/<nome>.png` (o objeto recortado, logo abaixo); o `conferir` não analisa nenhum deles. Capa com um desenho de arquivo não leva o A6 |
 
 O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto, e o `cm furo` diz onde o furo cai. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto. Elemento, foto ou painel parado entre a borda e a margem, sem tocar, leva o A3: ou sangra, ou recua (regra 14).
+
+**Objeto recortado.** `cm recorte objeto "$PRJ" <foto> [--ponto x,y | --caixa x,y,l,a]` (frações da foto) tira o produto, a xícara, o livro ou a planta da foto num PNG transparente, aparado em volta dele, e imprime o caminho (`recortes/<foto>-<chave>.png`) e o tamanho: ele entra como `desenho`, com a caixa na proporção que o comando deu. Com `--ponto`, o objeto que tem o ponto; com `--caixa`, só o que está dentro dela; sem dica, o principal. Quando usar: o objeto que "salta" do card (maior que a janela dele, passando por cima de um título ou da emenda), o produto sobre a cor da marca, as peças de uma colagem. No Mac, o primeiro recorte compila um programa pequeno (leva um minuto); nos outros sistemas, baixa um modelo de 4,6 MB. Exemplo: `{"tipo": "desenho", "x": 560, "y": 520, "l": 420, "a": 470, "arquivo": "recortes/mesa-f382d1988e.png", "rot": 4}`. Pessoa continua sendo a peça `recorte`.
 
 ## O que o `cm medir` devolve
 

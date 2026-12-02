@@ -146,34 +146,50 @@ def _eh_certificado(e):
         or "certificate verify failed" in str(e)
 
 
-def _baixar_modelo(caminho):
+def baixar_modelo(url, sha256, caminho, o_que, limite=None):
+    """Baixa um modelo de revisão fixa em `caminho`, conferindo o tamanho anunciado, o teto `limite` (bytes) e o
+    SHA-256; qualquer falha vira ErroFoto com a frase do que fazer (`o_que`: "o modelo que acha a pessoa na foto")."""
     tmp = caminho + ".baixando"
     try:
         soma = hashlib.sha256()
-        with urllib.request.urlopen(URL_MODELO, timeout=120, context=_contexto_ssl()) as r, open(tmp, "wb") as f:
+        with urllib.request.urlopen(url, timeout=120, context=_contexto_ssl()) as r, open(tmp, "wb") as f:
             esperado = r.headers.get("Content-Length")
+            if limite and esperado is not None and esperado.isdigit() and int(esperado) > limite:
+                raise ErroFoto("%s anunciou %s bytes, mais que o esperado (até %d). Não baixei." % (o_que, esperado, limite))
+            total = 0
             while True:
                 pedaco = r.read(1 << 20)
                 if not pedaco:
                     break
+                total += len(pedaco)
+                if limite and total > limite:
+                    raise ErroFoto("%s passou de %d bytes no download, mais que o esperado. Parei e apaguei."
+                                   % (o_que, limite))
                 soma.update(pedaco)
                 f.write(pedaco)
         if esperado is not None and os.path.getsize(tmp) != int(esperado):
             raise OSError("o download parou no meio (%d de %s bytes)" % (os.path.getsize(tmp), esperado))
-        if soma.hexdigest() != SHA256_MODELO:
+        if soma.hexdigest() != sha256:
             os.remove(tmp)
-            raise ErroFoto("o modelo que acha a pessoa na foto veio diferente do esperado (o conteúdo não é o "
-                           "esperado, SHA-256 %s). Não usei o arquivo: tente de novo mais tarde." % soma.hexdigest())
+            raise ErroFoto("%s veio diferente do esperado (o conteúdo não é o esperado, SHA-256 %s). Não usei o "
+                           "arquivo: tente de novo mais tarde." % (o_que, soma.hexdigest()))
         trocar(tmp, caminho)
+    except ErroFoto:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise
     except (urllib.error.URLError, OSError) as e:
         if os.path.exists(tmp):
             os.remove(tmp)
         if _eh_certificado(e):
-            raise ErroFoto("não consegui baixar o modelo que acha a pessoa na foto: o Python deste computador "
-                           "não reconheceu o certificado do site (%s). Rode o instalador de novo, que ele traz "
-                           "os certificados, e tente outra vez." % e)
-        raise ErroFoto("não consegui baixar o modelo que acha a pessoa na foto (%s). "
-                       "Conecte à internet e tente de novo." % e)
+            raise ErroFoto("não consegui baixar %s: o Python deste computador não reconheceu o certificado do "
+                           "site (%s). Rode o instalador de novo, que ele traz os certificados, e tente outra vez."
+                           % (o_que, e))
+        raise ErroFoto("não consegui baixar %s (%s). Conecte à internet e tente de novo." % (o_que, e))
+
+
+def _baixar_modelo(caminho):
+    baixar_modelo(URL_MODELO, SHA256_MODELO, caminho, "o modelo que acha a pessoa na foto")
 
 
 def _modelo():

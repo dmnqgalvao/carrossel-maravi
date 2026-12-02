@@ -16,6 +16,16 @@ baixadas no primeiro uso, peças de terceiros, cada uma com a sua licença:
 
 - **Modelo de recorte MODNet** (versão ONNX do repositório `Xenova/modnet` no Hugging Face), sob a
   licença Apache 2.0. Vai pra `~/.carrossel-maravi/modelos/` na primeira análise de foto.
+- **Modelo de recorte de objeto U²-Netp** (U-2-Net, de Xuebin Qin e outros, sob a licença Apache 2.0; a
+  versão ONNX é a que o projeto rembg (MIT) publica, servida pelo repositório `BritishWerewolf/U-2-Netp` no
+  Hugging Face, Apache 2.0). Vai pra `~/.carrossel-maravi/modelos/` no primeiro `cm recorte objeto` de um
+  computador sem o Vision da Apple.
+
+## Do sistema, sem baixar nada
+
+- **Vision da Apple** (o "recortar objeto" do Fotos), no Mac com macOS 14 ou mais novo: o plugin traz só um
+  script Swift próprio (`motor/recorte_objeto.swift`, MIT como o resto do código), que o `swiftc` do computador
+  compila uma vez em `~/.carrossel-maravi/bin/`. O Vision é do sistema e não é redistribuído.
 - **Bibliotecas que o instalador põe no ambiente próprio** (`~/.carrossel-maravi/venv`):
   - Playwright (Apache 2.0), que baixa o Chromium sem janela (licença BSD e as dos componentes dele);
   - onnxruntime (MIT);

@@ -854,7 +854,7 @@ def regras(projeto, medidas, analises, fundos, fotos=None):
 
 # ---------------------------------------------------------------- tudo junto
 
-PASTAS_SEM_ANALISE = ("marca", "repertorio")   # o que a marca trouxe e o que veio da gaveta particular
+PASTAS_SEM_ANALISE = ("marca", "repertorio", "recortes")   # o que a marca trouxe, a gaveta particular e os objetos recortados
 
 
 def _sem_analise(arquivo):

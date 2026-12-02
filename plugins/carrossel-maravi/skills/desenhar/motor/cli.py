@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, caminhos, canva, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, origens, previa,  # noqa: E402
+from motor import (buscar, caminhos, canva, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, objeto, origens, previa,  # noqa: E402
                    projeto, prova, referencia, render, repertorio, servidor, sistema, versao, video)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
@@ -717,17 +717,46 @@ def registrar_versao(sub):
     p.set_defaults(func=_versao)
 
 
+def _recorte_objeto(a):
+    _exigir_projeto(a.prj)
+    r = objeto.recortar(a.prj, a.foto, objeto.ler_ponto(a.ponto), objeto.ler_caixa(a.caixa), a.motor)
+    if a.json:
+        _mostrar(r)
+        return
+    print(r["arquivo"])
+    print(objeto.descrever(r))
+
+
+def registrar_recorte(sub):
+    acoes = sub.add_parser("recorte", help="recorta o objeto de uma foto (produto, xícara, livro, planta) num PNG "
+                           "transparente").add_subparsers(dest="acao", required=True, metavar="ação")
+    p = acoes.add_parser("objeto", help="grava recortes/<foto>-<chave>.png e imprime o caminho, pra peça desenho")
+    p.add_argument("prj")
+    p.add_argument("foto", help="a foto de fotos/ (o nome, ou fotos/nome.jpg)")
+    dica = p.add_mutually_exclusive_group()
+    dica.add_argument("--ponto", metavar="x,y", help="fica com o objeto que contém este ponto (frações da foto)")
+    dica.add_argument("--caixa", metavar="x,y,l,a", help="recorta só dentro desta caixa (frações da foto)")
+    p.add_argument("--motor", choices=objeto.MOTORES, default="auto",
+                   help="auto (padrão: o Vision no Mac 14+, senão o modelo), vision ou onnx")
+    p.add_argument("--json", action="store_true", help="a saída em JSON (caminho, tamanho, onde fica na foto)")
+    p.set_defaults(func=_recorte_objeto)
+
+
 REGISTRADORES = [registrar_projeto, registrar_caminhos, registrar_gosto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
                  registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela,
-                 registrar_versao]
+                 registrar_versao, registrar_recorte]
 
 
 ACOES_CAMINHOS = ("salvar", "folha", "escolher", "listar")
+ACOES_RECORTE = ("objeto",)
+ACOES_DO_GRUPO = {"caminhos": ACOES_CAMINHOS, "recorte": ACOES_RECORTE}
 
 
 def _ordem_dos_caminhos(argv):
-    """`cm caminhos <prj> <ação>` também vale: vira `cm caminhos <ação> <prj>` (a ordem dos outros grupos)."""
-    if len(argv) >= 3 and argv[0] == "caminhos" and argv[1] not in ACOES_CAMINHOS and argv[2] in ACOES_CAMINHOS:
+    """`cm caminhos <prj> <ação>` (e `cm recorte <prj> objeto …`) também vale: vira `cm <grupo> <ação> <prj>` (a
+    ordem dos outros grupos)."""
+    acoes = ACOES_DO_GRUPO.get(argv[0]) if argv else None
+    if acoes and len(argv) >= 3 and argv[1] not in acoes and argv[2] in acoes:
         return [argv[0], argv[2], argv[1]] + argv[3:]
     return argv
 
