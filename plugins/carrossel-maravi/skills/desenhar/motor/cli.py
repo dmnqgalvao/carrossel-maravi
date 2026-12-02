@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, caminhos, canva, conferir, estrutura, ficha, fontes, foto, furo, marca, origens, previa,  # noqa: E402
+from motor import (buscar, caminhos, canva, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, origens, previa,  # noqa: E402
                    projeto, prova, referencia, render, repertorio, servidor, sistema, versao, video)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
@@ -180,6 +180,54 @@ def registrar_caminhos(sub):
     p.add_argument("prj")
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=_caminhos)
+
+
+def _gosto(a):
+    if a.acao == "marcar":
+        _exigir_projeto(a.prj)
+        r = gosto.marcar(a.prj, a.card, a.voto, a.nota, imagem=not a.sem_imagem)
+        print("%s: card %d (%s), na gaveta do gosto da marca %s" % (gosto.NOMES_VOTO[r["voto"]], r["posicao"],
+                                                                   r["card"], r["marca"]))
+    elif a.acao == "desmarcar":
+        _exigir_projeto(a.prj)
+        tirou = gosto.desmarcar(a.prj, a.card)
+        print("desmarcado: card %s" % a.card if tirou else "o card %s não estava marcado" % a.card)
+    elif a.acao == "imagem":
+        _exigir_projeto(a.prj)
+        print(gosto.desenhar(a.prj, a.card) or "o card %s não está marcado" % a.card)
+    elif a.acao == "ver":
+        print(gosto.ver(a.marca) or "nada marcado ainda")
+    elif a.json:
+        _mostrar(gosto.listar(a.marca))
+    else:
+        print(gosto.descrever(gosto.listar(a.marca)))
+
+
+def registrar_gosto(sub):
+    acoes = sub.add_parser("gosto", help="gostei / não gostei de cada card, guardado por marca na gaveta particular"
+                           ).add_subparsers(dest="acao", required=True, metavar="ação")
+    p = acoes.add_parser("marcar", help="marca um card (o número ou o id) com gostei ou nao (marcar de novo troca)")
+    p.add_argument("prj")
+    p.add_argument("card", help="o número do card (3) ou o id (c3)")
+    p.add_argument("voto", choices=gosto.VOTOS)
+    p.add_argument("--nota", default="", help="por quê, numa linha")
+    p.add_argument("--sem-imagem", action="store_true", help="não desenha o PNG agora (fica pra depois)")
+    p.set_defaults(func=_gosto)
+    p = acoes.add_parser("desmarcar", help="tira a marcação de um card")
+    p.add_argument("prj")
+    p.add_argument("card")
+    p.set_defaults(func=_gosto)
+    p = acoes.add_parser("ver", help="folha de contato dos gostei e dos não gostei, com a nota (imprime o caminho)")
+    p.add_argument("marca", nargs="?", help="sem marca: todas")
+    p.set_defaults(func=_gosto)
+    p = acoes.add_parser("listar", help="as marcações, da mais nova pra mais velha")
+    p.add_argument("marca", nargs="?", help="sem marca: todas")
+    p.add_argument("--json", action="store_true")
+    p.set_defaults(func=_gosto)
+    p = acoes.add_parser("imagem", help="desenha de novo o PNG da marcação de um card (a tela usa)")
+    p.add_argument("prj")
+    p.add_argument("card")
+    p.set_defaults(func=_gosto)
 
 
 def _marca_criar(a):
@@ -660,7 +708,7 @@ def registrar_versao(sub):
     p.set_defaults(func=_versao)
 
 
-REGISTRADORES = [registrar_projeto, registrar_caminhos, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
+REGISTRADORES = [registrar_projeto, registrar_caminhos, registrar_gosto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
                  registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela,
                  registrar_versao]
 
