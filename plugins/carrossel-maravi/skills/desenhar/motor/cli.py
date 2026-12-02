@@ -43,14 +43,27 @@ def _arquivo_json(caminho):
 
 
 def _conceito(a):
-    if a.frase is None:
-        print(projeto.ler(a.prj)["conceito"])
+    if a.frase is None and a.ideia is None and a.sem_ideia is None:
+        d = projeto.ler(a.prj)
+        print("\n".join([d["conceito"]] + [l for l in [projeto.linha_da_ideia(d)] if l]))
         return
-    gravado = projeto.definir_conceito(a.prj, a.frase)
-    print("conceito gravado: %s" % gravado if gravado else "conceito apagado")
+    d = projeto.definir_conceito(a.prj, a.frase, ideia=a.ideia, sem_ideia=a.sem_ideia)
+    if a.frase is not None:
+        print("conceito gravado: %s" % d["conceito"] if d["conceito"] else "conceito apagado")
+    if a.ideia is not None:
+        print("ideia gravada: %s" % d["ideia"] if d["ideia"] else "ideia apagada")
+    if a.sem_ideia is not None:
+        print("sem ideia: %s" % d["sem_ideia"] if d["sem_ideia"] else "motivo apagado")
+
+
+MSG_SEM_IDEIA = ("falta a ideia visual: antes de compor, responda que objeto ou cena mostra esse conteúdo e grave com "
+                 'cm conceito "%s" "<frase>" --ideia "<objeto ou cena>". Só se não cabe uma (faz igual a esse post, '
+                 'ela pediu só tipografia, a marca proíbe), grave o motivo com --sem-ideia "<motivo>".')
 
 
 def _compor(a):
+    if not projeto.tem_ideia(projeto.ler(a.prj)):
+        raise ErroProjeto(MSG_SEM_IDEIA % a.prj)
     linhas = projeto.ids(projeto.compor(a.prj, _arquivo_json(a.arquivo)))
     if linhas:                      # lista vazia: nada a dizer, nem linha em branco
         print(linhas)
@@ -61,7 +74,8 @@ def registrar_projeto(sub):
     p.add_argument("nome")
     p.set_defaults(func=lambda a: print(projeto.novo(os.getcwd(), a.nome)))
 
-    p = sub.add_parser("compor", help="substitui todos os cards pelos de um arquivo .json e imprime os ids")
+    p = sub.add_parser("compor", help="substitui todos os cards pelos de um arquivo .json e imprime os ids "
+                                      "(pede a ideia visual antes: cm conceito --ideia)")
     p.add_argument("prj")
     p.add_argument("arquivo")
     p.set_defaults(func=_compor)
@@ -70,9 +84,12 @@ def registrar_projeto(sub):
     p.add_argument("prj")
     p.set_defaults(func=lambda a: print(json.dumps(projeto.ler(a.prj), ensure_ascii=False, indent=2)))
 
-    p = sub.add_parser("conceito", help="grava o conceito visual do carrossel (sem frase: mostra o atual)")
+    p = sub.add_parser("conceito", help="grava o conceito visual do carrossel e a ideia visual (sem nada: mostra)")
     p.add_argument("prj")
     p.add_argument("frase", nargs="?")
+    grupo = p.add_mutually_exclusive_group()
+    grupo.add_argument("--ideia", metavar="objeto ou cena", help="o objeto ou a cena que mostra o conteúdo")
+    grupo.add_argument("--sem-ideia", metavar="motivo", help="por que este carrossel não tem ideia visual")
     p.set_defaults(func=_conceito)
 
     p = sub.add_parser("resumo", help="uma linha por card")

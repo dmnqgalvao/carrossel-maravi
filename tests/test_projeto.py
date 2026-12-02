@@ -251,6 +251,7 @@ def test_cli_fluxo(tmp_path):
     assert pasta.endswith(os.path.join("carrossel-maravi", "teste-cli"))
     arq = tmp_path / "cards.json"
     arq.write_text(json.dumps([card(), card("fecho")]))
+    projeto.definir_conceito(pasta, "um conceito", ideia="uma ideia")
     assert rodar("compor", pasta, str(arq)).returncode == 0
     assert rodar("card", "mover", pasta, "c2", "0").returncode == 0
     assert rodar("peca", "mudar", pasta, "c1", "p1", "--json", '{"tam": 70}').returncode == 0
@@ -262,6 +263,7 @@ def test_cli_compor_invalido_sai_com_2(tmp_path):
     pasta = projeto.novo(str(tmp_path), "x")
     arq = tmp_path / "ruim.json"
     arq.write_text(json.dumps([card(papel="abertura")]))
+    projeto.definir_conceito(pasta, "um conceito", ideia="uma ideia")
     r = rodar("compor", pasta, str(arq))
     assert r.returncode == 2
     assert "cards[0].papel" in r.stderr
@@ -281,6 +283,7 @@ def test_cli_compor_imprime_os_ids(tmp_path):
     foto = {"tipo": "foto", "x": 0, "y": 0, "l": 10, "a": 10, "arquivo": "fotos/a.jpg"}
     arq = tmp_path / "cards.json"
     arq.write_text(json.dumps([card(), card("meio", pecas=[foto, forma, texto()]), card("fecho", pecas=[])]))
+    projeto.definir_conceito(pasta, "um conceito", ideia="uma ideia")
     r = rodar("compor", pasta, str(arq))
     assert r.returncode == 0, r.stderr
     assert r.stdout.splitlines() == ["c1 capa: p1 texto", "c2 meio: p1 foto, p2 forma, p3 texto", "c3 fecho: sem peças"]
@@ -293,6 +296,7 @@ def test_cli_compor_lista_vazia_nao_imprime_nada(tmp_path):
     pasta = projeto.novo(str(tmp_path), "x")
     arq = tmp_path / "cards.json"
     arq.write_text("[]")
+    projeto.definir_conceito(pasta, "um conceito", ideia="uma ideia")
     r = rodar("compor", pasta, str(arq))
     assert r.returncode == 0 and r.stdout == "" and r.stderr == ""
     assert projeto.ler(pasta)["cards"] == []

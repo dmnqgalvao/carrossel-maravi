@@ -34,6 +34,7 @@ COPY = os.path.join(EXEMPLO, "copy.md")
 
 MARCA = {"enfeite": "medio"}  # o resto é o padrão; a tarja do exemplo pede pelo menos `medio`
 CONCEITO = "Da sombra pra luz: a capa é a planta no canto escuro e o fecho é a mesma cena na janela, clara."
+IDEIA = "a planta que sai do escuro pra janela"
 ACENTO = (251, 118, 178)  # o acento da marca padrão, #fb76b2
 
 # A cabeça desenhada em cada foto com gente: centro (x, y) e raio, em px de uma foto de 1080 x 1350.
@@ -355,6 +356,7 @@ def test_skill_diz_o_que_o_compor_imprime(tmp_path):
     arquivo = tmp_path / "cards.json"
     arquivo.write_text(json.dumps(cards), encoding="utf-8")
     prj = projeto.novo(str(tmp_path), "ids")
+    _ok(_cm("conceito", prj, "um conceito", "--ideia", "uma ideia"))
     assert _ok(_cm("compor", prj, str(arquivo))).splitlines()[-1] == linha
 
 
@@ -420,11 +422,11 @@ def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
     assert "sem pessoa" in corrigidas[0] and all("corrigida à mão" in linha for linha in corrigidas)
 
     # o conceito, e depois compor, medir, conferir
-    _ok(_cm("conceito", prj, CONCEITO))
+    _ok(_cm("conceito", prj, CONCEITO, "--ideia", IDEIA))
     _ok(_cm("compor", prj, CARDS))
     resumo = _ok(_cm("resumo", prj)).splitlines()
-    assert resumo[0] == "conceito: " + CONCEITO
-    assert len(resumo) == 6 and resumo[1].startswith("1. c1  capa") and resumo[5].startswith("5. c5  fecho")
+    assert resumo[:2] == ["conceito: " + CONCEITO, "ideia: " + IDEIA]
+    assert len(resumo) == 7 and resumo[2].startswith("1. c1  capa") and resumo[6].startswith("5. c5  fecho")
     medidas = json.loads(_ok(_cm("medir", prj)))
     assert medidas and not any(m["estoura"] for m in medidas)
     r = _cm("conferir", prj, "--json")
@@ -507,6 +509,7 @@ def test_ponta_a_ponta_com_a_tela(tmp_path, dados, navegador):
             json.dump(analise, f)
     for nome, c in CORRECOES.items():
         _ok(_cm("fotos", prj, "--corrigir", nome, "--json", json.dumps(c)))
+    _ok(_cm("conceito", prj, CONCEITO, "--ideia", IDEIA))
     _ok(_cm("compor", prj, CARDS))
     _ok(_cm("medir", prj))
     capa = projeto.ler(prj)["cards"][0]

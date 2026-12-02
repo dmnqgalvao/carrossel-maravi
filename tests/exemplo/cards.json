@@ -1,6 +1,6 @@
 [
  {"papel": "capa", "tipo": "capa",
-  "fundo": {"tipo": "foto", "arquivo": "fotos/canto.jpg"},
+  "fundo": {"tipo": "foto", "arquivo": "fotos/canto.jpg", "ideia": true},
   "pecas": [
    {"tipo": "texto", "x": 108, "y": 124, "l": 520, "tam": 54, "papel": "corpo", "entrelinha": 1.2, "trechos": [{"t": "Sua planta não quer\nmais água.", "voz": "conversa", "cor": "texto_claro"}]},
    {"tipo": "texto", "x": 108, "y": 268, "l": 520, "tam": 160, "papel": "titulo", "entrelinha": 0.95, "trechos": [{"t": "Quer\njanela.", "voz": "grita", "cor": "texto_claro"}]}

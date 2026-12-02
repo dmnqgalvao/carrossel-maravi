@@ -17,7 +17,7 @@ Página de consulta pra hora de escrever o `cards.json`: todo campo que o projet
 | `pecas` | lista de peças | lista vazia | a ordem é a camada: a primeira fica mais ao fundo |
 | `id` | 1 a 40 letras sem acento, números, `-` ou `_` | o `cm compor` dá (`c1`, `c2`…) e imprime, uma linha por card: `c3 meio: p1 foto, p2 forma, p3 texto` | não escreva. É por ele que `cm card` e `cm peca` acham o card (`folha` é reservado) |
 
-O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto do `projeto.json` é o motor que escreve: `versao`, `nome`, `formato` (um objeto com `l` e `a`, 1080 e 1350), `marca` (vem do `cm marca aplicar`), `conceito` (vem do `cm conceito`) e `cards`.
+O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto do `projeto.json` é o motor que escreve: `versao`, `nome`, `formato` (um objeto com `l` e `a`, 1080 e 1350), `marca` (vem do `cm marca aplicar`), `conceito`, `ideia` e `sem_ideia` (vêm do `cm conceito`), `caminhos` e `caminho` (os rascunhos e o escolhido, do `cm caminhos`) e `cards`.
 
 ## Fundo
 
@@ -28,6 +28,7 @@ O `cards.json` que você entrega ao `cm compor` é só a lista de cards. O resto
 | `arquivo` | caminho dentro do projeto | obrigatório no fundo de foto | `fotos/nome.jpg`, como o `cm fotos` listou; ou a textura da marca, `marca/elementos/nome.png` (essa o `conferir` não analisa) |
 | `enq` | objeto | centro, sem zoom | o enquadramento, igual ao da peça foto |
 | `trat` | objeto | sem tratamento | o tratamento, igual ao da peça foto |
+| `ideia` | `true` ou `false` | `false` | `true` quando a foto de fundo é a ideia visual (igual ao da peça) |
 
 O fundo de vídeo (`tipo: "video"`) leva os campos da peça `video` (`arquivo`, `enq`, `trat`, `inicio`, `fim`, `quadro`, `som`) e cobre o card inteiro.
 
@@ -43,6 +44,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `a` | número | obrigatório em foto, vídeo, recorte, forma e desenho (maior que 0 e até 10000; a linha pode ter 0) | a altura da caixa. Em texto e tarja, deixe de fora: o `cm medir` grava a altura real |
 | `rot` | graus, no sentido horário | 0 | gira a peça em volta do centro dela |
 | `id` | como o do card | o `cm compor` dá: `p1`, `p2`… | não escreva |
+| `ideia` | `true` ou `false` | `false` | `true` na peça que carrega a ideia visual (o dominó, o bilhete, a foto do objeto). Na capa, alguma peça (ou o fundo) leva: sem nenhuma, o `conferir A15` avisa |
 
 ## Texto
 
@@ -126,7 +128,7 @@ A `linha` é um fio horizontal de `x` a `x + l`, na altura `y`. O `a` é obrigat
 
 ## Tarja
 
-Uma caixa de cor que abraça um texto: os dois andam e giram juntos.
+Uma caixa de cor que abraça um texto: os dois andam e giram juntos. Conta como destaque (A2), e o texto de dentro não é medido pelo A10.
 
 | campo | valores | padrão | pra que serve |
 |---|---|---|---|
@@ -136,8 +138,6 @@ Uma caixa de cor que abraça um texto: os dois andam e giram juntos.
 | `ancora` | `esq`, `centro`, `dir` | `esq` | que ponto da tarja fica em `x`: a borda esquerda, o meio ou a borda direita. O `y` é sempre o topo |
 | `l` | número | 0 | 0: a tarja tem a largura do texto. Maior que 0: largura fixa, e o texto quebra dentro dela |
 | `raio` | número | 0 | arredonda os cantos; maior que metade da altura, vira pílula |
-
-Conta como destaque (A2). O texto de dentro não é medido pelo A10.
 
 ## Desenho
 

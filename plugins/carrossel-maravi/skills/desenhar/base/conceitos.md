@@ -28,7 +28,32 @@ Não é conceito:
 4. **Passe os candidatos pelo filtro** da próxima seção. Se nenhum passar, o conceito será de estrutura (seção "Quando não forçar").
 5. **Reduza a duas ou três peças.** Um motivo é reconhecido por um traço, não pelo desenho completo. A janela são três bolinhas e um contorno. O calendário é uma grade e um dia pintado. O bilhete é um retângulo torto e um pedaço de fita.
 6. **Distribua:** inteiro na capa, um eco em um ou dois cards do meio, a volta no fecho. Não em todos os cards.
-7. **Grave a frase** com `cm conceito <prj> "<frase>"` (ela fica em `projeto.conceito`, e o `cm resumo` passa a abrir com ela) e conte pra pessoa, em uma linha, qual é o conceito e de que parte da copy ele saiu.
+7. **Grave a frase e a ideia** com `cm conceito <prj> "<frase>" --ideia "<objeto ou cena>"` (ficam em `projeto.conceito` e `projeto.ideia`, e o `cm resumo` passa a abrir com as duas) e conte pra pessoa, em uma linha, qual é o conceito e de que parte da copy ele saiu.
+
+## A ideia visual
+
+Antes de diagramar, responda: **que objeto ou cena mostra esse conteúdo?** Os carrosséis que mais funcionam têm uma: peças de dominó caindo pra falar de burocracia, um presente sendo rasgado pra falar de Natal. É a ideia que faz a pessoa parar no feed; o conceito é como ela se espalha pelos cards. O `cm compor` não começa sem ela.
+
+**O método.** Saia do gancho e da promessa da copy (não do assunto em geral). Liste de 5 a 8 objetos ou cenas candidatos, por escrito. Descarte os 2 primeiros que vieram: são os óbvios, os que qualquer carrossel do assunto usaria. Dos que sobram, fique com o que dá pra mostrar com foto ou elemento e que pode voltar no fecho, resolvido.
+
+**Onde procurar** (passe por todas as famílias antes de escolher):
+
+- objeto do cotidiano: dominó, cadeado, ampulheta, chave, balança, régua;
+- cena: fila, mesa posta, sala de espera, mala aberta;
+- artefato de tela: print, notificação, busca, chat, barra de carregamento;
+- documento: bilhete, receita, etiqueta, carimbo, recibo, lista de compras;
+- jogo: tabuleiro, carta, quebra-cabeça, dado;
+- mapa ou rota: o caminho marcado, o ponto de chegada, o atalho;
+- antes e depois físico: o mesmo objeto em dois estados (cheio e vazio, quebrado e consertado);
+- corpo e gesto: a mão que segura, o dedo que aponta, o ombro que carrega.
+
+**Exemplo inventado.** Copy de uma educadora financeira: "Por que a sua planilha de gastos nunca passa de fevereiro". Candidatos: planilha, calculadora (os dois primeiros, descartados), folha de calendário arrancada, cofrinho virado, tênis parado na linha de largada, carrinho de mercado pela metade. Fica a folha de calendário: janeiro rabiscado e fevereiro em branco na capa, uma folha caindo num card do miolo, o ano inteiro preenchido no fecho.
+
+**Como a ideia vira peça.** Da mais à menos preferida: a foto que a pessoa mandou (o objeto ou a cena fotografados); um elemento da marca; um elemento da gaveta (`cm repertorio usar`); um desenho SVG simples feito por você (traço de uma cor, sem texto); um recorte de foto. Você não gera imagem; se uma imagem gerada vier de fora, ela nunca leva texto escrito (etiqueta, placa, tela, embalagem). Ideia que só funciona com ilustração que você não consegue fazer bem é a ideia errada pra este carrossel: volte à lista.
+
+**Onde a ideia aparece.** Na capa, sempre (marque a peça com `"ideia": true`, ou o fundo, se a foto dele é a ideia: sem isso o `conferir A15` avisa). Em pelo menos mais um card do miolo, fazendo um trabalho. E no fecho, como eco. Não em todos os cards: repetida em todos, vira enfeite.
+
+**Quando não há ideia.** Só em três casos: "faz igual a esse post" (a estrutura do post manda), a pessoa pediu tipográfico ou seco sem imagem, ou a marca proíbe. Grave o motivo com `cm conceito <prj> "<frase>" --sem-ideia "<motivo>"`. Nos casos de "Quando não forçar um conceito", a ideia costuma ser uma cena que as fotos já mostram (a mesma janela em horas diferentes): é ela que vai no `--ideia`.
 
 ## O filtro
 

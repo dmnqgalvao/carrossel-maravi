@@ -391,6 +391,7 @@ def _val_peca(erros, c, p, exigir_ids=False):
     _checar(erros, c, p, "l", _num, "precisa ser número", obrigatorio=(tipo != "tarja"))
     _checar(erros, c, p, "a", _num, "precisa ser número", obrigatorio=(tipo not in ("texto", "tarja")))
     _checar(erros, c, p, "rot", _num, "precisa ser número")
+    _checar(erros, c, p, "ideia", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
     if tipo in ("foto", "video", "recorte", "forma", "desenho"):
         linha = tipo == "forma" and p.get("forma") == "linha"   # a linha tem altura 0
         _checar(erros, c, p, "l", lambda x: not _num(x) or 0 < x <= CAIXA_MAXIMA,
@@ -450,6 +451,7 @@ def _val_fundo(erros, c, f):
     if not isinstance(f, dict):
         erros.append("%s: precisa ser objeto" % c)
         return
+    _checar(erros, c, f, "ideia", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
     if f.get("tipo") == "cor":
         _checar(erros, c, f, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta", obrigatorio=True)
     elif f.get("tipo") == "foto":
@@ -518,6 +520,8 @@ def validar(dados, exigir_ids=False):
                 _checar(erros, "formato", f, k, _num, "precisa ser número")
     _checar(erros, "projeto", dados, "marca", lambda v: isinstance(v, dict), "precisa ser objeto")
     _checar(erros, "projeto", dados, "conceito", lambda v: isinstance(v, str), "precisa ser texto")
+    _checar(erros, "projeto", dados, "ideia", lambda v: isinstance(v, str), "precisa ser texto")
+    _checar(erros, "projeto", dados, "sem_ideia", lambda v: isinstance(v, str), "precisa ser texto")
     cards = dados.get("cards", [])
     if not isinstance(cards, list):
         erros.append("cards: precisa ser lista")
@@ -575,6 +579,8 @@ def _preencher(dados):
     d.setdefault("formato", {"l": 1080, "a": 1350})
     d.setdefault("marca", {})
     d.setdefault("conceito", "")
+    d.setdefault("ideia", "")
+    d.setdefault("sem_ideia", "")
     d.setdefault("cards", [])
     for card in d["cards"]:
         card.setdefault("tipo", "")
@@ -812,14 +818,43 @@ def mudar_card(pasta, card_id, mudancas):
 
 
 @_travado
-def definir_conceito(pasta, texto):
-    """Grava a frase que diz o conceito visual do carrossel e devolve o que ficou gravado."""
-    if not isinstance(texto, str):
-        raise ErroProjeto("conceito: precisa ser texto")
+def definir_conceito(pasta, texto=None, ideia=None, sem_ideia=None):
+    """Grava a frase do conceito visual (None: fica a que está) e, se vier, a ideia visual (o objeto ou a cena que
+    mostra o conteúdo) ou o motivo de não ter uma: uma apaga a outra. Devolve o projeto gravado."""
+    for nome, v in (("conceito", texto), ("ideia", ideia), ("sem_ideia", sem_ideia)):
+        if v is not None and not isinstance(v, str):
+            raise ErroProjeto("%s: precisa ser texto" % nome)
+    if ideia is not None and sem_ideia is not None:
+        raise ErroProjeto("ou a ideia visual, ou o motivo de não ter uma: as duas juntas, não")
     dados = ler(pasta)
-    dados["conceito"] = texto.strip()
+    if texto is not None:
+        dados["conceito"] = texto.strip()
+    if ideia is not None:
+        dados["ideia"], dados["sem_ideia"] = ideia.strip(), ""
+    if sem_ideia is not None:
+        dados["ideia"], dados["sem_ideia"] = "", sem_ideia.strip()
     gravar(pasta, dados)
-    return dados["conceito"]
+    return dados
+
+
+def tem_ideia(dados):
+    """O projeto tem a ideia visual, ou o motivo de não ter uma? É o que o `cm compor` exige."""
+    return bool((dados.get("ideia") or "").strip() or (dados.get("sem_ideia") or "").strip())
+
+
+def linha_da_ideia(dados):
+    """`ideia: …`, `sem ideia: …` (o motivo) ou None."""
+    if (dados.get("ideia") or "").strip():
+        return "ideia: " + dados["ideia"]
+    if (dados.get("sem_ideia") or "").strip():
+        return "sem ideia: " + dados["sem_ideia"]
+    return None
+
+
+def linhas_do_conceito(dados):
+    """As linhas que abrem o `cm resumo`: o conceito, e logo abaixo a ideia (ou o motivo de não ter)."""
+    linhas = ["conceito: " + dados["conceito"]] if dados.get("conceito", "").strip() else []
+    return linhas + [l for l in [linha_da_ideia(dados)] if l]
 
 
 def _arquivos_do_card(card):
@@ -905,7 +940,7 @@ def _palavras(p):
 
 def resumo(pasta):
     dados = ler(pasta)
-    linhas = ["conceito: " + dados["conceito"]] if dados["conceito"].strip() else []
+    linhas = linhas_do_conceito(dados)
     for i, c in enumerate(dados["cards"], 1):
         n = sum(_palavras(p) for p in c["pecas"] if p["tipo"] in ("texto", "tarja"))
         linhas.append("%d. %s  %s  %s  %d palavras  [%s]" % (i, c["id"], c["papel"], c["tipo"] or "-", n, _pecas_do(c)))

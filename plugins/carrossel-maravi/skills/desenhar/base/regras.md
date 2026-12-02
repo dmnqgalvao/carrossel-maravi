@@ -1,6 +1,6 @@
 # Regras de design
 
-Estas regras vêm do trabalho de uma designer de carrosséis. Foram tiradas de centenas de carrosséis que ela fez pra marcas com fontes, cores e assuntos bem diferentes. O que se repetiu em quase todas virou **Sempre**. O que mudava de uma marca pra outra virou campo da identidade (**Depende da marca**). O que não apareceu em nenhuma virou **Nunca**. A regra 22, do conceito visual, tem arquivo próprio: `conceitos.md`. Os campos de cada peça, com valores e padrões, estão em `pecas.md`.
+Estas regras vêm do trabalho de uma designer de carrosséis. Foram tiradas de centenas de carrosséis que ela fez pra marcas com fontes, cores e assuntos bem diferentes. O que se repetiu em quase todas virou **Sempre**. O que mudava de uma marca pra outra virou campo da identidade (**Depende da marca**). O que não apareceu em nenhuma virou **Nunca**. A regra 22, do conceito visual e da ideia visual, tem arquivo próprio: `conceitos.md` (a ideia que não aparece na capa: `conferir A15`). Os campos de cada peça, com valores e padrões, estão em `pecas.md`.
 
 Cada regra traz o motivo, pra você conseguir decidir num caso que ela não previu, e diz quem confere:
 

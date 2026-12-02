@@ -142,6 +142,7 @@ class _Ctx:
     def __init__(self, projeto, medidas, analises, fundos, fotos=None):
         self.marca = _marca.completar(projeto.get("marca") or {})
         self.cards = projeto.get("cards") or []
+        self.ideia = (projeto.get("ideia") or "").strip()
         self.analises = analises or {}
         self.fundos = fundos or {}
         self.fotos = fotos or {}
@@ -814,7 +815,23 @@ def _a14(ctx):
                               "ou um bloco chapado." % (onde, _nome_card(i, card), " e ".join(feito)))
 
 
-REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13, _a14]
+def _a15(ctx):
+    """A ideia visual gravada (`cm conceito --ideia`) não está em nenhuma peça da capa: nenhuma leva `ideia: true`,
+    nem o fundo. Só aviso: quem diz se a ideia está ali é quem marca a peça."""
+    if not ctx.ideia:
+        return
+    for i, card in enumerate(ctx.cards):
+        if card.get("papel") != "capa":
+            continue
+        if _fundo(card).get("ideia") is True or any(p.get("ideia") is True for p in card.get("pecas", [])):
+            continue
+        yield _achado("aviso", "A15", card, None,
+                      "Pelas peças marcadas, a ideia visual não aparece na capa (%s): ponha a ideia no %s e marque "
+                      'com "ideia": true a peça que a carrega (ou o fundo, se é a foto dele).' % (ctx.ideia, _nome_card(i, card)))
+
+
+REGRAS = [_e1, _e2, _e3, _e4, _e5, _e6, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13, _a14,
+          _a15]
 
 
 def regras(projeto, medidas, analises, fundos, fotos=None):
