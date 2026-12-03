@@ -378,8 +378,9 @@ def test_curva_no_painel_desenha_o_arco_e_edita_reto(tela):
     caixa = t.pagina.locator("#palco-card .peca[data-id=p1]").bounding_box()
     t.pagina.mouse.dblclick(caixa["x"] + caixa["width"] / 2, caixa["y"] + caixa["height"] / 2)
     t.pagina.wait_for_selector('#palco-card .peca-curva.editando .texto[contenteditable="plaintext-only"]', timeout=3000)
-    assert t.pagina.evaluate("() => getComputedStyle(document.querySelector("
-                             "'#palco-card .peca-curva.editando svg.curva')).visibility") == "hidden"
+    # editando, o arco não aparece: escondido ou já fora (um redesenho no meio pode tirar o svg; no Linux do CI tirou)
+    t.pagina.wait_for_function("() => { const s = document.querySelector('#palco-card .peca-curva.editando svg.curva');"
+                               " return !s || getComputedStyle(s).visibility === 'hidden'; }", timeout=3000)
     t.pagina.keyboard.press("Escape")
     t.pagina.wait_for_selector("#palco-card .peca-curva.editando", state="detached", timeout=3000)
     # a tarja não tem curva
