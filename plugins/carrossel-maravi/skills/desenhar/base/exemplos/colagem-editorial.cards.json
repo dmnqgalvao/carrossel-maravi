@@ -1,0 +1,532 @@
+[
+ {
+  "papel": "meio",
+  "tipo": "fila-de-3",
+  "fundo": {
+   "tipo": "foto",
+   "arquivo": "marca/elementos/papel.jpg"
+  },
+  "pecas": [
+   {
+    "tipo": "texto",
+    "x": 90,
+    "y": 110,
+    "l": 900,
+    "tam": 88,
+    "papel": "titulo",
+    "alinhamento": "centro",
+    "entrelinha": 1.0,
+    "trechos": [
+     {
+      "t": "A tribo tomou a TV de ",
+      "voz": "grita",
+      "cor": "texto_escuro"
+     },
+     {
+      "t": "franjinha",
+      "voz": "grita",
+      "cor": "texto_escuro",
+      "marca_texto": "#ffe1f7",
+      "alcas": true
+     }
+    ]
+   },
+   {
+    "tipo": "desenho",
+    "x": 94,
+    "y": 394,
+    "l": 308,
+    "a": 432,
+    "rot": 0,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 308 432\"><defs><filter id=\"s\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"8\"/></filter></defs><rect x=\"26\" y=\"34\" width=\"256\" height=\"380\" rx=\"14\" fill=\"#000\" opacity=\"0.22\" filter=\"url(#s)\"/><g transform=\"translate(26 26)\"><rect x=\"1.2\" y=\"1.2\" width=\"253.5\" height=\"377.5\" rx=\"14\" fill=\"#ffffff\" stroke=\"#1f1f1f\" stroke-width=\"2.5\" stroke-dasharray=\"9 7\"/><circle cx=\"27\" cy=\"25\" r=\"13\" fill=\"#f3ffc4\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><circle cx=\"229\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/><circle cx=\"217\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/><circle cx=\"205\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/></g></svg>"
+   },
+   {
+    "tipo": "foto",
+    "x": 132,
+    "y": 470,
+    "l": 232,
+    "a": 318,
+    "rot": 0,
+    "arquivo": "fotos/franja.jpg",
+    "raio": 8
+   },
+   {
+    "tipo": "desenho",
+    "x": 386,
+    "y": 394,
+    "l": 308,
+    "a": 432,
+    "rot": 0,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 308 432\"><defs><filter id=\"s\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"8\"/></filter></defs><rect x=\"26\" y=\"34\" width=\"256\" height=\"380\" rx=\"14\" fill=\"#000\" opacity=\"0.22\" filter=\"url(#s)\"/><g transform=\"translate(26 26)\"><rect x=\"1.2\" y=\"1.2\" width=\"253.5\" height=\"377.5\" rx=\"14\" fill=\"#ffffff\" stroke=\"#1f1f1f\" stroke-width=\"2.5\" stroke-dasharray=\"9 7\"/><circle cx=\"27\" cy=\"25\" r=\"13\" fill=\"#ffe1f7\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><circle cx=\"229\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/><circle cx=\"217\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/><circle cx=\"205\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/></g></svg>"
+   },
+   {
+    "tipo": "foto",
+    "x": 424,
+    "y": 470,
+    "l": 232,
+    "a": 318,
+    "rot": 0,
+    "arquivo": "fotos/banda.jpg",
+    "raio": 8
+   },
+   {
+    "tipo": "desenho",
+    "x": 678,
+    "y": 394,
+    "l": 308,
+    "a": 432,
+    "rot": 0,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 308 432\"><defs><filter id=\"s\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"8\"/></filter></defs><rect x=\"26\" y=\"34\" width=\"256\" height=\"380\" rx=\"14\" fill=\"#000\" opacity=\"0.22\" filter=\"url(#s)\"/><g transform=\"translate(26 26)\"><rect x=\"1.2\" y=\"1.2\" width=\"253.5\" height=\"377.5\" rx=\"14\" fill=\"#ffffff\" stroke=\"#1f1f1f\" stroke-width=\"2.5\" stroke-dasharray=\"9 7\"/><circle cx=\"27\" cy=\"25\" r=\"13\" fill=\"#ece2ff\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><circle cx=\"229\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/><circle cx=\"217\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/><circle cx=\"205\" cy=\"25\" r=\"3\" fill=\"#1f1f1f\"/></g></svg>"
+   },
+   {
+    "tipo": "foto",
+    "x": 716,
+    "y": 470,
+    "l": 232,
+    "a": 318,
+    "rot": 0,
+    "arquivo": "fotos/palco.jpg",
+    "raio": 8
+   },
+   {
+    "tipo": "tarja",
+    "x": 248,
+    "y": 782,
+    "ancora": "centro",
+    "cor": "#f3ffc4",
+    "raio": 6,
+    "rot": -3,
+    "pad": {
+     "x": 16,
+     "y": 4
+    },
+    "texto": {
+     "tam": 28,
+     "papel": "detalhe",
+     "trechos": [
+      {
+       "t": "franja no olho",
+       "voz": "extra",
+       "cor": "texto_escuro"
+      }
+     ]
+    }
+   },
+   {
+    "tipo": "tarja",
+    "x": 540,
+    "y": 782,
+    "ancora": "centro",
+    "cor": "#ffe1f7",
+    "raio": 6,
+    "rot": 2,
+    "pad": {
+     "x": 16,
+     "y": 4
+    },
+    "texto": {
+     "tam": 28,
+     "papel": "detalhe",
+     "trechos": [
+      {
+       "t": "banda no MP3",
+       "voz": "extra",
+       "cor": "texto_escuro"
+      }
+     ]
+    }
+   },
+   {
+    "tipo": "tarja",
+    "x": 832,
+    "y": 782,
+    "ancora": "centro",
+    "cor": "#ece2ff",
+    "raio": 6,
+    "rot": -2,
+    "pad": {
+     "x": 16,
+     "y": 4
+    },
+    "texto": {
+     "tam": 28,
+     "papel": "detalhe",
+     "trechos": [
+      {
+       "t": "show lotado",
+       "voz": "extra",
+       "cor": "texto_escuro"
+      }
+     ]
+    }
+   },
+   {
+    "tipo": "desenho",
+    "x": 100,
+    "y": 340,
+    "l": 110,
+    "a": 118,
+    "rot": -10,
+    "arquivo": "recortes/palhetas.png"
+   },
+   {
+    "tipo": "desenho",
+    "x": 830,
+    "y": 330,
+    "l": 150,
+    "a": 137,
+    "rot": 10,
+    "arquivo": "recortes/mp3.png"
+   },
+   {
+    "tipo": "texto",
+    "x": 150,
+    "y": 900,
+    "l": 780,
+    "tam": 36,
+    "papel": "corpo",
+    "alinhamento": "centro",
+    "entrelinha": 1.3,
+    "trechos": [
+     {
+      "t": "Lápis preto, all star surrado e ",
+      "voz": "conversa",
+      "cor": "texto_escuro"
+     },
+     {
+      "t": "franja cobrindo um olho",
+      "voz": "conversa",
+      "cor": "texto_escuro",
+      "peso": 800,
+      "marca_texto": "#f3ffc4"
+     },
+     {
+      "t": ": a tribo virou programa de TV e lotou show no país todo.",
+      "voz": "conversa",
+      "cor": "texto_escuro"
+     }
+    ]
+   },
+   {
+    "tipo": "desenho",
+    "x": 760,
+    "y": 1150,
+    "l": 360,
+    "a": 272,
+    "rot": -6,
+    "arquivo": "recortes/cinto.png"
+   }
+  ]
+ },
+ {
+  "papel": "meio",
+  "tipo": "colagem-no-topo",
+  "fundo": {
+   "tipo": "foto",
+   "arquivo": "marca/elementos/papel.jpg"
+  },
+  "pecas": [
+   {
+    "tipo": "desenho",
+    "x": 98,
+    "y": 108,
+    "l": 384,
+    "a": 362,
+    "rot": -4,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 384 362\"><defs><filter id=\"s\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"8\"/></filter></defs><rect x=\"26\" y=\"34\" width=\"332\" height=\"310\" rx=\"3\" fill=\"#000\" opacity=\"0.22\" filter=\"url(#s)\"/><g transform=\"translate(26 26)\"><rect x=\"0\" y=\"0\" width=\"332\" height=\"310\" rx=\"3\" fill=\"#ffffff\"/></g></svg>"
+   },
+   {
+    "tipo": "foto",
+    "x": 138,
+    "y": 150,
+    "l": 300,
+    "a": 230,
+    "rot": -4,
+    "arquivo": "fotos/turma.jpg"
+   },
+   {
+    "tipo": "desenho",
+    "x": 368,
+    "y": 98,
+    "l": 354,
+    "a": 402,
+    "rot": 3,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 354 402\"><defs><filter id=\"s\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"8\"/></filter></defs><rect x=\"26\" y=\"34\" width=\"302\" height=\"350\" rx=\"3\" fill=\"#000\" opacity=\"0.22\" filter=\"url(#s)\"/><g transform=\"translate(26 26)\"><rect x=\"0\" y=\"0\" width=\"302\" height=\"350\" rx=\"3\" fill=\"#ffffff\"/></g></svg>"
+   },
+   {
+    "tipo": "foto",
+    "x": 411,
+    "y": 140,
+    "l": 270,
+    "a": 270,
+    "rot": 3,
+    "arquivo": "fotos/rua.jpg"
+   },
+   {
+    "tipo": "desenho",
+    "x": 648,
+    "y": 98,
+    "l": 334,
+    "a": 332,
+    "rot": -2,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 334 332\"><defs><filter id=\"s\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"8\"/></filter></defs><rect x=\"26\" y=\"34\" width=\"282\" height=\"280\" rx=\"3\" fill=\"#000\" opacity=\"0.22\" filter=\"url(#s)\"/><g transform=\"translate(26 26)\"><rect x=\"0\" y=\"0\" width=\"282\" height=\"280\" rx=\"3\" fill=\"#ffffff\"/></g></svg>"
+   },
+   {
+    "tipo": "foto",
+    "x": 689,
+    "y": 140,
+    "l": 250,
+    "a": 200,
+    "rot": -2,
+    "arquivo": "fotos/festa.jpg"
+   },
+   {
+    "tipo": "desenho",
+    "x": 640,
+    "y": 330,
+    "l": 150,
+    "a": 150,
+    "rot": 8,
+    "arquivo": "recortes/cd.png"
+   },
+   {
+    "tipo": "desenho",
+    "x": 110,
+    "y": 350,
+    "l": 150,
+    "a": 135,
+    "rot": -8,
+    "arquivo": "recortes/camera.png"
+   },
+   {
+    "tipo": "tarja",
+    "x": 520,
+    "y": 432,
+    "ancora": "centro",
+    "cor": "#ece2ff",
+    "raio": 6,
+    "rot": 2,
+    "pad": {
+     "x": 16,
+     "y": 4
+    },
+    "texto": {
+     "tam": 28,
+     "papel": "detalhe",
+     "trechos": [
+      {
+       "t": "a rua da festa, 2007",
+       "voz": "extra",
+       "cor": "texto_escuro"
+      }
+     ]
+    }
+   },
+   {
+    "tipo": "texto",
+    "x": 110,
+    "y": 530,
+    "l": 860,
+    "tam": 76,
+    "papel": "titulo",
+    "alinhamento": "esq",
+    "entrelinha": 1.0,
+    "trechos": [
+     {
+      "t": "O indie tomou conta da ",
+      "voz": "grita",
+      "cor": "texto_escuro"
+     },
+     {
+      "t": "rua",
+      "voz": "grita",
+      "cor": "texto_escuro",
+      "marca_texto": "#f3ffc4",
+      "alcas": true
+     }
+    ]
+   },
+   {
+    "tipo": "texto",
+    "x": 110,
+    "y": 740,
+    "l": 420,
+    "tam": 32,
+    "papel": "corpo",
+    "alinhamento": "esq",
+    "entrelinha": 1.3,
+    "trechos": [
+     {
+      "t": "Câmera de flash, franja reta e lista de festa no Fotolog. ",
+      "voz": "conversa",
+      "cor": "texto_escuro"
+     },
+     {
+      "t": "A balada começava na fila da porta.",
+      "voz": "conversa",
+      "cor": "texto_escuro",
+      "peso": 800
+     }
+    ]
+   },
+   {
+    "tipo": "desenho",
+    "x": 576,
+    "y": 790,
+    "l": 400,
+    "a": 330,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 330\"><rect x=\"1.2\" y=\"1.2\" width=\"397.5\" height=\"327.5\" rx=\"22\" fill=\"#ffe1f7\" stroke=\"#1f1f1f\" stroke-width=\"2.5\" stroke-dasharray=\"10 8\"/></svg>"
+   },
+   {
+    "tipo": "foto",
+    "x": 724,
+    "y": 738,
+    "l": 104,
+    "a": 104,
+    "raio": 52,
+    "arquivo": "fotos/avatar.jpg"
+   },
+   {
+    "tipo": "forma",
+    "forma": "elipse",
+    "x": 724,
+    "y": 738,
+    "l": 104,
+    "a": 104,
+    "contorno": {
+     "cor": "texto_escuro",
+     "esp": 2.5
+    }
+   },
+   {
+    "tipo": "texto",
+    "x": 612,
+    "y": 870,
+    "l": 328,
+    "tam": 32,
+    "papel": "corpo",
+    "entrelinha": 1.3,
+    "alinhamento": "centro",
+    "trechos": [
+     {
+      "t": "Cada sábado tinha um look novo pro Fotolog do dia seguinte.",
+      "voz": "conversa",
+      "cor": "texto_escuro"
+     }
+    ]
+   },
+   {
+    "tipo": "tarja",
+    "x": 776,
+    "y": 1094,
+    "ancora": "centro",
+    "cor": "#ddff50",
+    "raio": 6,
+    "pad": {
+     "x": 18,
+     "y": 6
+    },
+    "texto": {
+     "tam": 28,
+     "papel": "detalhe",
+     "trechos": [
+      {
+       "t": "@suamarca",
+       "voz": "extra",
+       "cor": "texto_escuro"
+      }
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "papel": "meio",
+  "tipo": "citacao",
+  "fundo": {
+   "tipo": "foto",
+   "arquivo": "marca/elementos/papel-lilas.jpg"
+  },
+  "pecas": [
+   {
+    "tipo": "desenho",
+    "x": 94,
+    "y": 144,
+    "l": 892,
+    "a": 952,
+    "rot": 0,
+    "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 892 952\"><defs><filter id=\"s\" x=\"-30%\" y=\"-30%\" width=\"160%\" height=\"160%\"><feGaussianBlur stdDeviation=\"8\"/></filter></defs><rect x=\"26\" y=\"34\" width=\"840\" height=\"900\" rx=\"18\" fill=\"#000\" opacity=\"0.22\" filter=\"url(#s)\"/><g transform=\"translate(26 26)\"><rect x=\"0\" y=\"0\" width=\"840\" height=\"900\" rx=\"18\" fill=\"#fcfcfc\"/><path d=\"M0 18 a18 18 0 0 1 18 -18 h804 a18 18 0 0 1 18 18 v36 h-840 z\" fill=\"#ffe1f7\"/><line x1=\"0\" y1=\"54\" x2=\"840\" y2=\"54\" stroke=\"#1f1f1f\" stroke-width=\"2.5\"/><rect x=\"18\" y=\"14\" width=\"26\" height=\"26\" rx=\"4\" fill=\"#fcfcfc\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><rect x=\"52\" y=\"14\" width=\"26\" height=\"26\" rx=\"4\" fill=\"#fcfcfc\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><rect x=\"86\" y=\"14\" width=\"26\" height=\"26\" rx=\"4\" fill=\"#fcfcfc\" stroke=\"#1f1f1f\" stroke-width=\"2\"/><path d=\"M25 21 L37 33 M25 33 L37 21 M59 27 H71 M93 27 H105 M99 21 V33\" stroke=\"#1f1f1f\" stroke-width=\"2.4\" stroke-linecap=\"round\" fill=\"none\"/><rect x=\"1.2\" y=\"1.2\" width=\"837.5\" height=\"897.5\" rx=\"18\" fill=\"none\" stroke=\"#1f1f1f\" stroke-width=\"2.5\"/></g></svg>"
+   },
+   {
+    "tipo": "texto",
+    "x": 190,
+    "y": 330,
+    "l": 700,
+    "tam": 64,
+    "papel": "titulo",
+    "alinhamento": "centro",
+    "entrelinha": 1.08,
+    "trechos": [
+     {
+      "t": "“A gente se encontrava na internet e combinava de ",
+      "voz": "grita",
+      "cor": "texto_escuro"
+     },
+     {
+      "t": "viver tudo aquilo",
+      "voz": "grita",
+      "cor": "texto_escuro",
+      "marca_texto": "#f3ffc4"
+     },
+     {
+      "t": " fora dela.”",
+      "voz": "grita",
+      "cor": "texto_escuro"
+     }
+    ]
+   },
+   {
+    "tipo": "desenho",
+    "x": 180,
+    "y": 820,
+    "l": 110,
+    "a": 164,
+    "rot": -12,
+    "arquivo": "recortes/celular-flip.png"
+   },
+   {
+    "tipo": "desenho",
+    "x": 770,
+    "y": 840,
+    "l": 150,
+    "a": 137,
+    "rot": 8,
+    "arquivo": "recortes/mp3.png"
+   },
+   {
+    "tipo": "tarja",
+    "x": 540,
+    "y": 880,
+    "ancora": "centro",
+    "cor": "#ffe1f7",
+    "raio": 6,
+    "rot": 0,
+    "pad": {
+     "x": 16,
+     "y": 4
+    },
+    "texto": {
+     "tam": 28,
+     "papel": "detalhe",
+     "trechos": [
+      {
+       "t": "@suamarca, sobre os encontros",
+       "voz": "extra",
+       "cor": "texto_escuro"
+      }
+     ]
+    }
+   }
+  ]
+ }
+]

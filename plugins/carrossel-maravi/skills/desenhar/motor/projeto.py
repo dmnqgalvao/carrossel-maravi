@@ -378,6 +378,7 @@ def _val_campos_texto(erros, c, o):
             _checar(erros, cc, tr, "sublinhado", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
             _checar(erros, cc, tr, "cor", _cor_ok, "precisa ser #rrggbb ou nome da paleta")
             _checar(erros, cc, tr, "marca_texto", _cor_ok, "precisa ser #rrggbb ou nome da paleta", nulo=True)
+            _checar(erros, cc, tr, "alcas", lambda v: isinstance(v, bool), "precisa ser verdadeiro ou falso")
 
 
 def _val_peca(erros, c, p, exigir_ids=False):

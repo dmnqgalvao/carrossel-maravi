@@ -52,6 +52,12 @@ ROT_LEVE = 10               # graus: até aqui a peça torta conta pela caixa de
 LADOS = ("à esquerda", "em cima", "à direita", "embaixo")
 FOTOS = ("foto", "video")   # o vídeo conta como foto (pela análise do quadro do meio e pelo quadro parado)
 LIMITE_INSTAGRAM = 60       # s: o Instagram corta o vídeo de um card de carrossel acima disto
+ADESIVO_BRANCO = 0.6        # fração da borda de um recorte que é branca: acima disso é contorno de adesivo (A21)
+ADESIVO_LADO = 600          # o recorte é reduzido a isto no lado maior antes de medir a borda
+ADESIVO_ANEL = 7            # px (no recorte reduzido) da borda que se mede: um contorno grosso enche esse anel
+SATURADO_S = 0.45           # saturação (0 a 1) do fundo acima da qual ele é cor forte (A22)…
+SATURADO_V = 0.35           # …com a luminosidade acima disto (preto e cinza escuro não contam)
+FAIXA_DO_FUNDO = 40         # px da borda do card onde se mede a cor do fundo
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -100,6 +106,8 @@ def _trecho_curto(peca, n=28):
 
 
 def _nome_peca(peca):
+    if peca["tipo"] == "desenho":
+        return "o elemento %s" % posixpath.basename(peca.get("arquivo") or "desenhado")
     if peca["tipo"] == "tarja":
         return "a tarja %s" % _trecho_curto(peca)
     if _papel(peca) == "titulo":
@@ -139,7 +147,8 @@ def _lugar_calmo(analise):
 
 
 class _Ctx:
-    def __init__(self, projeto, medidas, analises, fundos, fotos=None):
+    def __init__(self, projeto, medidas, analises, fundos, fotos=None, adesivos=None):
+        self.adesivos = adesivos or {}
         self.marca = _marca.completar(projeto.get("marca") or {})
         self.cards = projeto.get("cards") or []
         self.ideia = (projeto.get("ideia") or "").strip()
@@ -872,17 +881,114 @@ def _a20(ctx):
                                                      round(m["tam"], 1)))
 
 
+def borda_de_adesivo(caminho):
+    """Que fração da borda de um PNG recortado é branca (0 a 1); None se não tem transparência. Recorte limpo dá
+    perto de 0; o recorte com contorno branco de adesivo, perto de 1."""
+    from PIL import Image, ImageChops, ImageFilter
+    try:
+        im = Image.open(caminho)
+        im.load()
+    except Exception:
+        return None
+    if "A" not in im.getbands() and im.mode != "P":
+        return None
+    im = im.convert("RGBA")
+    im.thumbnail((ADESIVO_LADO, ADESIVO_LADO))
+    alfa = im.getchannel("A").point(lambda v: 255 if v > 128 else 0)
+    if alfa.getextrema()[0] == 255:
+        return None
+    dentro = alfa.filter(ImageFilter.MinFilter(2 * ADESIVO_ANEL + 1))
+    anel = ImageChops.subtract(alfa, dentro)
+    rgb = im.convert("RGB")
+    total = branco = 0
+    for (r, g, b), a in zip(rgb.getdata(), anel.getdata()):
+        if a:
+            total += 1
+            if min(r, g, b) >= 225 and max(r, g, b) - min(r, g, b) <= 25:
+                branco += 1
+    return branco / total if total else None
+
+
+def _a21(ctx):
+    """Objeto ou pessoa recortada (PNG) com contorno branco grosso de adesivo: o recorte da linguagem é limpo."""
+    for i, card in enumerate(ctx.cards):
+        for p in card.get("pecas", []):
+            if p["tipo"] != "desenho" or not p.get("arquivo"):
+                continue
+            fracao = ctx.adesivos.get(p["arquivo"])
+            if fracao is not None and fracao >= ADESIVO_BRANCO:
+                yield _achado("aviso", "A21", card, p,
+                              "%s do %s tem contorno ou fundo branco (%d%% da borda é branca): use o recorte "
+                              "limpo, sem borda de adesivo, com a sombra suave (cm recorte objeto de novo a partir "
+                              "da foto)."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), round(fracao * 100)))
+
+
+def _saturacao_da_borda(imagem):
+    """(saturação, luminosidade) medianas da faixa da borda do card (onde quase sempre só há o fundo)."""
+    from PIL import ImageStat
+    l, a = imagem.size
+    f = FAIXA_DO_FUNDO
+    hsv = imagem.convert("HSV")
+    s, v = [], []
+    for caixa in ((0, 0, l, f), (0, a - f, l, a), (0, f, f, a - f), (l - f, f, l, a - f)):
+        st = ImageStat.Stat(hsv.crop(caixa))
+        s.append(st.median[1])
+        v.append(st.median[2])
+    s.sort()
+    v.sort()
+    return s[1] / 255.0, v[1] / 255.0
+
+
+def _card_de_texto(card):
+    """Card de meio cujo conteúdo é texto: tem corpo e nenhuma foto do conteúdo (textura e elemento não contam)."""
+    if card.get("papel") == "capa":
+        return False
+    pecas = card.get("pecas", [])
+    if not any(p["tipo"] == "texto" and p.get("papel") == "corpo" for p in pecas):
+        return False
+    fotos = [p for p in pecas if p["tipo"] in FOTOS + ("recorte",)]
+    return not any(not _sem_analise(p.get("arquivo") or "") for p in fotos)
+
+
+_PAPEL_CLARO = re.compile(r"fundo claro|papel claro|colagem editorial|sem fundo (saturado|colorido|chapado)", re.I)
+
+
+def marca_de_papel_claro(m):
+    """A marca pede o card de texto no papel claro (um recado nas `observacoes`: "fundo claro", "papel claro",
+    "colagem editorial", "sem fundo saturado")?"""
+    obs = (m or {}).get("observacoes")
+    return any(isinstance(o, str) and _PAPEL_CLARO.search(o) for o in (obs if isinstance(obs, list) else []))
+
+
+def _a22(ctx):
+    """Card de texto num fundo de cor forte chapada, na marca de papel claro: a cor forte vem das fotos, dos
+    marca-textos e das etiquetas."""
+    if not marca_de_papel_claro(ctx.marca):
+        return
+    for i, card in enumerate(ctx.cards):
+        imagem = ctx.fundos.get(card["id"])
+        if imagem is None or not _card_de_texto(card):
+            continue
+        sat, luz = _saturacao_da_borda(imagem)
+        if sat >= SATURADO_S and luz >= SATURADO_V:
+            yield _achado("aviso", "A22", card, None,
+                          "O %s é de texto e está num fundo de cor forte chapada: passe pro papel claro (ou o "
+                          "card moldura: fundo pastel com uma janela clara por cima) e leve a cor pro marca-texto, "
+                          "as etiquetas e as fotos." % _nome_card(i, card))
+
+
 REGRAS = [_e1, _e2, _e3, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13, _a14, _a15,
-          _a16, _a17, _a18, _a19, _a20]
+          _a16, _a17, _a18, _a19, _a20, _a21, _a22]
 
 # Só três regras barram (erro): texto em cima do rosto, letra de corpo pequena demais e pouco contraste. As outras
 # que já foram erro viraram aviso com código novo; quem citava o antigo acha aqui o novo (e em regras.md).
 ANTIGOS = {"E4": "A16", "E5": "A17", "E6": "A18"}
 
 
-def regras(projeto, medidas, analises, fundos, fotos=None):
+def regras(projeto, medidas, analises, fundos, fotos=None, adesivos=None):
     """Achados {nivel, regra, card, peca, msg}, por card na ordem do projeto, erros antes dos avisos."""
-    ctx = _Ctx(projeto, medidas, analises, fundos, fotos)
+    ctx = _Ctx(projeto, medidas, analises, fundos, fotos, adesivos)
     achados = [a for regra in REGRAS for a in regra(ctx)]
     posicao = {c["id"]: i for i, c in enumerate(ctx.cards)}
     achados.sort(key=lambda a: (posicao.get(a["card"], -1), a["nivel"] != "erro"))  # estável: mantém a ordem das regras
@@ -951,7 +1057,13 @@ def rodar(pasta_prj):
                 fotos[arquivo] = _foto._abrir_da_pasta(os.path.join(pasta_prj, "fotos", nome), nome)
         except _foto.ErroFoto:
             pass  # a falha já foi dita pelo A0
-    achados = regras(projeto, medidas, analises, fundos, fotos)
+    adesivos = {}
+    for card in projeto["cards"]:
+        for p in card.get("pecas", []):
+            arq = p.get("arquivo") if p["tipo"] == "desenho" else None
+            if arq and arq not in adesivos and arq.lower().endswith((".png", ".webp")):
+                adesivos[arq] = borda_de_adesivo(os.path.join(pasta_prj, arq))
+    achados = regras(projeto, medidas, analises, fundos, fotos, adesivos)
     if falhas:
         achados.insert(0, {"nivel": "aviso", "regra": "A0", "card": None, "peca": None,
                            "msg": "Não consegui analisar as fotos: %s. A regra do texto em cima do rosto não foi conferida."

@@ -199,6 +199,10 @@ O que não muda em caso nenhum: corpo nunca abaixo de 30 (E2). E evite o quarto 
 
 30. **Degradê colorido, 3D, brilho, sombra pesada.** Evite, a não ser que a marca peça: envelhecem o design e brigam com a foto. O único degradê que existe é o de legibilidade (`trat.degrade`, preto ou na cor escura da marca, e só na marca que trata a foto) e a única sombra é a mancha de `apoio: "sombra"`. Fundo é cor chapada ou foto. *Quem confere:* só o olho (o risco mora dentro de um `desenho`).
 
+31. **Recorte com borda branca de adesivo.** Pessoa e objeto recortados vão rentes, sem contorno branco grosso e sem o fundo branco quadrado da foto de produto; a sombra, quando tem, é suave e assada. *Quem confere:* `conferir A21`.
+
+32. **Card de texto em fundo saturado chapado, na marca de papel claro.** Na marca que pede papel claro (as `observacoes` dizem "fundo claro", "papel claro", "colagem editorial" ou "sem fundo saturado"), o card de texto fica no papel; a cor forte vai pro marca-texto, pras etiquetas e pras fotos. A capa e o card moldura (pastel com janela clara por cima) podem ter cor. *Quem confere:* `conferir A22` (mede a borda do card; card com foto do conteúdo não conta).
+
 ## O que só o olho pega
 
 Depois de `cm medir` e de `cm conferir` sem erro (e com cada aviso decidido), abra a folha do `cm previa` e passe por esta lista, card por card. Corrija e gere de novo antes de mostrar.
@@ -222,4 +226,6 @@ Depois de `cm medir` e de `cm conferir` sem erro (e com cada aviso decidido), ab
 - A película das fotos escurecidas está na cor que a marca usa (preta, ou a cor escura dela), ou não existe na marca que não trata a foto, e os cards de foto cheia (capa, miolo e fecho) estão sem a moldura dos cards claros?
 - A assinatura está no mesmo lugar em todos os cards e não encosta em nada? O bloco respira em cima, embaixo e acima dela?
 - Algum painel, foto, etiqueta ou elemento ficou quase encostando na borda, sem sangrar nem recuar pra margem?
+- Cada objeto recortado do card tem a ver com o texto daquele card? Objeto que não é de nenhuma frase sai (o vazio fica como respiro).
+- A pessoa na capa está na foto de hoje? Foto antiga dela na capa, só se ela pediu.
 - Este carrossel parece feito pra esta copy, ou serviria pra qualquer outra? Se serviria, falta conceito (`conceitos.md`), ou a receita errada foi usada.

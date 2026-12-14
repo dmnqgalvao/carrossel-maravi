@@ -136,6 +136,23 @@
       div.style.backgroundColor = "transparent";
     }
 
+    // alças de seleção: barrinha + bolinha no começo da primeira linha e no fim da última, como formas
+    Array.prototype.forEach.call(bloco.querySelectorAll(".trecho.alcas"), function (tr) {
+      var qs = Array.prototype.filter.call(tr.getClientRects(), function (q) { return q.width >= 0.5; });
+      if (!qs.length) return;
+      var cor = getComputedStyle(tr).color;
+      var em = parseFloat(getComputedStyle(tr).fontSize);
+      var barra = Math.max(2, em * 0.05), bola = em * 0.17, alto = em * 1.2;
+      var ini = qs[0], fim = qs[qs.length - 1];
+      var yi = ini.top + (ini.height - alto) / 2 - r.top, yf = fim.top + (fim.height - alto) / 2 - r.top;
+      var xi = ini.left - r.left, xf = fim.right - r.left;
+      retangulo(atras, xi - barra / 2, yi + bola / 2, barra, alto - bola / 2, cor);
+      retangulo(atras, xi - bola / 2, yi, bola, bola, cor, "50%");
+      retangulo(atras, xf - barra / 2, yf, barra, alto - bola / 2, cor);
+      retangulo(atras, xf - bola / 2, yf + alto - bola, bola, bola, cor, "50%");
+      tr.classList.remove("alcas");
+    });
+
     Array.prototype.forEach.call(bloco.querySelectorAll(".trecho"), function (tr) {
       var cor = getComputedStyle(tr).backgroundColor;
       if (TRANSPARENTE.test(cor)) return;

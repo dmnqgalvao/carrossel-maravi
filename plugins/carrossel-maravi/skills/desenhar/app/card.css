@@ -73,6 +73,34 @@
   box-decoration-break: clone;
 }
 
+/* alças de seleção do marca-texto: largura zero na linha (as margens negativas devolvem o espaço) */
+.trecho.alcas::before,
+.trecho.alcas::after {
+  content: "";
+  display: inline-block;
+  width: 0.26em;
+  height: 1.2em;
+  margin: 0 -0.13em;
+  vertical-align: -0.24em;
+}
+
+.trecho.alcas::before {
+  background:
+    radial-gradient(circle, currentColor 0 0.085em, transparent 0.095em) 50% 0 / 0.26em 0.26em no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 100% / 0.05em calc(100% - 0.13em) no-repeat;
+}
+
+.trecho.alcas::after {
+  background:
+    radial-gradient(circle, currentColor 0 0.085em, transparent 0.095em) 50% 100% / 0.26em 0.26em no-repeat,
+    linear-gradient(currentColor, currentColor) 50% 0 / 0.05em calc(100% - 0.13em) no-repeat;
+}
+
+.sem-texto .trecho.alcas::before,
+.sem-texto .trecho.alcas::after {
+  opacity: 0;
+}
+
 .sem-texto .glifos {
   opacity: 0;
 }

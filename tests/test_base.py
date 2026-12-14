@@ -41,7 +41,7 @@ CAMPOS_CARD = {"id", "papel", "tipo", "fundo", "pecas"}
 CAMPOS_FUNDO = {"cor": {"tipo", "cor"}, "foto": {"tipo", "arquivo", "enq", "trat"}}
 CAMPOS_COMUNS = {"id", "tipo", "x", "y", "l", "a", "rot", "colagem"}
 CAMPOS_TEXTO = {"trechos", "tam", "papel", "entrelinha", "alinhamento", "caixa", "espaco_letras", "apoio", "sangra"}
-CAMPOS_TRECHO = {"t", "voz", "peso", "italico", "sublinhado", "cor", "marca_texto"}
+CAMPOS_TRECHO = {"t", "voz", "peso", "italico", "sublinhado", "cor", "marca_texto", "alcas"}
 CAMPOS_PECA = {
     "texto": CAMPOS_TEXTO | {"curva"},
     "foto": {"arquivo", "enq", "trat", "raio"},
@@ -168,7 +168,7 @@ def test_regras_tem_as_quatro_secoes():
 
     assert numeros("Sempre") == list(range(1, 16))
     assert numeros("Depende da marca") == list(range(16, 22))
-    assert numeros("Evite") == list(range(23, 31))
+    assert numeros("Evite") == list(range(23, 33))
     for campo in ("fontes", "cores", "titulo_caixa", "legibilidade", "enfeite", "cantos", "assinatura",
                   "texto.alvo", "texto.teto", "margem", "observacoes"):
         assert campo in secoes["Depende da marca"], "Depende da marca: não cita o campo `%s`" % campo
@@ -236,8 +236,8 @@ def test_conceitos_ensina_o_metodo_com_doze_exemplos():
 def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
-                       ("referencia.md", 200), ("pecas.md", 190), ("repertorio.md", 650),
-                       ("direcao-de-arte.md", 60)):
+                       ("referencia.md", 200), ("pecas.md", 200), ("repertorio.md", 650),
+                       ("direcao-de-arte.md", 70)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 

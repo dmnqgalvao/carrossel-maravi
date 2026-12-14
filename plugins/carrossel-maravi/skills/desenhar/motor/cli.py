@@ -14,7 +14,7 @@ import traceback
 # Rodado como script: sys.path[0] é motor/, então põe a pasta acima (skills/desenhar) pra achar `motor`.
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from motor import (buscar, caminhos, canva, colagem, conferir, estrutura, ficha, fontes, foto, furo, gosto, marca, objeto, origens, previa, revisar,  # noqa: E402
+from motor import (buscar, caminhos, canva, colagem, conferir, editorial, estrutura, ficha, fontes, foto, furo, gosto, marca, objeto, origens, previa, revisar,  # noqa: E402
                    projeto, prova, referencia, render, repertorio, servidor, sistema, versao, video)
 from motor.fontes import ErroFonte  # noqa: E402
 from motor.foto import ErroFoto  # noqa: E402
@@ -758,6 +758,43 @@ def _colagem(a):
         print("aviso: " + aviso)
 
 
+
+def _editorial(a):
+    try:
+        params = json.loads(a.json or "{}")
+    except ValueError as e:
+        raise SystemExit("--json inválido: %s" % e)
+    m = None
+    if a.prj:
+        _exigir_projeto(a.prj)
+        m = projeto.ler(a.prj).get("marca")
+    try:
+        pecas = editorial.montar(a.peca, params, m)
+    except editorial.ErroEditorial as e:
+        raise SystemExit("cm editorial %s: %s" % (a.peca, e))
+    if a.prj and a.card:
+        with projeto.trava(a.prj):
+            dados = projeto.ler(a.prj)
+            card = colagem._card(dados, a.card)
+            card["pecas"].extend(pecas)
+            projeto._dar_ids_peca(card)
+            projeto.gravar(a.prj, dados)
+            pecas = card["pecas"][-len(pecas):]
+        print(json.dumps(pecas, ensure_ascii=False, indent=2))
+        print("%d peça(s) da %s no card %s, por cima das outras (rode cm medir)" % (len(pecas), a.peca, card["id"]))
+    else:
+        print(json.dumps(pecas, ensure_ascii=False, indent=2))
+
+
+def registrar_editorial(sub):
+    p = sub.add_parser("editorial", help="peças prontas da colagem editorial: alcas, janela, polaroide, post, "
+                                         "teclas, citacao (imprime as peças; com --prj e --card, grava no card)")
+    p.add_argument("peca", choices=sorted(editorial.PECAS))
+    p.add_argument("--json", help="os parâmetros (veja base/pecas.md, seção Peças prontas da colagem editorial)")
+    p.add_argument("--prj", help="o projeto: as cores da marca valem por nome")
+    p.add_argument("--card", help="o card (número ou id) onde gravar; sem ele, só imprime")
+    p.set_defaults(func=_editorial)
+
 def registrar_colagem(sub):
     p = sub.add_parser("colagem", help="monta uma colagem (fotos e recortes sobrepostos, levemente girados) num card")
     p.add_argument("prj")
@@ -805,7 +842,7 @@ def registrar_revisar(sub):
 
 REGISTRADORES = [registrar_projeto, registrar_caminhos, registrar_gosto, registrar_marca, registrar_render, registrar_fotos, registrar_furo,
                  registrar_conferir, registrar_previa, registrar_referencia, registrar_repertorio, registrar_tela,
-                 registrar_versao, registrar_recorte, registrar_colagem, registrar_revisar]
+                 registrar_versao, registrar_recorte, registrar_colagem, registrar_editorial, registrar_revisar]
 
 
 ACOES_CAMINHOS = ("salvar", "folha", "escolher", "listar")

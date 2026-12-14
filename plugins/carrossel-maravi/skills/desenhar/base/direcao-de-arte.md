@@ -38,6 +38,13 @@ Depois do checklist, passe o olho no acabamento. É o que separa um card certo d
 - **Mídia em grupo.** Duas a quatro mídias numa faixa que enche a largura, de tamanhos um pouco diferentes e pisando uma na outra (`faixa-de-midias`), seguram mais que uma foto pequena perdida no card.
 - **Miúdos nas junções.** Se a marca tem elementos pequenos (estrela, clipe, cursor, adesivo), eles prendem os cantos dos blocos (o canto do título, o canto da foto, metade pra fora), de 60 a 120 px, de 4 a 8 por card. Nunca em cima do texto nem soltos no meio do vazio pra tapar buraco. Objeto grande, só um por card, e ele conta o assunto.
 - **Ordem das faixas.** Título, mídia e texto mudam de ordem de um card pro outro (título, mídia, texto; mídia no topo, depois título e texto; título e texto numa coluna, mídia na outra; zigue-zague). Dois vizinhos na mesma ordem é o "arranjo repetido" de outro jeito.
+- **Colagem editorial** (quando a marca usa a linguagem: `repertorio.md`, `colagem-editorial`):
+  - card de texto está no papel claro, e a cor forte vem das fotos, do marca-texto e das etiquetas (`conferir A22`)?
+  - **cada objeto tem relação com o texto do card?** Leia o card e diga, objeto por objeto, de que frase ele é. O que não é de nenhuma sai: objeto que só tapa vazio é enfeite;
+  - os objetos estão nas junções (canto de foto, entre título e foto), pequenos, e não boiando no meio?
+  - recortes limpos, sem borda branca nem fundo quadrado (`conferir A21`)?
+  - a foto da pessoa na capa é a atual? Foto antiga dela na capa só se ela pediu;
+  - traço fino, fotos em grupo, uma palavra em marca-texto no título?
 - **Até o pé.** O último bloco termina perto da margem de baixo. Um vazio grande embaixo, sem motivo, é card inacabado: aumente a mídia ou a letra, ou desça o bloco.
 
 ## Exemplo inventado

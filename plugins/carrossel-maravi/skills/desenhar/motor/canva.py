@@ -144,6 +144,9 @@ def _avisos_do_projeto(dados):
             if any(tr.get("marca_texto") for tr in t["trechos"]):
                 avisos.append(onde + "o marca-texto %s vai como retângulo à parte: se mudar o texto no Canva, "
                               "ajuste o retângulo" % _de(nome))
+            if any(tr.get("alcas") for tr in t["trechos"]):
+                avisos.append(onde + "as alças de seleção %s vão como formas à parte: se mudar o texto no Canva, "
+                              "ajuste as alças" % _de(nome))
             if any(tr.get("sublinhado") for tr in t["trechos"]):
                 avisos.append(onde + "o sublinhado %s vai como traço à parte: se mudar o texto no Canva, "
                               "ajuste o traço" % _de(nome))

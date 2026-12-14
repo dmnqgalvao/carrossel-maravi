@@ -221,6 +221,11 @@
       fora.style.fontStyle = tr.italico ? "italic" : "normal";
       var fundo = cor(marca, tr.marca_texto);
       if (fundo) fora.style.backgroundColor = fundo;
+      if (tr.alcas) {
+        // alças de seleção (barrinha com bolinha em cima no começo, embaixo no fim), na cor do texto
+        fora.classList.add("alcas");
+        fora.style.color = cor(marca, tr.cor || "texto_escuro");
+      }
       var glifos = document.createElement("span");
       glifos.className = "glifos";
       glifos.style.color = cor(marca, tr.cor || "texto_escuro");

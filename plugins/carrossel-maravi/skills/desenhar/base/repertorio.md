@@ -454,3 +454,41 @@ Como usar:
 **Erro comum:** fala longa (passou de 30 palavras, é um parágrafo, não uma citação); foto sem rosto ou pequena demais pra reconhecer; sombra macia e borrada, que tira o ar de recorte; nome inventado ou fala que a pessoa não disse.
 
 **Quanto cabe:** fala de 8 a 25 palavras e uma linha de contexto.
+
+## colagem-editorial
+
+**Quando:** não é a forma de um card, é uma **linguagem pro carrossel inteiro**, de revista-colagem: papel claro, fotos em grupo, objetos pequenos do assunto, etiquetas e marca-texto. Use quando a marca pede esse jeito (`observacoes` ou ficha de estilo) ou o conceito é "álbum, revista, fanzine, diário de época". As formas `faixa-de-midias`, `janela-de-programa` e `citacao-com-avatar` são peças dela; aqui está como o carrossel todo se comporta. Grave no card o `tipo` da receita do conteúdo (`prova`, `lista-no-card`…).
+
+**Montagem:**
+- **Fundo:** papel claro quadriculado (a textura da marca, como `marca/elementos/papel.jpg`, ou `fundo_claro`) na maioria dos cards. **A cor forte nunca é o fundo chapado de um card de texto**: vem das fotos, do marca-texto e das etiquetas (`conferir A22`). Variação, uma ou duas por carrossel: o card **moldura**, fundo pastel com uma janela clara por cima (`cm editorial janela`: faixa colorida e botões × − +), pra citação, lista e "o que vai onde". A capa pode ser de cor.
+- **Traço:** fino, de 2 a 3 px, escuro, às vezes tracejado (moldura de post, caixa de citação). Nada de contorno grosso preto em tudo.
+- **Grade:** duas colunas reais (cerca de 48% cada, calha de 40 px). Título no topo, à esquerda ou centralizado. O corpo em **2 blocos que andam em Z** entre as imagens: o bloco A embaixo do título numa coluna, o bloco B mais abaixo na outra.
+- **Caixa de texto só em três lugares:** a citação (`cm editorial citacao`: caixa tracejada pastel, avatar redondo, etiqueta com o nome), o destaque de um bloco e a janela-lista. Texto solto no papel é o normal.
+- **Objetos:** pequenos (60 a 200 px), de 4 a 8 por card, **nas junções** entre texto e foto (prendendo o canto de uma polaroide, entre o título e a fila de fotos, no canto de um bloco), e cada um ligado ao assunto daquele card (o card do rock leva palheta e MP3; o da fotografia, a câmera). **Proibido objeto aleatório pra preencher vazio**: vazio sem objeto do assunto é respiro.
+- **Etiquetas:** pequenas (26 a 30), na fonte mono ou pixel da marca (`voz: "extra"` dentro de tarja), fundo pastel, presas na borda de baixo das fotos e levemente giradas.
+- **Capa:** letra-adesivo no título (fill colorido + linha escura fina + borda creme + linha escura + sombra: receita em `pecas.md`), uma palavra ou ano em teclas (`cm editorial teclas`), objetos da época em volta e a pessoa recortada no centro, **na foto de hoje** (foto antiga dela na capa só se pedirem).
+- **Ritmo:** capa-adesivo → título + texto numa coluna, fotos na outra, pessoas embaixo → título central + fila de 3 + texto central → colagem no topo + título + 2 colunas (texto | citação) → janela-lista no card moldura → título + texto, post-moldura, texto → fecho centralizado com o trio de pessoas.
+
+Os três layouts mais usados (fila de 3, colagem no topo com citação, card moldura de citação) estão prontos em `base/exemplos/colagem-editorial.cards.json`, montados com o `cm editorial`. Um card de miolo, só com peças simples (com o `cm editorial` as polaroides ganham a sombra assada):
+
+```json
+{"papel": "meio", "tipo": "prova", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "texto", "x": 108, "y": 120, "l": 864, "tam": 84, "papel": "titulo", "entrelinha": 0.98, "trechos": [{"t": "A feira virou ", "voz": "grita", "cor": "texto_escuro"}, {"t": "ponto de encontro", "voz": "grita", "cor": "texto_escuro", "marca_texto": "acento", "alcas": true}]},
+  {"tipo": "texto", "x": 108, "y": 430, "l": 420, "tam": 34, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Começou com seis bancas na calçada. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Em um ano, eram quarenta.", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}]},
+  {"tipo": "forma", "forma": "ret", "x": 584, "y": 420, "l": 360, "a": 420, "rot": -3, "cor": "texto_claro", "contorno": {"cor": "texto_escuro", "esp": 2}, "raio": 3},
+  {"tipo": "foto", "x": 600, "y": 436, "l": 328, "a": 340, "rot": -3, "arquivo": "fotos/bancas.jpg"},
+  {"tipo": "tarja", "x": 764, "y": 812, "ancora": "centro", "cor": "fundo_claro", "raio": 6, "rot": 2, "pad": {"x": 16, "y": 4}, "texto": {"tam": 28, "papel": "detalhe", "trechos": [{"t": "sábado, 7h", "voz": "conversa", "cor": "texto_escuro"}]}},
+  {"tipo": "texto", "x": 108, "y": 900, "l": 460, "tam": 34, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Hoje a fila começa antes de a primeira banca abrir.", "voz": "conversa", "cor": "texto_escuro"}]}
+ ]}
+```
+
+**Texto:** título preto, no peso Black, de 76 a 100, entrelinha de 0,95 a 1,0 e letras juntas, com **uma** palavra em marca-texto pastel e alças de seleção (`"marca_texto": "<cor>", "alcas": true` no trecho). Corpo de 32 a 38; ênfase em negrito na frase-chave e, no máximo uma vez por bloco, marca-texto correndo na oração inteira. Etiquetas contam como tarja pro `conferir A2`: três legendas numa fila de 3 é a forma, e o aviso fica.
+
+**Foto:** sempre em grupo, nunca uma pequena sozinha: polaroides sobrepostas e giradas de 2 a 4° (`cm editorial polaroide`); moldura de post tracejada (`cm editorial post`); fila de 3 do mesmo tamanho entre título e texto; colagem na banda de cima com fotos e objetos sobrepostos; pessoas recortadas em trio sangrando pela base, em profundidade. **Recorte limpo:** pessoa e objeto rentes, sem borda branca de adesivo e sem o fundo branco quadrado da foto de produto, com sombra suave (`conferir A21`; o objeto sai do `cm recorte objeto`).
+
+**O que varia:** o card moldura no lugar do papel; o título centralizado ou à esquerda; a fila de 3 virar 2 polaroides grandes; a colagem descer pro pé do card, com o título em cima; a capa de cor, com o papel no miolo.
+
+**Erro comum:** fundo rosa ou lima chapado atrás de parágrafo; contorno preto grosso em toda caixa; uma foto pequena solta; objetos do mesmo tamanho espalhados pelos cantos pra "decorar"; objeto que não é de nenhuma frase do card; recorte com borda branca; título no meio do card; marca-texto em três palavras do mesmo título; foto antiga da pessoa na capa sem ela pedir.
+
+**Quanto cabe:** título de 5 a 12 palavras; dois blocos de corpo de 12 a 30 palavras cada; citação de 8 a 25.

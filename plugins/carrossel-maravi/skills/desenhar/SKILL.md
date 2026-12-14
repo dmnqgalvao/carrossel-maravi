@@ -242,7 +242,7 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   - A11, blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a assinatura
     vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde há área calma.
-  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película em marca que não trata foto.
+  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película em marca que não trata foto. A21, recorte com borda branca. A22, texto em fundo forte.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de perto, abra
   `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de `regras.md`, card por card: são os
   defeitos que nenhum código acusa (texto em cima do produto, palavra sozinha na última linha, três blocos seguidos no
@@ -256,6 +256,7 @@ O que ajuda no caminho:
   demora). Só pessoa. Objeto (produto, xícara): `cm recorte objeto "$PRJ" <foto> [--ponto x,y]` dá o PNG pra uma peça `desenho`; colagem de fotos e objetos: `cm colagem "$PRJ" <card> --fotos …` (`repertorio.md`, `colagem`).
 - Peça `desenho`: só entra o que está escrito no SVG e imagem de dentro do projeto; nada vem da internet. Título em
   curva (o carimbo, a palavra que abraça o prato): `curva` no texto, em graus (`base/pecas.md`).
+- Colagem editorial: `repertorio.md` (`colagem-editorial`); peças prontas no `cm editorial` e `"alcas": true` (`pecas.md`).
 - Moldura com furo: `cm furo "$PRJ" marca/elementos/<arquivo>` dá a caixa do furo em px do card; a foto vai atrás, com `enq`.
 - Enquanto você compõe, o `cards.json` é a sua fonte. Depois que mexer com `cm peca` ou `cm card` (passo 10), o projeto
   passou na frente: pra recompor, pegue antes os cards de `cm ler`.
