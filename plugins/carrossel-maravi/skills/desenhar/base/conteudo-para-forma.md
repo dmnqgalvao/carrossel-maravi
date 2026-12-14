@@ -77,7 +77,8 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 - Texto com `papel: "titulo"` recebe a caixa da marca sozinho (`titulo_caixa`). Escreva como veio na copy.
 - O corpo vai liso, sem negrito, em todo card que já tem título, letra ou número gigante, ou tarja (regra 6).
 - A ordem das peças é a camada: a primeira fica mais ao fundo.
-- Ou sangra ou respeita a margem (regra 14). Texto e tarja ficam entre y 108 e y 1242, e terminam em y 1181 ou antes quando a assinatura está no pé. Painel, foto, janela e elemento ou tocam a borda do card (ou passam dela) ou começam na margem: o que para no meio do caminho o `conferir` avisa (A3).
+- Ou sangra ou respeita a margem (regra 14). Texto e tarja ficam entre y 108 e y 1242, e terminam em y 1181 ou antes quando a assinatura está no pé. Painel, foto, janela e elemento ou tocam a borda do card (ou passam dela) ou começam na margem: o que para no meio do caminho o `conferir` barra (E7).
+- Alinha de vez ou desencontra de vez (regra 14): dois blocos do mesmo card começam no mesmo x (ou terminam, ou se centram no mesmo eixo), ou ficam a 24 px ou mais um do outro; de 3 a 20 px o `conferir` barra (E8). Painel com texto dentro tem a mesma folga dos dois lados e em cima e embaixo (E9). E nada girado sem pedido (E10, A24).
 - Deixe o `a` do texto de fora; `cm medir` grava a altura real. Use essa altura pra colar uma peça na outra.
 - Na `tarja`, o `x` é a borda esquerda. Pra alinhar pela direita ou pelo centro, use `"ancora": "dir"` (o `x` vira a borda direita: 972 encosta na margem) ou `"centro"`, sem medir a largura dela. Frase de apoio em tarja tem de 55% a 65% do tamanho do título do card.
 - Foto que não pode ser cortada (print, planta, produto) vai numa caixa com a mesma proporção da imagem (seção `foto-em-janela`).
@@ -96,8 +97,8 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 {"papel": "meio", "tipo": "lista", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
  "pecas": [
   {"tipo": "foto", "x": 108, "y": 267, "l": 459, "a": 816, "arquivo": "fotos/regador.jpg"},
-  {"tipo": "texto", "x": 612, "y": 286, "l": 360, "tam": 68, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "Regador\nde bico\nfino", "voz": "grita", "cor": "acento"}]},
-  {"tipo": "texto", "x": 612, "y": 517, "l": 360, "tam": 42, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "A água cai\nna terra,\ne não na folha.\nFolha molhada\ntodo dia mancha,\ne o bico fino\ndeixa você regar\ndevagar, até\nescorrer pelo\nfuro do vaso.", "voz": "conversa", "cor": "texto_escuro"}]}
+  {"tipo": "texto", "x": 612, "y": 267, "l": 360, "tam": 68, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "Regador\nde bico\nfino", "voz": "grita", "cor": "acento"}]},
+  {"tipo": "texto", "x": 612, "y": 498, "l": 360, "tam": 42, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "A água cai\nna terra,\ne não na folha.\nFolha molhada\ntodo dia mancha,\ne o bico fino\ndeixa você regar\ndevagar, até\nescorrer pelo\nfuro do vaso.", "voz": "conversa", "cor": "texto_escuro"}]}
  ]}
 ```
 
@@ -188,7 +189,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 
   **Enquadre a foto na parte dela.** A caixa da foto corta muito: numa foto 4:5, a caixa alta de 540 × 1350 mostra só metade da largura, e a caixa larga de 1080 × 740 mostra pouco mais da metade da altura. Ponha em `enq.x` e `enq.y` o centro do assunto (em fração da foto), pra ele cair no meio da parte, e confira na prévia que ele aparece inteiro, com folga, e que nenhum rosto encosta na emenda. Assunto mais largo que a metade da foto não cabe na caixa alta: use a faixa. `zoom` acima de 1 fecha no assunto quando ele é pequeno na foto.
 
-  O bloco fica centrado na altura do painel lateral, ou alinhado com o assunto da foto (o título na altura do rosto ou do objeto). Na faixa, o bloco começa a uns 60 px da borda de fora e termina a pelo menos 40 px da emenda. A assinatura fica no painel ou num trecho liso da foto, nunca sobre o assunto da foto: a foto do card partido não leva tratamento, então fora dali nada garante que ela se leia. Se a posição da marca cai na emenda (`inf_centro` num painel lateral), a assinatura vai pro painel naquele card, centrada na largura dele. No arranjo de faixa em cima e foto embaixo, ela fica no pé da faixa, ou no pé do card se ali a foto tiver um trecho liso, sempre na mesma posição horizontal dos outros cards: quem passa os cards vê a assinatura subir, não pular de lado.
+  O bloco fica centrado na altura do painel lateral, ou alinhado com o assunto da foto (o título na altura do rosto ou do objeto). Na faixa, o bloco começa a uns 60 px da borda de fora e termina a pelo menos 40 px da emenda. A assinatura fica onde está nos outros cards, com o mesmo x, o mesmo y e o mesmo estilo (`conferir E11`): é o arranjo que se escolhe pra ela cair no painel ou num trecho liso da foto, e a assinatura nunca sobre o assunto da foto. Se a posição da marca cai na emenda (`inf_centro` num painel lateral) ou no assunto, troque o arranjo (o painel do outro lado, a faixa) ou o enquadramento; se falta contraste no pé da foto, escureça ali (película ou degradê, na marca que trata foto), sem mover a assinatura.
 - *Peça que atravessa a emenda:* uma peça só, e gigante (a letra ou o número de 220 a 280 que carrega o card), pode ficar a cavalo na emenda: a maior parte no painel e de um quarto a um terço da altura dela por cima da foto. Ela costura as duas partes, que sem isso podem parecer dois cards colados, e numa faixa ainda devolve ao título e à frase a altura que ocuparia. Na ordem das peças vem depois da foto e do painel. Com a faixa começando em y 740 e um número de 260 com `entrelinha` 0,9, que na fonte da marca padrão mede 236 de altura, `y` 670 põe 70 px dele sobre a foto, uns 30% da peça. A altura não é a conta de `tam` × `entrelinha`: ela muda com a fonte (a mesma peça passa de 250 numa família mais alta), então faça a conta com o `a` que o `cm medir` devolve. Atravessa só num trecho da borda da foto que não tenha o assunto (nunca um rosto, nunca o objeto), e só essa peça: título e frase ficam inteiros no painel. O `conferir` pode avisar A10 nela, porque mede todo texto que encosta em foto: se na folha a peça se lê inteira, mantenha o aviso e diga o motivo à pessoa em uma linha; se não, deslize a peça ao longo da emenda até um trecho mais calmo, ou recue-a pro painel.
 - *Marca:* o painel usa uma cor da paleta: `fundo_claro`, `fundo_escuro` ou, com parcimônia, `acento`. Claro ou escuro quem decide é o ritmo, não a foto: a foto cheia já é o escuro da sequência, então o painel costuma ser o claro. Dois cards partidos vizinhos podem ter o painel da mesma cor, desde que mudem de arranjo. A cor de acento pode trocar conforme o painel, pra manter o contraste (o `conferir` E3 mede): um acento nos painéis claros, o outro (`acento2`) ou o branco nos escuros. Numa série isso não quebra o conjunto, que é feito de peças, tamanhos e pesos. `seco`: painel liso e mais nada, com a palavra ou o número que carrega o card em `acento`. `medio`: uma tarja pequena pode sentar na emenda, com o rótulo do card. `enfeitado`: a emenda pode inclinar (uma `forma` da cor do painel com `rot` de 2 ou 3 graus cobrindo a divisa) e um elemento da marca pode ficar sobre ela. Com `titulo_caixa: "alta"`, o título do painel lateral desce pra 58 a 64, pra caber em 378. Se a marca tem moldura (o traço fixo da marca, em `regras.md`), ela entra por cima da foto e do painel nos cards de painel claro, e o texto recua pra dentro dela.
 
@@ -199,6 +200,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 - **Pessoa numa metade:** as variações "pessoa de um lado" das receitas que põem o texto sobre cor são este card: o painel lateral leva as peças da receita (as barras da lista, os passos, a pergunta e a resposta), mais estreitas.
 - **Painel em `acento`:** um por carrossel, no card que vira a história ou fecha a série, com o texto na cor que tem contraste com ele.
 - **Imagem que não aguenta corte nenhum** (print, planta baixa, produto fotografado inteiro): não é card partido, é o degrau 1 da escada. A imagem vai inteira numa caixa com a proporção dela, sobre cor (seção `foto-em-janela`).
+- **Emenda em degradê:** com foto escura, na marca que trata a foto (regra 18), a emenda pode não ser um corte seco: a foto passa pro painel escuro num degradê (`trat.degrade` partindo da borda da emenda, na cor do painel), e o texto fica todo no trecho já liso. Na marca que não trata a foto, a emenda é seca.
 - **Painel solto:** pra retrato grande em que meio card de painel seria desperdício: uma folha de 420 × 520 colada num canto de baixo (encostada na borda lateral e na base), com o parágrafo, e o título na área calma da foto, do outro lado.
 
 **Quanto cabe:** 10 a 30 palavras num painel lateral; até 50 palavras na faixa (com mais de 35, pela receita `dado-denso`).
@@ -209,7 +211,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 
 **Quando:** é o primeiro card. A copy traz o gancho: uma frase curta que promete, provoca ou pergunta, às vezes com um aparte entre parênteses.
 
-**Peças:** foto no card todo sempre que existe foto livre pra ela, quase sempre com gente, e pouco texto por cima. Uma palavra ou um número do gancho carrega a capa, de 2 a 4 vezes maior que o resto (regras 3 e 4). Se só uma das fotos do carrossel tem rosto, é ela que vem pra cá (regras 3 e 13), a não ser que a pessoa tenha dito com todas as letras pra não usar.
+**Peças:** foto no card todo sempre que existe foto livre pra ela, quase sempre com gente, e pouco texto por cima. Uma palavra ou um número do gancho carrega a capa, de 2 a 4 vezes maior que o resto (regras 3 e 4). Se só uma das fotos do carrossel tem rosto, é ela que vem pra cá (regras 3 e 13), a não ser que a pessoa tenha dito com todas as letras pra não usar. Capa com foto de pessoa é a foto cheia e o título, e só: sem cupom, cartão, selo ou objeto inventado por cima, e com no máximo 2 palavras em cor de acento (quando a marca pinta a capa: regra 21).
 
 ```json
 {"papel": "capa", "tipo": "capa",
@@ -354,9 +356,9 @@ Dois itens da mesma série, com o mesmo conjunto: o primeiro numa foto que tem �
   {"tipo": "foto", "x": 54, "y": 54, "l": 972, "a": 880, "arquivo": "fotos/pao-da-manha.jpg"},
   {"tipo": "desenho", "x": 0, "y": 0, "l": 1080, "a": 1350, "arquivo": "marca/elementos/moldura.png"},
   {"tipo": "tarja", "x": 108, "y": 108, "rot": -4, "cor": "acento", "pad": {"x": 30, "y": 6}, "texto": {"tam": 142, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "Manhã", "voz": "grita", "cor": "texto_escuro"}]}},
-  {"tipo": "forma", "forma": "ret", "x": 108, "y": 790, "l": 482, "a": 112, "cor": "fundo_escuro"},
+  {"tipo": "forma", "forma": "ret", "x": 108, "y": 784, "l": 488, "a": 123, "cor": "fundo_escuro"},
   {"tipo": "texto", "x": 132, "y": 808, "l": 440, "tam": 68, "papel": "titulo", "entrelinha": 1.1, "trechos": [{"t": "Pão na chapa", "voz": "grita", "cor": "texto_claro"}]},
-  {"tipo": "forma", "forma": "ret", "x": 108, "y": 950, "l": 410, "a": 290, "cor": "fundo_claro"},
+  {"tipo": "forma", "forma": "ret", "x": 108, "y": 950, "l": 410, "a": 292, "cor": "fundo_claro"},
   {"tipo": "texto", "x": 132, "y": 978, "l": 362, "tam": 36, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Fermentação curta,\ncasca fina e miolo\nmacio: é o pão que\naguenta manteiga\ne sai quente às sete.", "voz": "conversa", "cor": "texto_escuro"}]},
   {"tipo": "desenho", "x": 590, "y": 751, "l": 382, "a": 491, "arquivo": "marca/elementos/mascote-1.png"}
  ]}

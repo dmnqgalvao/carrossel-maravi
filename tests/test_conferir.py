@@ -176,14 +176,16 @@ def test_e3_sem_fundo_pula():
     assert "E3" not in ids(regras_de([card([txt(cor="#ffffff")])], [med("p1")]))
 
 
-# ---------------------------------------------------------------- só três erros; A16, A17, A18 (antigos E4, E5, E6)
+# ---------------------------------------------------------------- oito erros; A16, A17, A18 (antigos E4, E5, E6); E7 (antigo A3)
 
-def test_so_tres_regras_sao_erro():
-    """Só o texto em cima do rosto, a letra de corpo pequena demais e o pouco contraste barram: o resto é aviso."""
+def test_so_oito_regras_sao_erro():
+    """Barram o texto em cima do rosto, a letra de corpo pequena demais, o pouco contraste, a margem, o quase
+    alinhado, a folga torta, as peças sobrepostas com giros diferentes e a assinatura que muda: o resto é aviso."""
     codigos = [f.__name__.lstrip("_").upper() for f in conferir.REGRAS]
-    assert [c for c in codigos if c.startswith("E")] == ["E1", "E2", "E3"]
-    assert conferir.ANTIGOS == {"E4": "A16", "E5": "A17", "E6": "A18"}
+    assert [c for c in codigos if c.startswith("E")] == ["E1", "E2", "E3", "E7", "E8", "E9", "E10", "E11"]
+    assert conferir.ANTIGOS == {"E4": "A16", "E5": "A17", "E6": "A18", "A3": "E7"}
     assert not set(conferir.ANTIGOS.values()) - set(codigos)
+    assert not set(conferir.ANTIGOS) & set(codigos), "código antigo de volta na lista"
 
 
 MARCA3 = {"fontes": {"grita": {"familia": "A", "peso": 800}, "conversa": {"familia": "B", "peso": 400},
@@ -231,7 +233,9 @@ def test_rebaixados_nao_barram_o_conferir():
     c = card([txt(voz="grita"), txt(id="p2", voz="conversa"), txt(id="p3", voz="extra")])
     r = regras_de([c], [med("p1", x=900, l=400, estoura=True)], marca=MARCA3)
     assert {"A16", "A17", "A18"} <= set(ids(r))
-    assert not [a for a in r if a["nivel"] == "erro"]
+    assert [a["regra"] for a in r if a["nivel"] == "erro"] == ["E7"]      # só a margem (o texto passa da direita)
+    r = regras_de([c], [med("p1", x=108, l=400, estoura=True)], marca=MARCA3)
+    assert {"A16", "A18"} <= set(ids(r)) and not [a for a in r if a["nivel"] == "erro"]
 
 
 # ---------------------------------------------------------------- A1..A7
@@ -273,16 +277,16 @@ def test_a2_tarja_e_cor_diferente():
     assert "A2" in ids(regras_de([card([_tarja("t1"), _tarja("t2"), _tarja("t3"), p])], [med("p1")]))
 
 
-def _a3(pecas, medidas=(), marca=None, **kw):
-    return [a for a in regras_de([card(pecas, **kw)], medidas, marca=marca) if a["regra"] == "A3"]
+def _e7(pecas, medidas=(), marca=None, **kw):
+    return [a for a in regras_de([card(pecas, **kw)], medidas, marca=marca) if a["regra"] == "E7"]
 
 
-def test_a3_margem():
-    assert "A3" in ids(regras_de([card([txt()])], [med("p1", x=40)]))
-    assert "A3" in ids(regras_de([card([txt()])], [med("p1", x=108, l=900)]))
-    assert "A3" not in ids(regras_de([card([txt()])], [med("p1", x=108, l=864)]))
-    assert "A3" not in ids(regras_de([card([txt(papel="assinatura")])], [med("p1", x=40)]))
-    assert "A3" not in ids(regras_de([card([txt(sangra=True)])], [med("p1", x=40)]))
+def test_e7_margem():
+    assert "E7" in ids(regras_de([card([txt()])], [med("p1", x=40)]))
+    assert "E7" in ids(regras_de([card([txt()])], [med("p1", x=108, l=900)]))
+    assert "E7" not in ids(regras_de([card([txt()])], [med("p1", x=108, l=864)]))
+    assert "E7" not in ids(regras_de([card([txt(papel="assinatura")])], [med("p1", x=40)]))
+    assert "E7" not in ids(regras_de([card([txt(sangra=True)])], [med("p1", x=40)]))
 
 
 @pytest.mark.parametrize("y, a, lado", [
@@ -292,22 +296,22 @@ def test_a3_margem():
     (1143, 100, "embaixo"), (1200, 100, "embaixo"),
     (60, 1250, "em cima e embaixo"),
 ])
-def test_a3_a_margem_vale_em_cima_e_embaixo(y, a, lado):
-    achados = _a3([txt()], [med("p1", y=y, a=a)])
+def test_e7_a_margem_vale_em_cima_e_embaixo(y, a, lado):
+    achados = _e7([txt()], [med("p1", y=y, a=a)])
     if lado is None:
         assert achados == []
     else:
         (achado,) = achados
-        assert achado["nivel"] == "aviso" and achado["peca"] == "p1" and "margem de 108 px" in achado["msg"]
+        assert achado["nivel"] == "erro" and achado["peca"] == "p1" and "margem de 108 px" in achado["msg"]
         assert lado in achado["msg"] and "olá mundo" in achado["msg"]
-    assert _a3([txt(sangra=True)], [med("p1", y=y, a=a)]) == []          # o que sangra de propósito não conta
-    assert _a3([txt(papel="assinatura")], [med("p1", y=y, a=a)]) == []   # nem a assinatura
+    assert _e7([txt(sangra=True)], [med("p1", y=y, a=a)]) == []          # o que sangra de propósito não conta
+    assert _e7([txt(papel="assinatura")], [med("p1", y=y, a=a)]) == []   # nem a assinatura
 
 
-def test_a3_a_margem_e_a_da_marca():
+def test_e7_a_margem_e_a_da_marca():
     estreita = {"margem": 60}
-    assert _a3([txt()], [med("p1", x=60, l=960, y=60, a=1230)], marca=estreita) == []
-    (a,) = _a3([txt()], [med("p1", x=60, l=960, y=59, a=100)], marca=estreita)
+    assert _e7([txt()], [med("p1", x=60, l=960, y=60, a=1230)], marca=estreita) == []
+    (a,) = _e7([txt()], [med("p1", x=60, l=960, y=59, a=100)], marca=estreita)
     assert "margem de 60 px" in a["msg"] and "em cima" in a["msg"]
 
 
@@ -318,22 +322,22 @@ def _tarja(id="t1", x=108, y=400, rot=0, **kw):
     return t
 
 
-def test_a3_tarja_tambem_respeita_a_margem():
-    assert _a3([_tarja()], [med("t1", x=108, y=108, l=300, a=90)]) == []
+def test_e7_tarja_tambem_respeita_a_margem():
+    assert _e7([_tarja()], [med("t1", x=108, y=108, l=300, a=90)]) == []
     for x, y, lado in ((84, 400, "à esquerda"), (108, 48, "em cima"), (700, 400, "à direita"), (108, 1160, "embaixo")):
-        (a,) = _a3([_tarja()], [med("t1", x=x, y=y, l=300, a=90)])
+        (a,) = _e7([_tarja()], [med("t1", x=x, y=y, l=300, a=90)])
         assert lado in a["msg"] and "tarja" in a["msg"]
-    assert _a3([_tarja(sangra=True)], [med("t1", x=84, y=48, l=300, a=90)]) == []
+    assert _e7([_tarja(sangra=True)], [med("t1", x=84, y=48, l=300, a=90)]) == []
 
 
-def test_a3_tarja_levemente_torta_conta_pela_caixa_sem_a_rotacao():
+def test_e7_tarja_levemente_torta_conta_pela_caixa_sem_a_rotacao():
     """A ponta que a inclinação leve empurra pra fora não é invasão; torta de verdade conta pela caixa que ocupa."""
     # tarja de 300 x 90 girada: a caixa reta que a contém é maior, e o `medir` devolve as duas
     girada = med("t1", x=100, y=95, l=316, a=116, largura=300, altura=90)
-    assert _a3([_tarja(rot=-4)], [girada]) == []                      # sem a rotação: x 108, y 108
-    (a,) = _a3([_tarja(rot=-4)], [med("t1", x=92, y=95, l=316, a=116, largura=300, altura=90)])     # x 100
+    assert _e7([_tarja(rot=-4)], [girada]) == []                      # sem a rotação: x 108, y 108
+    (a,) = _e7([_tarja(rot=-4)], [med("t1", x=92, y=95, l=316, a=116, largura=300, altura=90)])     # x 100
     assert "à esquerda" in a["msg"] and "em cima" not in a["msg"]
-    assert _a3([_tarja(rot=30)], [girada])                            # 30 graus já não é leve
+    assert _e7([_tarja(rot=30)], [girada])                            # 30 graus já não é leve
 
 
 ASSINATURA = {"id": "as", "tipo": "texto", "x": 108, "y": 1245, "l": 400, "a": 27, "tam": 22, "papel": "assinatura",
@@ -341,44 +345,44 @@ ASSINATURA = {"id": "as", "tipo": "texto", "x": 108, "y": 1245, "l": 400, "a": 2
 
 
 @pytest.mark.parametrize("fim, colado", [(1100, False), (1181, False), (1181.4, False), (1182, True), (1230, True)])
-def test_a3_texto_fica_a_64_px_da_assinatura_do_pe(fim, colado):
+def test_e7_texto_fica_a_64_px_da_assinatura_do_pe(fim, colado):
     medidas = [med("p1", y=fim - 200, a=200), med("as", x=108, y=1245, l=180, a=27)]
-    achados = _a3([txt(), ASSINATURA], medidas)
+    achados = _e7([txt(), ASSINATURA], medidas)
     if not colado:
         assert achados == []
         return
     (a,) = achados                                   # um aviso só: o da assinatura já diz que o pé está apertado
     assert a["peca"] == "p1" and "colado na assinatura" in a["msg"] and "64" in a["msg"]
-    assert "suba o bloco ou encurte" in a["msg"] and "margem de" not in a["msg"]
+    assert "suba o bloco (o y pra %d ou menos) ou encurte" % (1181 - 200) in a["msg"] and "margem de" not in a["msg"]
     assert "%d px" % (1245 - fim) in a["msg"]
 
 
-def test_a3_zona_da_assinatura_so_existe_com_assinatura_no_pe():
+def test_e7_zona_da_assinatura_so_existe_com_assinatura_no_pe():
     em_cima = dict(ASSINATURA, y=85)
     medidas = [med("p1", y=1000, a=230), med("as", x=108, y=85, l=180, a=27)]
-    assert _a3([txt(), em_cima], medidas) == []                       # termina em 1230: dentro da margem de baixo
-    assert _a3([txt()], [med("p1", y=1000, a=230)]) == []             # sem assinatura nenhuma
+    assert _e7([txt(), em_cima], medidas) == []                       # termina em 1230: dentro da margem de baixo
+    assert _e7([txt()], [med("p1", y=1000, a=230)]) == []             # sem assinatura nenhuma
     # duas assinaturas no pé, tarja colada nelas, e texto ao lado da assinatura também conta
     duas = [ASSINATURA, dict(ASSINATURA, id="as2", x=572)]
     medidas = [med("t1", x=108, y=1100, l=300, a=90), med("as", y=1245, a=27), med("as2", x=572, y=1245, a=27)]
-    (a,) = _a3([_tarja()] + duas, medidas)
+    (a,) = _e7([_tarja()] + duas, medidas)
     assert a["peca"] == "t1" and "colad" in a["msg"]
     # texto que desce além do topo da assinatura (ao lado dela): a mensagem não inventa distância negativa
-    (a,) = _a3([txt(), ASSINATURA], [med("p1", x=600, y=1100, l=300, a=160), med("as", x=108, y=1245, l=180, a=27)])
+    (a,) = _e7([txt(), ASSINATURA], [med("p1", x=600, y=1100, l=300, a=160), med("as", x=108, y=1245, l=180, a=27)])
     assert "desce até a altura da assinatura" in a["msg"] and "-" not in a["msg"] and "embaixo" not in a["msg"]
     # sem a medida da assinatura, vale o y da peça
-    (a,) = _a3([txt(), ASSINATURA], [med("p1", y=1000, a=200)])
+    (a,) = _e7([txt(), ASSINATURA], [med("p1", y=1000, a=200)])
     assert "colado na assinatura" in a["msg"]
 
 
-def test_a3_assinatura_de_logo_no_pe_tambem_tem_zona_e_nao_e_elemento_encostando():
+def test_e7_assinatura_de_logo_no_pe_tambem_tem_zona_e_nao_e_elemento_encostando():
     marca = {"assinatura": {"tipo": "logo", "posicao": "inf_dir", "arquivo": "marca/logo.png"}}
     logo = {"id": "lg", "tipo": "desenho", "x": 812, "y": 1220, "l": 160, "a": 60, "arquivo": "marca/logo.png"}
-    assert _a3([txt(), logo], [med("p1", y=900, a=256)], marca=marca) == []       # termina em 1156: 64 acima do logo
-    (a,) = _a3([txt(), logo], [med("p1", y=900, a=257)], marca=marca)
+    assert _e7([txt(), logo], [med("p1", y=900, a=256)], marca=marca) == []       # termina em 1156: 64 acima do logo
+    (a,) = _e7([txt(), logo], [med("p1", y=900, a=257)], marca=marca)
     assert "colado na assinatura" in a["msg"] and a["peca"] == "p1"
     no_alto = dict(logo, y=70)
-    assert _a3([txt(), no_alto], [med("p1", y=900, a=300)], marca=marca) == []
+    assert _e7([txt(), no_alto], [med("p1", y=900, a=300)], marca=marca) == []
 
 
 def _moldura(esp=24, x=0, y=0, l=1080, a=1350, **kw):
@@ -387,28 +391,28 @@ def _moldura(esp=24, x=0, y=0, l=1080, a=1350, **kw):
     return f
 
 
-def test_a3_em_card_com_moldura_a_margem_conta_de_dentro_do_traco():
+def test_e7_em_card_com_moldura_a_margem_conta_de_dentro_do_traco():
     # traço de 24: 24 + 72 = 96, menor que a margem da marca. Vale a da marca
-    assert _a3([_moldura(24), txt()], [med("p1", x=108, y=108, l=864, a=1134)]) == []
-    assert _a3([_moldura(24), txt()], [med("p1", x=100, y=108, l=864, a=100)])
+    assert _e7([_moldura(24), txt()], [med("p1", x=108, y=108, l=864, a=1134)]) == []
+    assert _e7([_moldura(24), txt()], [med("p1", x=100, y=108, l=864, a=100)])
     # traço de 60: 60 + 72 = 132 nos quatro lados
-    assert _a3([_moldura(60), txt()], [med("p1", x=132, y=132, l=816, a=1086)]) == []
+    assert _e7([_moldura(60), txt()], [med("p1", x=132, y=132, l=816, a=1086)]) == []
     for caixa, lado in ((dict(x=131, y=132, l=300, a=100), "à esquerda"), (dict(x=132, y=131, l=300, a=100), "em cima"),
                         (dict(x=132, y=132, l=817, a=100), "à direita"), (dict(x=132, y=132, l=300, a=1087), "embaixo")):
-        (a,) = _a3([_moldura(60), txt()], [med("p1", **caixa)])
+        (a,) = _e7([_moldura(60), txt()], [med("p1", **caixa)])
         assert lado in a["msg"] and "132 px" in a["msg"] and "moldura" in a["msg"]
     # a moldura recuada 6 px da borda ainda é moldura (6 + 60 + 72 = 138); a 8 px ou mais, é só uma forma
     recuada = _moldura(60, x=6, y=6, l=1068, a=1338)
-    assert _a3([recuada, txt()], [med("p1", x=137, y=138, l=300, a=100)])
-    assert _a3([recuada, txt()], [med("p1", x=138, y=138, l=300, a=100)]) == []
+    assert _e7([recuada, txt()], [med("p1", x=137, y=138, l=300, a=100)])
+    assert _e7([recuada, txt()], [med("p1", x=138, y=138, l=300, a=100)]) == []
     solta = _moldura(60, x=8, y=8, l=1064, a=1334)
-    assert _a3([solta, txt()], [med("p1", x=108, y=108, l=300, a=100)]) == []
+    assert _e7([solta, txt()], [med("p1", x=108, y=108, l=300, a=100)]) == []
     # forma com preenchimento não é moldura, e a moldura mesma nunca é "quase encostando"
-    assert _a3([_moldura(60, cor="fundo_claro"), txt()], [med("p1", x=108, y=108, l=300, a=100)]) == []
-    assert _a3([recuada], []) == []
+    assert _e7([_moldura(60, cor="fundo_claro"), txt()], [med("p1", x=108, y=108, l=300, a=100)]) == []
+    assert _e7([recuada], []) == []
 
 
-# ---------------------------------------------------------------- guias da tela (a mesma conta do A3)
+# ---------------------------------------------------------------- guias da tela (a mesma conta do E7)
 
 def test_guias_margem_da_marca():
     g = conferir.guias(prj([card([txt()], id="c1"), card([], id="c2")], marca={"margem": 80}))
@@ -418,7 +422,7 @@ def test_guias_margem_da_marca():
 
 
 def test_guias_com_moldura():
-    # as mesmas do A3: traço de 60 dá 132 nos quatro lados; recuada 6 px dá 138; traço de 24 fica com a da marca
+    # as mesmas do E7: traço de 60 dá 132 nos quatro lados; recuada 6 px dá 138; traço de 24 fica com a da marca
     assert conferir.guias(prj([card([_moldura(60), txt()])]))["c1"]["margens"] == [132] * 4
     recuada = _moldura(60, x=6, y=6, l=1068, a=1338)
     assert conferir.guias(prj([card([recuada])]))["c1"]["margens"] == [138] * 4
@@ -429,7 +433,7 @@ def test_guias_com_moldura():
 def test_guias_assinatura_64_acima():
     assinatura = txt("p2", t="@suamarca", papel="assinatura", y=1200, tam=32)
     assert conferir.guias(prj([card([txt(), assinatura])]))["c1"]["assinatura"] == 1136
-    # a medida, quando vem, manda (como no A3)
+    # a medida, quando vem, manda (como no E7)
     assert conferir.guias(prj([card([txt(), assinatura])]), [med("p2", y=1190)])["c1"]["assinatura"] == 1126
     no_alto = dict(assinatura, y=300)
     assert conferir.guias(prj([card([txt(), no_alto])]))["c1"]["assinatura"] is None
@@ -459,55 +463,320 @@ def _elemento(id="el", x=600, y=700, l=300, a=400, **kw):
     (3, True), (22, True), (62, True), (84, True), (105, True),
     (106, False), (108, False), (300, False),        # recuou pra margem (com 2 px de tolerância)
 ])
-def test_a3_ou_sangra_ou_respeita_a_margem(x, avisa):
+def test_e7_ou_sangra_ou_respeita_a_margem(x, avisa):
     """A borda esquerda de uma foto, de um painel e de um elemento, de fora do card até bem dentro dele."""
     for peca, nome in ((_foto(x=x), "A foto"), (_painel(x=x, y=200, l=400, a=500), "O painel"), (_elemento(x=x, l=300), "O elemento")):
-        achados = _a3([peca])
+        achados = _e7([peca])
         if not avisa:
             assert achados == [], (peca["tipo"], x)
             continue
         (a,) = achados
         assert a["peca"] == peca["id"] and a["msg"].startswith(nome) and "quase encostando na borda" in a["msg"]
-        assert "à esquerda" in a["msg"] and "%d px" % x in a["msg"] and "sangra" in a["msg"] and "margem" in a["msg"]
+        assert a["nivel"] == "erro" and "à esquerda" in a["msg"] and "%d px" % x in a["msg"] and "margem" in a["msg"]
+        assert "recue pra margem de 108 px (o x pra 108) ou sangre até a borda (o x pra 0)" in a["msg"]
 
 
-def test_a3_quase_encostando_olha_os_quatro_lados():
-    (a,) = _a3([_elemento(x=785, y=821, l=226, a=441)])              # a 69 px da direita e a 88 do pé
+def test_e7_quase_encostando_olha_os_quatro_lados():
+    (a,) = _e7([_elemento(x=785, y=821, l=226, a=441)])              # a 69 px da direita e a 88 do pé
     assert "à direita" in a["msg"] and "embaixo" in a["msg"] and "69 px" in a["msg"] and "88 px" in a["msg"]
-    (a,) = _a3([_foto(x=108, y=40, l=864, a=500)])
+    (a,) = _e7([_foto(x=108, y=40, l=864, a=500)])
     assert "em cima" in a["msg"] and "à esquerda" not in a["msg"]
     # painel de card partido, faixa, janela na margem e elemento que sangra: nada
-    assert _a3([_foto(x=540, y=0, l=540, a=1350), _painel()]) == []
-    assert _a3([_foto(x=0, y=600, l=1080, a=750), _painel(l=1080, a=600)]) == []
-    assert _a3([_foto(x=108, y=267, l=459, a=816)]) == []
-    assert _a3([_elemento(x=-90, y=-70, l=400, a=520), _elemento(id="e2", x=770, y=900, l=400, a=520)]) == []
+    assert _e7([_foto(x=540, y=0, l=540, a=1350), _painel()]) == []
+    assert _e7([_foto(x=0, y=600, l=1080, a=750), _painel(l=1080, a=600)]) == []
+    assert _e7([_foto(x=108, y=267, l=459, a=816)]) == []
+    assert _e7([_elemento(x=-90, y=-70, l=400, a=520), _elemento(id="e2", x=770, y=900, l=400, a=520)]) == []
 
 
-def test_a3_quase_encostando_tem_as_suas_excecoes():
+def test_e7_quase_encostando_tem_as_suas_excecoes():
     moldura_com_furo = _elemento(id="mf", x=0, y=0, l=1080, a=1350, arquivo="marca/elementos/moldura.png")
     # a foto escondida atrás da moldura com furo não conta; a que vem depois dela, conta
-    assert _a3([_foto(x=54, y=54, l=972, a=880), moldura_com_furo]) == []
-    (a,) = _a3([moldura_com_furo, _foto(x=54, y=54, l=972, a=880)])
+    assert _e7([_foto(x=54, y=54, l=972, a=880), moldura_com_furo]) == []
+    (a,) = _e7([moldura_com_furo, _foto(x=54, y=54, l=972, a=880)])
     assert a["peca"] == "f1"
     # um desenho em svg cobrindo o card não esconde nada: é traço
     svg = {"id": "sv", "tipo": "desenho", "x": 0, "y": 0, "l": 1080, "a": 1350, "svg": "<svg></svg>"}
-    assert _a3([_foto(x=54, y=54, l=972, a=880), svg])
+    assert _e7([_foto(x=54, y=54, l=972, a=880), svg])
     # forma só de contorno e fio não são painel; forma que cobre o card inteiro é fundo
     contorno = {"id": "ct", "tipo": "forma", "forma": "ret", "x": 60, "y": 60, "l": 300, "a": 200, "contorno": {"cor": "acento", "esp": 4}}
     fio = {"id": "fi", "tipo": "forma", "forma": "linha", "x": 40, "y": 700, "l": 1000, "a": 0, "cor": "acento"}
-    assert _a3([contorno, fio, _painel(l=1080)]) == []
+    assert _e7([contorno, fio, _painel(l=1080)]) == []
     # o logo da assinatura mora na zona da margem de propósito
     marca = {"assinatura": {"tipo": "logo", "posicao": "inf_dir", "arquivo": "marca/logo.png"}}
     logo = {"id": "lg", "tipo": "desenho", "x": 812, "y": 1220, "l": 160, "a": 60, "arquivo": "marca/logo.png"}
-    assert _a3([logo], marca=marca) == []
-    assert _a3([dict(logo, arquivo="marca/elementos/selo.png")], marca=marca)
+    assert _e7([logo], marca=marca) == []
+    assert _e7([dict(logo, arquivo="marca/elementos/selo.png")], marca=marca)
     # janela levemente torta: conta a caixa dela sem a rotação
-    assert _a3([_foto(x=108, y=267, l=459, a=816, rot=3)]) == []
-    assert _a3([_foto(x=150, y=300, l=400, a=400, rot=3)]) == []
-    (a,) = _a3([_foto(x=150, y=300, l=400, a=400, rot=30)])            # girada assim, a ponta fica a 76 px da borda
+    assert _e7([_foto(x=108, y=267, l=459, a=816, rot=3)]) == []
+    assert _e7([_foto(x=150, y=300, l=400, a=400, rot=3)]) == []
+    (a,) = _e7([_foto(x=150, y=300, l=400, a=400, rot=30)])            # girada assim, a ponta fica a 76 px da borda
     assert "à esquerda" in a["msg"] and "76 px" in a["msg"] and "x.jpg" in a["msg"]
     # peça sem caixa (dado quebrado) não derruba o conferir
-    assert _a3([{"id": "q", "tipo": "foto", "arquivo": "fotos/x.jpg"}]) == []
+    assert _e7([{"id": "q", "tipo": "foto", "arquivo": "fotos/x.jpg"}]) == []
+
+
+def test_e7_a_mensagem_da_o_numero_que_resolve():
+    """Não basta "recue": a mensagem diz o x, o y ou a largura que põe a peça dentro da área segura."""
+    marca = {"margem": 90}
+    (a,) = _e7([txt(x=60, l=600)], [med("p1", x=60, l=600)], marca=marca)        # o cabeçalho em x 60 com margem 90
+    assert a["nivel"] == "erro" and "margem de 90 px à esquerda" in a["msg"] and "o x pra 90" in a["msg"]
+    (a,) = _e7([txt(x=108, l=900)], [med("p1", x=108, l=900)])
+    assert "à direita" in a["msg"] and "a largura pra 864" in a["msg"]
+    # texto alinhado à direita: a medida é só a tinta, mas a largura que resolve é a da coluna
+    (a,) = _e7([txt(x=540, l=480, alinhamento="dir")], [med("p1", x=820, l=200)], marca=marca)
+    assert "a largura pra 450" in a["msg"], a["msg"]
+    (a,) = _e7([txt(y=60)], [med("p1", y=60)])
+    assert "em cima" in a["msg"] and "o y pra 108 ou mais" in a["msg"]
+    (a,) = _e7([txt(y=1200)], [med("p1", y=1200, a=100)])
+    assert "embaixo" in a["msg"] and "o y pra 1142 ou menos" in a["msg"]
+    # a tarja tem a largura do texto dela: anda inteira
+    (a,) = _e7([_tarja(x=700)], [med("t1", x=700, y=400, l=300, a=90)])
+    assert "o x pra 672" in a["msg"] and "largura" not in a["msg"]
+    # painel a 50 px da borda: o número que recua e o que encosta
+    (a,) = _e7([_painel(x=50, y=200, l=400, a=500)])
+    assert "o x pra 108" in a["msg"] and "o x pra 0" in a["msg"]
+    (a,) = _e7([_painel(x=600, y=200, l=430, a=500)])                            # a 50 px da direita
+    assert "a largura pra 372" in a["msg"] and "a largura pra 480" in a["msg"]
+
+
+def test_e7_sangra_vale_em_foto_desenho_forma_video_e_tarja():
+    """`sangra: true` diz que a peça vai na borda de propósito (barra de progresso, cabeçalho de série)."""
+    video = {"id": "v1", "tipo": "video", "arquivo": "fotos/x.mp4", "x": 50, "y": 200, "l": 400, "a": 500}
+    for peca in (_foto(x=50), _elemento(x=50), _painel(x=50, y=200, l=400, a=500), video):
+        assert _e7([peca]), peca["tipo"]
+        assert _e7([dict(peca, sangra=True)]) == [], peca["tipo"]
+    medida = [med("t1", x=40, y=30, l=300, a=60)]
+    assert _e7([_tarja(x=40, y=30)], medida)
+    assert _e7([_tarja(x=40, y=30, sangra=True)], medida) == []
+
+
+def test_sangra_valida_nas_pecas_sem_texto():
+    base = {"versao": 1, "nome": "x", "formato": {"l": 1080, "a": 1350}, "marca": {}}
+    for peca in (_foto(), _elemento(), _painel(), _tarja(), {"tipo": "video", "arquivo": "fotos/x.mp4", "x": 0, "y": 0,
+                                                             "l": 100, "a": 100}):
+        peca = {k: v for k, v in peca.items() if k != "id"}
+        ok = dict(base, cards=[{"papel": "meio", "pecas": [dict(peca, sangra=True)]}])
+        assert projeto.validar(ok) == [], (peca["tipo"], projeto.validar(ok))
+        ruim = dict(base, cards=[{"papel": "meio", "pecas": [dict(peca, sangra="sim")]}])
+        assert any("sangra" in e for e in projeto.validar(ruim)), peca["tipo"]
+
+
+def test_a3_antigo_vira_e7():
+    """Quem cita o A3 acha o E7: a margem agora barra."""
+    assert conferir.ANTIGOS["A3"] == "E7"
+    assert "A3" not in ids(regras_de([card([txt()])], [med("p1", x=40)]))
+    (a,) = [a for a in regras_de([card([txt()])], [med("p1", x=40)]) if a["regra"] == "E7"]
+    assert a["nivel"] == "erro"
+
+
+# ---------------------------------------------------------------- E8 quase alinhado
+
+def _e8(pecas, medidas=(), marca=None, **kw):
+    return [a for a in regras_de([card(pecas, **kw)], medidas, marca=marca) if a["regra"] == "E8"]
+
+
+@pytest.mark.parametrize("dx, barra", [(0, False), (2, False), (3, True), (10, True), (20, True), (21, False),
+                                       (24, False), (40, False)])
+def test_e8_esquerdas_quase_alinhadas(dx, barra):
+    pecas = [txt(x=108, y=200), _tarja(x=108 + dx, y=600)]
+    medidas = [med("p1", x=108, y=200), med("t1", x=108 + dx, y=600, l=300, a=90)]
+    achados = _e8(pecas, medidas)
+    if not barra:
+        assert achados == []
+        return
+    (a,) = achados
+    assert a["nivel"] == "erro" and a["peca"] == "t1"       # o texto está na margem: quem anda é a tarja
+    assert "começa em x %d" % (108 + dx) in a["msg"] and "em x 108" in a["msg"]
+    assert "encoste a tarja “etiqueta” em x 108" in a["msg"] and "24 px ou mais" in a["msg"]
+
+
+def test_e8_exemplo_da_tarja_e_do_texto():
+    marca = {"margem": 96}
+    pecas = [txt(x=96, y=300, t="Se o seu estoque parado"), _tarja(x=110, y=700)]
+    (a,) = _e8(pecas, [med("p1", x=96, y=300), med("t1", x=110, y=700, l=300, a=90)], marca=marca)
+    assert a["msg"].startswith("A tarja “etiqueta” do card 1 (meio) começa em x 110 e o texto “Se o seu estoque parado” em x 96")
+    assert "encoste a tarja “etiqueta” em x 96 (ou desencontre de vez, 24 px ou mais)" in a["msg"]
+
+
+def test_e8_girada_e_uma_dentro_da_outra_nao_contam():
+    medidas = [med("p1", x=108, y=200), med("t1", x=118, y=600, l=300, a=90)]
+    assert _e8([txt(x=108, y=200), _tarja(x=118, y=600, rot=15)], medidas) == []
+    assert _e8([txt(x=108, y=200), _tarja(x=118, y=600, rot=4)], medidas)            # inclinação leve conta
+    # o texto dentro do painel: é folga (E9), não alinhamento
+    assert _e8([_painel(x=108, y=500, l=600, a=300), txt(x=130, y=520, l=500)], [med("p1", x=130, y=520, l=500)]) == []
+    # sangra e colagem ficam de fora
+    assert _e8([txt(x=108, y=200), _foto(x=118, y=600, sangra=True)], [med("p1", x=108, y=200)]) == []
+    assert _e8([txt(x=108, y=200), _foto(x=118, y=600, colagem=True)], [med("p1", x=108, y=200)]) == []
+
+
+def test_e8_centro_com_centro_e_texto_pela_coluna():
+    # título centralizado no eixo 540 e foto centrada em 552: a foto anda
+    pecas = [txt(x=140, y=150, l=800, alinhamento="centro"), _foto(x=332, y=500, l=440, a=500)]
+    (a,) = _e8(pecas, [med("p1", x=140, y=150, l=800)])
+    assert a["peca"] == "f1" and "centralize a foto x.jpg em x 540" in a["msg"]
+    # texto à esquerda não tem lado direito: a direita da coluna não conta
+    pecas = [txt(x=108, y=150, l=500), _foto(x=300, y=500, l=310, a=500)]                # colunas terminam em 608 e 610
+    assert _e8(pecas, [med("p1", x=108, y=150, l=500)]) == []
+    # texto à direita compara a direita
+    pecas = [txt(x=372, y=150, l=600, alinhamento="dir"), _foto(x=500, y=500, l=462, a=500)]   # 972 e 962
+    (a,) = _e8(pecas, [med("p1", x=372, y=150, l=600)])
+    assert "terminar em x 972" in a["msg"]
+
+
+def test_e8_topo_lado_a_lado_e_um_aviso_por_par():
+    # duas fotos lado a lado com o topo a 12 px: a menor anda
+    pecas = [_foto(x=108, y=400, l=420, a=500), _foto(id="f2", x=552, y=412, l=420, a=400)]
+    (a,) = _e8(pecas)
+    assert a["peca"] == "f2" and "pro y 400" in a["msg"]
+    # empilhadas com a esquerda a 10 e a direita a 10: um erro só pelo par
+    pecas = [_foto(x=108, y=200, l=800, a=300), _foto(id="f2", x=118, y=600, l=800, a=300)]
+    assert len(_e8(pecas)) == 1
+    # alinhadas por uma linha (a esquerda), o resto pode variar
+    pecas = [_foto(x=108, y=200, l=800, a=300), _foto(id="f2", x=108, y=600, l=790, a=300)]
+    assert _e8(pecas) == []
+
+
+# ---------------------------------------------------------------- E9 folga torta
+
+def _e9(pecas, medidas=(), **kw):
+    return [a for a in regras_de([card(pecas, **kw)], medidas) if a["regra"] == "E9"]
+
+
+def test_e9_folga_torta_dos_lados():
+    # painel 600 de largura, texto de 500 com 24 de folga à esquerda e 76 à direita
+    pecas = [_painel(x=200, y=300, l=600, a=300), txt(x=224, y=340, l=500)]
+    (a,) = _e9(pecas, [med("p1", x=224, y=340, l=500, a=220)])
+    assert a["nivel"] == "erro" and a["peca"] == "pn" and "24 px à esquerda e 76 à direita" in a["msg"]
+    assert "x 200, y 300, l 548, a 300 (folga de 24 dos lados e 40 em cima e embaixo)" in a["msg"]
+
+
+def test_e9_folga_torta_em_cima_e_embaixo():
+    pecas = [_painel(x=200, y=300, l=600, a=433), txt(x=240, y=340, l=520)]
+    (a,) = _e9(pecas, [med("p1", x=240, y=340, l=520, a=200)])                 # 40 em cima, 193 embaixo
+    assert "40 px em cima e 193 embaixo" in a["msg"] and "a 280" in a["msg"] and "folga de 40 nos quatro lados" in a["msg"]
+
+
+def test_e9_conteudo_quase_encostando_na_caixa():
+    pecas = [_painel(x=200, y=300, l=600, a=300), txt(x=210, y=340, l=580)]
+    (a,) = _e9(pecas, [med("p1", x=210, y=340, l=580, a=220)])
+    assert "quase encosta na borda da caixa" in a["msg"] and "folga de 10 px" in a["msg"]
+
+
+def test_e9_folgas_iguais_passam_e_painel_vazio_e_ignorado():
+    pecas = [_painel(x=200, y=300, l=600, a=300), txt(x=244, y=344, l=512)]
+    assert _e9(pecas, [med("p1", x=244, y=344, l=512, a=212)]) == []
+    assert _e9([_painel(x=200, y=300, l=600, a=300)]) == []
+    # o texto que vem antes do painel está atrás dele, não dentro
+    assert _e9([txt(x=210, y=340, l=580), _painel(x=200, y=300, l=600, a=300)], [med("p1", x=210, y=340, l=580, a=220)]) == []
+    # painel que encosta na borda do card é parte do card (o painel do card partido)
+    assert _e9([_painel(), txt(x=108, y=500, l=324)], [med("p1", x=108, y=500, l=324, a=200)]) == []
+    # e o da colagem fica de fora
+    assert _e9([_painel(x=200, y=300, l=600, a=300, colagem=True), txt(x=210, y=340, l=580)],
+               [med("p1", x=210, y=340, l=580, a=220)]) == []
+
+
+def test_e9_varias_pecas_dentro_valem_pela_uniao():
+    pecas = [_painel(x=200, y=300, l=600, a=500), txt(x=244, y=344, l=512), _foto(x=244, y=600, l=512, a=156)]
+    assert _e9(pecas, [med("p1", x=244, y=344, l=512, a=200)]) == []
+
+
+# ---------------------------------------------------------------- A23 série desalinhada
+
+def test_a23_titulo_que_muda_de_x_na_serie():
+    def com_titulo(id, x):
+        return card([txt(id="t", papel="titulo", x=x, y=200)], id=id)
+    cards = [com_titulo("c1", 90), com_titulo("c2", 90), com_titulo("c3", 80), com_titulo("c4", 300)]
+    r = [a for a in regras_de(cards) if a["regra"] == "A23"]
+    assert [a["card"] for a in r] == ["c3"]          # o de 300 é desencontro de vez; o de 80 é descuido
+    assert r[0]["nivel"] == "aviso" and "x 80" in r[0]["msg"] and "x 90" in r[0]["msg"]
+    # centralizado e sangra não contam
+    cards = [com_titulo("c1", 90), com_titulo("c2", 90),
+             card([txt(id="t", papel="titulo", x=80, alinhamento="centro")], id="c3"),
+             card([txt(id="t", papel="titulo", x=80, sangra=True)], id="c4")]
+    assert "A23" not in ids(regras_de(cards))
+
+
+def test_a23_nao_fala_da_assinatura():
+    cards = [card([dict(ASSINATURA)], id="c1"), card([dict(ASSINATURA)], id="c2"), card([dict(ASSINATURA, x=112)], id="c3")]
+    assert "A23" not in ids(regras_de(cards))
+
+
+# ---------------------------------------------------------------- E11 assinatura fixa
+
+def _e11(cards, medidas=(), marca=None):
+    return [a for a in regras_de(cards, medidas, marca=marca) if a["regra"] == "E11"]
+
+
+def test_e11_assinatura_que_muda_de_lugar():
+    def com_assinatura(id, x, y):
+        return card([dict(ASSINATURA, x=x, y=y)], id=id)
+    cards = [com_assinatura("c1", 108, 1245), com_assinatura("c2", 108, 1245), com_assinatura("c3", 112, 1245),
+             com_assinatura("c4", 108, 1200), com_assinatura("c5", 109, 1246)]
+    r = _e11(cards)
+    assert [a["card"] for a in r] == ["c3", "c4"] and all(a["nivel"] == "erro" for a in r)
+    assert "o x 112 (nos outros, 108)" in r[0]["msg"] and "o y 1200 (nos outros, 1245)" in r[1]["msg"]
+    assert "escureça a foto" in r[0]["msg"] and "nunca mude a assinatura" in r[0]["msg"]
+
+
+def test_e11_canto_estilo_e_caixa():
+    base = [card([dict(ASSINATURA)], id="c1"), card([dict(ASSINATURA)], id="c2")]
+    # no canto direito, alinhada à direita: muda o x de onde ela encosta
+    (a,) = _e11(base + [card([dict(ASSINATURA, x=572, alinhamento="dir")], id="c3")])
+    assert a["card"] == "c3" and "o x 972" in a["msg"]
+    # outro tamanho
+    (a,) = _e11(base + [card([dict(ASSINATURA, tam=30)], id="c3")])
+    assert "estilo" in a["msg"]
+    # dentro de um cartão num card só
+    cartao = _painel(x=90, y=1220, l=300, a=80)
+    (a,) = _e11(base + [card([cartao, dict(ASSINATURA)], id="c3")])
+    assert "dentro de um cartão" in a["msg"]
+    # numa tarja num card só
+    tarja = {"id": "as", "tipo": "tarja", "x": 108, "y": 1245, "cor": "acento",
+             "texto": {"tam": 22, "papel": "assinatura", "trechos": [{"t": "@suamarca", "voz": "conversa"}]}}
+    (a,) = _e11(base + [card([tarja], id="c3")], [med("as", card="c3", x=108, y=1245, l=200, a=40)])
+    assert a["card"] == "c3" and "estilo" in a["msg"]
+    # a cor pode trocar com o fundo, pro contraste
+    claro = dict(ASSINATURA, trechos=[{"t": "@suamarca", "voz": "conversa", "cor": "texto_claro"}])
+    assert _e11(base + [card([claro], id="c3")]) == []
+    # uma assinatura só, ou nenhuma: nada a comparar
+    assert _e11(base[:1]) == [] and _e11([card([txt()])]) == []
+
+
+# ---------------------------------------------------------------- E10 e A24 rotação
+
+def test_e10_sobrepostas_com_giros_diferentes():
+    medidas = [med("t1", x=250, y=280, l=300, a=90)]
+    (a,) = [a for a in regras_de([card([_painel(x=200, y=300, l=600, a=300, rot=3), _tarja(x=250, y=280, rot=-2)])],
+                                 medidas) if a["regra"] == "E10"]
+    assert a["nivel"] == "erro" and a["peca"] == "t1" and "mesmo `rot`" in a["msg"] and "pra 3" in a["msg"]
+    # o mesmo giro, as duas retas, ou sem se tocar: passa
+    for rots, y in (((3, 3), 280), ((0, 0), 280), ((3, -2), 700)):
+        pecas = [_painel(x=200, y=300, l=600, a=300, rot=rots[0]), _tarja(x=250, y=y, rot=rots[1])]
+        assert "E10" not in ids(regras_de([card(pecas)], [med("t1", x=250, y=y, l=300, a=90)])), rots
+    # reta sobre girada também barra
+    assert "E10" in ids(regras_de([card([_painel(x=200, y=300, l=600, a=300, rot=3), _tarja(x=250, y=280)])], medidas))
+    # colagem, objeto recortado (desenho de arquivo) e giro em quarto de volta ficam de fora
+    assert "E10" not in ids(regras_de([card([_painel(x=200, y=300, l=600, a=300, rot=3, colagem=True),
+                                             _tarja(x=250, y=280, rot=-2)])], medidas))
+    assert "E10" not in ids(regras_de([card([_painel(x=200, y=300, l=600, a=300), _elemento(x=250, y=280, l=150, a=150, rot=-8)])]))
+    assert "E10" not in ids(regras_de([card([_painel(x=200, y=300, l=600, a=300), _foto(x=250, y=280, rot=90)])]))
+
+
+def test_a24_rotacao_demais():
+    duas = card([_foto(x=108, y=200, l=300, a=300, rot=3), _foto(id="f2", x=600, y=200, l=300, a=300, rot=-3)])
+    (a,) = [a for a in regras_de([duas]) if a["regra"] == "A24"]
+    assert a["nivel"] == "aviso" and "gire só com pedido ou quando a marca tem isso; orgânico não é girar" in a["msg"]
+    uma = card([_foto(x=108, y=200, l=300, a=300, rot=3)])
+    assert "A24" not in ids(regras_de([uma]))
+    tres = [dict(uma, id="c%d" % i) for i in (1, 2, 3)]
+    (a,) = [a for a in regras_de(tres) if a["regra"] == "A24"]
+    assert "1, 2 e 3" in a["msg"]
+    assert "A24" not in ids(regras_de(tres[:2]))
+    # a marca que pede peça torta, e a colagem
+    assert "A24" not in ids(regras_de([duas], marca={"enfeite": "enfeitado"}))
+    assert "A24" not in ids(regras_de([duas], marca={"observacoes": ["etiquetas tortas"]}))
+    colada = card([_foto(x=108, y=200, l=300, a=300, rot=3, colagem=True), _foto(id="f2", x=600, y=200, l=300, a=300, rot=-3, colagem=True)])
+    assert "A24" not in ids(regras_de([colada]))
 
 
 def test_a4_palavras():
@@ -591,9 +860,9 @@ def test_a7_quatro_listas_iguais_nao_dispara():
 # ---------------------------------------------------------------- ordem e mensagens
 
 def test_ordem_por_card_com_erros_primeiro():
-    c1 = card([txt(tam=28, x=40)], id="c1")
+    c1 = card([txt(tam=28)], id="c1")
     c2 = card([txt(tam=28)], id="c2", fundo={"tipo": "cor", "cor": "#ffffff"})
-    r = regras_de([c1, c2], [med("p1", x=40, a=600), med("p1", card="c2", a=600)])
+    r = regras_de([c1, c2], [med("p1", a=600, estoura=True), med("p1", card="c2", a=600)])
     assert [a["card"] for a in r] == ["c1", "c1", "c2"]
     assert [a["nivel"] for a in r][:2] == ["erro", "aviso"]
 

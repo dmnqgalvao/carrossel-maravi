@@ -3,10 +3,11 @@
 O `conferir` diz que nada quebrou. Esta revisão diz se está bom. Ela vem depois de compor e antes de mostrar, uma vez por entrega:
 
 1. Rode `cm revisar "$PRJ"`, abra `previa/revisao.jpg` e leia os números. A folha mostra os cards numerados lado a lado, na ordem em que a pessoa passa, e a capa no tamanho em que ela aparece no feed (1/6).
-2. Responda ao checklist abaixo, card por card e na sequência, por escrito, pra você: uma linha por pergunta.
-3. Escolha o card mais fraco e refaça ele uma vez (o ciclo `compor`, `medir`, `conferir`). Se ele já está no ponto, diga numa linha por quê.
-4. Grave o que achou e o que mudou: `cm revisar "$PRJ" --achou="…" --mudou="…" --mais-fraco N`.
-5. Ao mostrar, uma linha pra pessoa sobre o que a revisão mudou ("o card 4 repetia o 3; virou foto cheia").
+2. Comece pelos fundamentos (`fundamentos.md`): passe card por card a grade, o alinhamento, a proximidade, o respiro, a hierarquia, o contraste, a repetição, o equilíbrio, a tipografia e a foto. Fundamento quebrado se corrige antes de qualquer outra coisa, mesmo que o `conferir` não tenha pegado.
+3. Responda ao checklist abaixo, card por card e na sequência, por escrito, pra você: uma linha por pergunta.
+4. Escolha o card mais fraco e refaça ele uma vez (o ciclo `compor`, `medir`, `conferir`). Se ele já está no ponto, diga numa linha por quê.
+5. Grave o que achou e o que mudou: `cm revisar "$PRJ" --achou="…" --mudou="…" --mais-fraco N`.
+6. Ao mostrar, uma linha pra pessoa sobre o que a revisão mudou ("o card 4 repetia o 3; virou foto cheia").
 
 ## O checklist
 
@@ -33,6 +34,7 @@ Os números apontam; quem decide é o olho. Um número fora da faixa com motivo 
 
 Depois do checklist, passe o olho no acabamento. É o que separa um card certo de um card de revista:
 
+- **Grade.** Todo bloco encosta numa linha da grade: a margem, uma coluna ou o centro. Um eixo por card (tudo encostado na mesma borda, ou tudo centralizado), as bordas de peças vizinhas coincidindo (a tarja começa no x do cartão, a foto termina onde o texto termina), a assinatura fixa no mesmo lugar em todos os cards e nada girado sem pedido: orgânico não é girar.
 - **Título em bloco.** As linhas do título grande têm larguras parecidas e nenhuma palavra fica sozinha na última; entrelinha apertada (0,88 a 0,95) e letras juntas. Quebre a linha com `\n` até o bloco fechar.
 - **Destaque que pega a oração.** O marca-texto ou o negrito vai na frase inteira que importa, não numa palavra solta; no máximo dois por card, e de cores diferentes quando são dois.
 - **Mídia em grupo.** Duas a quatro mídias numa faixa que enche a largura, de tamanhos um pouco diferentes e pisando uma na outra (`faixa-de-midias`), seguram mais que uma foto pequena perdida no card.

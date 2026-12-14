@@ -203,6 +203,49 @@ def test_so_tres_erros_e_o_resto_e_decisao():
             assert not fora, "%s ainda cita %s: %s" % (nome, antigo, fora[0][:80])
 
 
+FUNDAMENTOS = ["Grade", "Alinhamento", "Proximidade", "Respiro", "Hierarquia", "Contraste", "Repetição e consistência",
+               "Equilíbrio e peso visual", "Tipografia básica", "Foto"]
+
+
+def test_fundamentos_existem_tem_as_secoes_e_mandam():
+    """Os princípios básicos de design, cada um com o princípio, como aparece no card e o erro típico; lidos
+    primeiro a cada carrossel, e a revisão começa por eles."""
+    texto = _ler("fundamentos.md")
+    secoes = _secoes(texto)
+    for nome in FUNDAMENTOS:
+        assert nome in secoes, "fundamentos.md não tem a seção %s" % nome
+        for parte in ("**Princípio:**", "**No card:**", "**Erro típico:**"):
+            assert parte in secoes[nome], "a seção %s não tem %s" % (nome, parte)
+    assert "mandam mais que as receitas e o repertório" in texto
+    for codigo in ("E7", "E8", "E9", "E10", "E11", "A23", "A24"):
+        assert codigo in texto, "fundamentos.md não diz que o %s confere" % codigo
+    assert re.search(r"30 a 45 caracteres", secoes["Tipografia básica"]) and "viúva" in secoes["Tipografia básica"]
+    assert re.search(r"3 a 20 px", secoes["Alinhamento"]) and "24 px ou mais" in secoes["Alinhamento"]
+    skill = _skill_md()
+    leia = skill[skill.find("Leia inteiros, a cada carrossel"):]
+    assert leia.find("`base/fundamentos.md`") != -1 and leia.find("`base/fundamentos.md`") < leia.find("`base/regras.md`"), \
+        "fundamentos.md é o primeiro da lista do que se lê inteiro"
+    base, = [l for l in skill.splitlines() if l.startswith("- Base de design:")]
+    assert base.index("`fundamentos.md`") < base.index("`regras.md`")
+    assert "fundamentos.md" in _ler("direcao-de-arte.md").split("## O checklist")[0], "a revisão não começa pelos fundamentos"
+
+
+def test_rotacao_e_assinatura_na_base():
+    """Orgânico não suspende a margem nem autoriza girar; a assinatura não sai do lugar."""
+    regras = re.sub(r"\s+", " ", _ler("regras.md"))
+    assert re.search(r"[Oo]rgânico[^.]*não é licença", regras) and "orgânico vem da foto" in regras
+    assert "A assinatura não sai do lugar" in regras and "assinatura só sai do lugar" not in regras
+    acabamento = _secoes(_ler("direcao-de-arte.md"))["Acabamento de revista"]
+    for termo in ("Um eixo por card", "bordas de peças vizinhas", "assinatura fixa", "nada girado sem pedido"):
+        assert termo in acabamento, termo
+    capa = _receitas()["capa"]
+    assert re.search(r"sem cupom, cartão", capa) and "no máximo 2 palavras em cor de acento" in capa
+    assert "**Emenda em degradê:**" in _receitas()["card-partido"]
+    formas = _repertorio()
+    assert "Tarja que pisa no cartão" in formas["cartao-sobre-foto"] and "Número-notícia" in formas["cartao-sobre-foto"]
+    assert "Escada de blocos" in formas["tarja-por-linha"] and "por deslocamento" in formas["lista-em-zigue-zague"]
+
+
 def test_direcao_de_arte_tem_o_checklist_e_o_metodo():
     texto = _ler("direcao-de-arte.md")
     perguntas = re.findall(r"^- \*\*(.+?)\*\*", _secoes(texto)["O checklist"], re.M)
@@ -237,7 +280,7 @@ def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
                        ("referencia.md", 200), ("pecas.md", 200), ("repertorio.md", 650),
-                       ("direcao-de-arte.md", 70)):
+                       ("direcao-de-arte.md", 70), ("fundamentos.md", 120)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 
@@ -1024,6 +1067,12 @@ def _foto_movimentada(semente):
     return Image.fromarray(base).resize((1088, 1360), Image.NEAREST).crop((0, 0, CARD_L, CARD_A)).convert("RGB")
 
 
+def _erro_do_card(a):
+    """Erro de um card. Os exemplos medidos juntos são carrosséis diferentes, então a assinatura que muda de
+    lugar entre eles (E11) não é erro de ninguém."""
+    return a["nivel"] == "erro" and a["regra"] != "E11"
+
+
 def _medir_e_conferir(pasta, cards, fotos):
     from motor import render
     projeto.gravar(pasta, {"versao": 1, "nome": "partidos", "marca": {}, "cards": cards})
@@ -1049,7 +1098,7 @@ def test_exemplos_de_card_partido_sem_a10_nem_a11(tmp_path, dados):
                 fotos[p["arquivo"]] = _foto_movimentada(len(fotos))
                 fotos[p["arquivo"]].save(os.path.join(pasta, p["arquivo"]), quality=92)
     achados = _medir_e_conferir(pasta, cards, fotos)
-    ruins = [a for a in achados if a["nivel"] == "erro" or a["regra"] in ("A10", "A11")]
+    ruins = [a for a in achados if _erro_do_card(a) or a["regra"] in ("A10", "A11")]
     assert ruins == [], [a["msg"] for a in ruins]
     # a contraprova: os mesmos textos com a mesma foto no card todo, sem painel, disparam o A10 em todos os cards
     cheios = [dict(card, fundo={"tipo": "foto", "arquivo": [p for p in card["pecas"] if p["tipo"] == "foto"][0]["arquivo"]},
@@ -1170,14 +1219,15 @@ def _medir_exemplos(pasta, cards):
 def test_exemplos_medidos_sem_erro_nem_a10_nem_a11(tmp_path, dados):
     """Todo exemplo de `conteudo-para-forma.md`, desenhado de verdade com a marca padrão: nenhum erro (palavra que
     estoura a coluna, texto fora do card, contraste), nenhum texto em parte movimentada, nenhum bloco atropelado,
-    nada fora da margem, colado na assinatura ou quase encostando na borda (A3) e, na ordem em que estão no
+    nada fora da margem, colado na assinatura ou quase encostando na borda (E7), nada quase alinhado (E8), nenhum
+    painel com a folga torta (E9) e, na ordem em que estão no
     documento, nenhuma fila de cards partidos (A12)."""
     exemplos = [(slug, card) for slug, corpo in _receitas().items() for card in _blocos_json(corpo)]
     assert len(exemplos) >= 28
     cards = _arquivos_proprios(_com_ids([card for _, card in exemplos]))
     achados, pousos = _medir_exemplos(str(tmp_path / "prj"), cards)
     de = {card["id"]: slug for (slug, _), card in zip(exemplos, cards)}
-    ruins = [(de[a["card"]], a["msg"]) for a in achados if a["nivel"] == "erro" or a["regra"] in ("A3", "A10", "A11", "A12")]
+    ruins = [(de[a["card"]], a["msg"]) for a in achados if _erro_do_card(a) or a["regra"] in ("A10", "A11", "A12")]
     assert ruins == [], ruins
     # na foto em janela, no card partido e no item enfeitado nenhum texto pousa em foto: a foto ali é toda movimentada
     sem_pouso = set(c["id"] for (slug, card), c in zip(exemplos, cards)
@@ -1194,7 +1244,7 @@ def test_series_de_janela_e_de_item_enfeitado_sem_aviso_de_ritmo(tmp_path, dados
     for nome, serie in (("janelas", janelas + janelas), ("itens", [item] * 5)):
         cards = _arquivos_proprios(_com_ids(serie))
         achados, _ = _medir_exemplos(str(tmp_path / nome), cards)
-        ruins = [a["msg"] for a in achados if a["nivel"] == "erro" or a["regra"] in ("A3", "A5", "A7", "A9", "A10", "A11", "A12")]
+        ruins = [a["msg"] for a in achados if _erro_do_card(a) or a["regra"] in ("A5", "A7", "A9", "A10", "A11", "A12")]
         assert ruins == [], (nome, ruins)
     # a contraprova do A12: os exemplos de card partido, em fila, avisam
     partidos = [card for _, card in _exemplos() if _partido(card)][:4]
@@ -1387,15 +1437,15 @@ def test_card_partido_assinatura_e_titulo_em_pecas():
     partido = _receitas()["card-partido"]
     posicao = partido[partido.find("- *Posição:*"):partido.find("- *Peça que atravessa")]
     assert re.search(r"assinatura[^.]*nunca sobre o assunto da foto", posicao), "no card partido a assinatura não vai sobre o assunto da foto"
-    faixa = re.search(r"[^.]*faixa em cima[^.]*\.", posicao[posicao.find("A assinatura"):]).group(0)
-    for termo in ("pé da faixa", "pé do card", "trecho liso", "mesma posição horizontal"):
-        assert termo in faixa, "com a faixa em cima, a assinatura: falta %s" % termo
+    # a assinatura não muda de lugar no card partido (E11): é o arranjo que se escolhe pra ela cair no liso
+    for termo in ("mesmo x, o mesmo y e o mesmo estilo", "`conferir E11`", "trecho liso", "sem mover a assinatura"):
+        assert termo in posicao, "no card partido, a assinatura: falta %s" % termo
     assert "alinhada com o texto" not in posicao, "a assinatura não muda de posição horizontal pra acompanhar o texto"
     assert "ou inteira na foto" not in partido
     fixo = _linha(_receitas()["lista-em-serie"], "Fixo")
     for termo in ("preposição", "letra gigante", "mesmo conjunto"):
         assert termo in fixo, "a série não diz que o título pode se partir em peças (%s)" % termo
-    assert "foto de um card partido" in _linha_da_regra(20)
+    assert "A assinatura não sai do lugar" in _linha_da_regra(20)
 
 
 def test_miudezas_da_terceira_prova():
@@ -1581,7 +1631,8 @@ def test_foto_de_cena_em_janela_moldura_e_letra_de_largura_variavel():
 def test_margem_nos_quatro_lados_e_nada_quase_encostando():
     regra = _linha_da_regra(14)
     for termo in ("quatro lados", "y 108", "y 1242", "64 px", "y 1181", "moldura", "72 px", "ou sangra ou respeita a margem",
-                  "erro de alinhamento", "grade do perfil", "`sangra: true`", "abaixo da escala", "`conferir A3`", "`conferir A17`"):
+                  "erro de alinhamento", "grade do perfil", "`sangra: true`", "abaixo da escala", "`conferir E7`", "`conferir A17`",
+                  "`conferir E8`", "`conferir E9`", "`conferir E10`", "`conferir E11`", "`conferir A23`", "`conferir A24`"):
         assert termo in regra, "a regra 14 não fala de %s" % termo
     assert "Margem lateral" not in _ler("regras.md"), "a margem já não é só lateral"
     assert str(conferir.RESPIRO_DA_ASSINATURA) + " px" in regra and str(conferir.MARGEM_DA_MOLDURA) + " px" in regra
@@ -1593,7 +1644,7 @@ def test_margem_nos_quatro_lados_e_nada_quase_encostando():
     assert re.search(r"72 px[^.]*regra 14", _linha_da_regra(21)), "o traço fixo não diz de onde a margem conta no card com moldura"
     vale = _receitas()["Antes de posicionar: o que a foto diz"]
     regra_dos_exemplos, = [l for l in vale.splitlines() if l.startswith("- Ou sangra ou respeita a margem")]
-    for termo in ("y 108", "y 1242", "y 1181", "A3"):
+    for termo in ("y 108", "y 1242", "y 1181", "E7"):
         assert termo in regra_dos_exemplos
     serie = _receitas()["lista-em-serie"]
     assert "A personagem ou sangra pela borda de verdade ou fica dentro da margem; encostar no painel pode." in serie
@@ -1604,7 +1655,8 @@ def test_exemplos_ou_sangram_ou_respeitam_a_margem():
     nenhum texto começa acima da margem. O teste de navegador confere o resto (onde o texto termina)."""
     for nome, card in _exemplos():
         card = dict(card, id="c1", pecas=[dict(p, id="p%d" % i) for i, p in enumerate(card.get("pecas", []), 1)])
-        achados = [a for a in conferir.regras({"versao": 1, "nome": "x", "marca": {}, "cards": [card]}, [], {}, {}) if a["regra"] == "A3"]
+        achados = [a for a in conferir.regras({"versao": 1, "nome": "x", "marca": {}, "cards": [card]}, [], {}, {})
+                   if a["regra"] in ("E7", "E8", "E9")]
         assert achados == [], "%s, card %s: %s" % (nome, card.get("tipo"), [a["msg"] for a in achados])
         for p in card["pecas"]:
             if p["tipo"] in ("texto", "tarja") and (p.get("papel") or p.get("texto", {}).get("papel")) != "assinatura":
@@ -1824,7 +1876,7 @@ def test_exemplos_obedecem_as_regras_que_ensinam():
 
 PARTES_DO_REPERTORIO = ["Quando", "Montagem", "Texto", "Foto", "O que varia", "Erro comum", "Quanto cabe"]
 # os avisos que uma forma do repertório mantém de propósito, com o motivo escrito nela
-AVISOS_DO_REPERTORIO = {("empilhado-com-etiqueta", "A11")}
+AVISOS_DO_REPERTORIO = {("empilhado-com-etiqueta", "A11"), ("colagem-editorial", "A24")}
 
 
 def _repertorio():
@@ -1885,7 +1937,8 @@ def test_exemplos_do_repertorio_obedecem_as_regras_sem_medir():
 
 @pytest.mark.navegador
 def test_exemplos_do_repertorio_medidos_sem_erro(tmp_path, dados):
-    """Desenhados de verdade, na ordem do documento: nenhum erro, nada fora da margem nem colado na assinatura (A3),
+    """Desenhados de verdade, na ordem do documento: nenhum erro, nada fora da margem nem colado na assinatura (E7),
+    nada quase alinhado (E8), nenhuma folga torta (E9),
     nenhum texto em parte movimentada da foto (A10), nenhum bloco atropelado (A11) e nenhuma fila de partidos (A12),
     fora o aviso que a forma mantém de propósito."""
     exemplos = _exemplos_do_repertorio()
@@ -1893,11 +1946,22 @@ def test_exemplos_do_repertorio_medidos_sem_erro(tmp_path, dados):
     achados, _ = _medir_exemplos(str(tmp_path / "prj"), cards)
     de = {card["id"]: slug for (slug, _), card in zip(exemplos, cards)}
     ruins = [(de[a["card"]], a["regra"], a["msg"]) for a in achados
-             if a["nivel"] == "erro" or (a["regra"] in ("A3", "A10", "A11", "A12") and (de[a["card"]], a["regra"]) not in AVISOS_DO_REPERTORIO)]
+             if _erro_do_card(a) or (a["regra"] in ("A10", "A11", "A12") and (de[a["card"]], a["regra"]) not in AVISOS_DO_REPERTORIO)]
     assert ruins == [], ruins
     # o A11 que fica é o da etiqueta pisando no título, e só ele
     a11 = [a for a in achados if a["regra"] == "A11"]
     assert [de[a["card"]] for a in a11] == ["empilhado-com-etiqueta"] and "tarja" in a11[0]["msg"]
+
+
+@pytest.mark.navegador
+def test_exemplo_da_colagem_editorial_medido_sem_erro(tmp_path, dados):
+    """Os três layouts prontos de `exemplos/colagem-editorial.cards.json`, desenhados de verdade: nenhum erro (a
+    margem, o quase alinhado, a folga torta, o giro, a assinatura), mesmo montados com o `cm editorial`."""
+    with open(os.path.join(SKILL, "base", "exemplos", "colagem-editorial.cards.json"), encoding="utf-8") as f:
+        cards = _arquivos_proprios(_com_ids(json.load(f)))
+    achados, _ = _medir_exemplos(str(tmp_path / "prj"), cards)
+    erros = [(a["card"], a["regra"], a["msg"]) for a in achados if a["nivel"] == "erro"]
+    assert erros == [], erros
 
 
 def test_um_destaque_manda_e_os_outros_apoiam():

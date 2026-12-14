@@ -19,7 +19,7 @@ peça: diga "o título da capa", "a foto do card 3". Vídeo que ela manda pro ca
 - Pasta desta skill: `${CLAUDE_SKILL_DIR}`
 - Linha de comando: `"$PY" "${CLAUDE_SKILL_DIR}/motor/cli.py" <comando> ...` (`cli.py --help` lista tudo). Aqui embaixo
   ela aparece como `cm`, e a pasta do projeto como `$PRJ`: abreviações deste texto (nada fica guardado entre comandos).
-- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`regras.md`, `conteudo-para-forma.md`, `repertorio.md`, `conceitos.md`, `referencia.md`, `pecas.md`, `direcao-de-arte.md`).
+- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`fundamentos.md`, `regras.md`, `conteudo-para-forma.md`, `repertorio.md`, `conceitos.md`, `referencia.md`, `pecas.md`, `direcao-de-arte.md`).
 - Projetos: `./carrossel-maravi/<nome>/` na pasta atual, com `projeto.json`, `fotos/`, `marca/`
   (logo e elementos da marca), `repertorio/` (o que veio da gaveta), `previa/` e `exportados/`.
 - Marcas salvas, referências, fontes e a gaveta particular (`repertorio/`): `~/.carrossel-maravi/`.
@@ -121,7 +121,7 @@ vai na marca). Se ela mandar seguir sem o arquivo, ache a mais parecida com `cm 
 
 ## 5. Ler a base e decidir
 
-Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/regras.md` (as regras, os
+Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/fundamentos.md` (os princípios básicos de design, que mandam mais que as receitas e o repertório), `base/regras.md` (as regras, os
 campos da marca e as medidas), `base/conteudo-para-forma.md` (as três formas de pôr a foto no card
 e uma receita por tipo de conteúdo, com exemplos pra adaptar), `base/repertorio.md` (formas a mais pra montar
 essas receitas, menos óbvias, pra uma ou duas por carrossel) e `base/conceitos.md` (o conceito visual).
@@ -206,7 +206,7 @@ saiu tudo partido, volte às fotos. O corpo vai liso, sem negrito, no card que j
 acabamento sai da marca, a assinatura entra em todos os cards (regra 20), e a legibilidade segue a ordem da regra 18
 (sombra e bloco antes da película, preta sem `trat.cor`). Duas coisas desde a primeira versão: o tamanho da letra sai da
 quantidade de texto (a escala de "Medidas de partida", em `regras.md`: pouco texto, letra grande), e a quebra de linha é
-feita à mão (`\n`), no sentido da frase, em coluna estreita. O ciclo:
+feita à mão (`\n`), no sentido da frase, em coluna estreita. Antes de escrever coordenadas, escolha a grade do carrossel (margem, colunas, eixo) e reuse os mesmos x em todos os cards (`fundamentos.md`). O ciclo:
 
 ```bash
 cm compor "$PRJ" "$PRJ/cards.json"   # troca todos os cards do projeto e imprime os ids que deu
@@ -221,14 +221,16 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   uma peça na outra (o `y` da de baixo é o `y` + `a` da de cima; tarja alinhada à direita ou ao centro leva `ancora`,
   sem conta de largura) e `linhas` e `estoura` pra ver se a quebra saiu como você quis. E veja quanto da altura o bloco
   ocupa: em card sem foto, de metade a dois terços; menos que isso, a letra sobe dentro da faixa.
-- **`conferir`** sai com código 1 quando há erro. Erro: o motor barra e você corrige sempre (só três: E1 rosto, E2 corpo
-  pequeno, E3 contraste). Aviso: decisão de design; você mantém quando é intencional e diz por quê em uma linha quando
+- **`conferir`** sai com código 1 quando há erro. Erro: o motor barra e você corrige sempre (oito: E1 rosto, E2 corpo
+  pequeno, E3 contraste, E7 margem, E8 quase alinhado, E9 folga torta, E10 giro diferente, E11 assinatura que muda). Aviso: decisão de design; você mantém quando é intencional e diz por quê em uma linha quando
   mostrar, e corrige quando foi descuido. `regras.md` diz o que cada código olha; `--json` traz card e peça. Os que mais aparecem:
   - E1 onde não há rosto é análise errada: volte ao passo 6 e corrija a foto, não o card.
   - E3, texto sem contraste: o mínimo cai com a letra (4,5; 3,0 de 48 pra cima; 2,0 de 60 pra cima), e
     por isso o título grande pode ir no acento claro sobre fundo claro, e o corpo não.
-  - A3 (aviso forte), margem: o bloco fica na área segura (em cima e embaixo, e 64 px acima da assinatura do pé), e painel, foto
-    e elemento ou sangram ou recuam pra margem. Resolve-se recuando, não com letra abaixo da escala. A17 (antigo E5): texto saindo do card sem `sangra`; A18 (antigo E6): palavra mais larga que a caixa.
+  - E7, margem: o bloco fica na área segura (em cima e embaixo, e 64 px acima da assinatura do pé), e painel, foto e elemento ou sangram ou recuam pra margem.
+    Resolve-se recuando, não com letra abaixo da escala; a mensagem dá o número. O que vai na borda de propósito leva `sangra: true` (raro, igual em todos os cards). A17 (antigo E5): texto saindo do card sem `sangra`; A18 (antigo E6): palavra mais larga que a caixa.
+  - E8, quase alinhado (3 a 20 px): encoste no x que a mensagem diz, ou desencontre 24 px ou mais. E9, folga torta: use a caixa que a mensagem dá. E10, peças
+    sobrepostas com `rot` diferentes: girem juntas ou fiquem retas (A24: girar só com pedido; orgânico não é girar). E11, assinatura igual em todos os cards: falta contraste, escureça o pé da foto.
   - A6, capa sem foto, recorte nem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
   - A2, quatro destaques ou mais no card: evite, a não ser que um mande e os outros apoiem de verdade; mosaico pode, de preferência 2 × 2.
   - A5, dois cards vizinhos sem foto com o mesmo fundo liso: troque a cor de um (card com foto ele não conta).

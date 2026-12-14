@@ -336,10 +336,12 @@ def test_skill_ensina_o_que_o_fecho_das_provas_decidiu():
 
 def test_skill_ensina_a_area_segura():
     compor = re.sub(r"\s+", " ", _ler(SKILL_MD).split("## 7. Compor")[1].split("## 8.")[0])
-    a3 = compor[compor.find("- A3 (aviso forte), margem"):compor.find("- A6, capa")]
+    e7 = compor[compor.find("- E7, margem"):compor.find("- A6, capa")]
     for trecho in ("área segura", "em cima e embaixo", "64 px", "assinatura", "sangram ou recuam", "recuando",
-                   "não com letra abaixo da escala", "A17 (antigo E5)", "A18 (antigo E6)"):
-        assert trecho in a3, "o SKILL.md não diz %r no A3" % trecho
+                   "não com letra abaixo da escala", "A17 (antigo E5)", "A18 (antigo E6)", "`sangra: true`", "E8", "E9",
+                   "E10", "E11", "24 px ou mais"):
+        assert trecho in e7, "o SKILL.md não diz %r no E7" % trecho
+    assert "escolha a grade do carrossel" in compor
 
 
 def test_skill_diz_o_que_o_compor_imprime(tmp_path):
@@ -487,12 +489,13 @@ def test_roteiro_inteiro_pela_linha_de_comando(tmp_path, dados):
     assert r1.returncode == 1
     # (o A10 vem junto e está certo: a cabeça é a parte mais movimentada daquela foto, e o título foi posto nela)
     fecho = cards[n_fecho]["id"]
-    assert [(a["regra"], a["card"], a["peca"]) for a in json.loads(r1.stdout)] == [
+    # (e o A23 também: o título do fecho saiu da coluna em que os outros começam)
+    assert [(a["regra"], a["card"], a["peca"]) for a in json.loads(r1.stdout) if a["regra"] != "A23"] == [
         ("E1", fecho, titulo["id"]), ("A10", fecho, titulo["id"])]
     # ...e sem a correção daquela foto o rosto fica sem proteção: o erro some, e só o aviso do fundo movimentado fica
     assert "janela.jpg · pessoa" in _ok(_cm("fotos", prj, "--descartar-correcao", "janela.jpg"))
     r2 = _cm("conferir", prj, "--json")
-    assert r2.returncode == 0 and [a["regra"] for a in json.loads(r2.stdout)] == ["A10"]
+    assert r2.returncode == 0 and [a["regra"] for a in json.loads(r2.stdout) if a["regra"] != "A23"] == ["A10"]
 
 
 @pytest.mark.navegador

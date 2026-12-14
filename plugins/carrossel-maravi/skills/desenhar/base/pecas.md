@@ -46,6 +46,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `id` | como o do card | o `cm compor` dá: `p1`, `p2`… | não escreva |
 | `ideia` | `true` ou `false` | `false` | `true` na peça que carrega a ideia visual (o dominó, o bilhete, a foto do objeto). Na capa, alguma peça (ou o fundo) leva: sem nenhuma, o `conferir A15` avisa |
 | `colagem` | `true` ou `false` | `false` | marca as peças que o `cm colagem` pôs: rodar de novo troca só elas. Não escreva à mão |
+| `sangra` | `true` ou `false` | `false` | a peça vai na borda de propósito (a barra fina no topo, o cabeçalho de série, a faixa que encosta): o E7 e o E8 deixam passar. Vale em texto, tarja, foto, vídeo, forma e desenho. Raro, e o mesmo elemento de borda se repete igual em todos os cards |
 
 ## Texto
 
@@ -59,7 +60,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `caixa` | `normal`, `alta` | `normal` | `alta` põe a peça em maiúsculas, em qualquer papel. No `titulo`, quem manda é a marca |
 | `espaco_letras` | número, em fração do `tam` | 0 | abre as letras: 0.08 numa assinatura em caixa alta |
 | `apoio` | `null` ou `sombra` | `null` | `sombra` põe uma mancha escura e borrada atrás do bloco, pra texto claro sobre foto (regra 18) |
-| `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o A17 e o A3 deixam passar |
+| `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o A17 e o E7 deixam passar |
 | `curva` | graus, de -180 a 180 | 0 (reto) | o texto corre num arco: positivo sorri, negativo franze (logo abaixo). Só na peça `texto` |
 
 Cada trecho:
@@ -151,7 +152,7 @@ Uma caixa de cor que abraça um texto: os dois andam e giram juntos. Conta como 
 | `svg` | o texto de um SVG | um dos dois é obrigatório | um traço simples (seta, check, canto de moldura), com o hex copiado de `marca.cores` |
 | `arquivo` | caminho dentro do projeto | | uma imagem pronta: `marca/logo.<ext>`, `marca/elementos/<nome>`, `repertorio/<nome>` (da gaveta, pelo `cm repertorio usar`) ou `recortes/<nome>.png` (o objeto recortado, logo abaixo); o `conferir` não analisa nenhum deles. Capa com um desenho de arquivo não leva o A6 |
 
-O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto, e o `cm furo` diz onde o furo cai. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado; `sangra` é só de texto. Elemento, foto ou painel parado entre a borda e a margem, sem tocar, leva o A3: ou sangra, ou recua (regra 14).
+O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é limpo antes de desenhar e nada carrega da internet (`conceitos.md`). A moldura da marca (o arquivo dela com um furo) é um desenho de 0, 0, 1080 × 1350 por cima da foto, e o `cm furo` diz onde o furo cai. Pra um elemento sangrar, a caixa passa da borda do card e o que sobra é cortado, ou ele leva `sangra: true` quando vai na borda de propósito. Elemento, foto ou painel parado entre a borda e a margem, sem tocar, leva o E7: ou sangra, ou recua (regra 14).
 
 **Objeto recortado.** `cm recorte objeto "$PRJ" <foto> [--ponto x,y | --caixa x,y,l,a]` (frações da foto) tira o produto, a xícara, o livro ou a planta da foto num PNG transparente, aparado em volta dele, e imprime o caminho (`recortes/<foto>-<chave>.png`) e o tamanho: ele entra como `desenho`, com a caixa na proporção que o comando deu. Com `--ponto`, o objeto que tem o ponto; com `--caixa`, só o que está dentro dela; sem dica, o principal. Quando usar: o objeto que "salta" do card (maior que a janela dele, passando por cima de um título ou da emenda), o produto sobre a cor da marca, as peças de uma colagem. No Mac, o primeiro recorte compila um programa pequeno (leva um minuto); nos outros sistemas, baixa um modelo de 4,6 MB. Exemplo: `{"tipo": "desenho", "x": 560, "y": 520, "l": 420, "a": 470, "arquivo": "recortes/mesa-f382d1988e.png", "rot": 4}`. Pessoa continua sendo a peça `recorte`.
 

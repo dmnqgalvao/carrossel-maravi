@@ -63,13 +63,13 @@ Como usar:
 
 **Quando:** capa de marca `enfeitado` (ou `medio`, sem inclinar), com tema de 2 a 4 palavras e uma pergunta ou aparte curto. Vai bem com foto escura sem rosto no centro, ou sobre cor. É variação de `capa`.
 
-**Montagem:** uma palavra por linha, de 2 a 4 linhas, enchendo de 70% a 85% da largura (`x` 108, `l` 864), com `entrelinha` de 0,82 a 0,9. Por cima da base da última linha, uma `tarja` com o aparte, `rot` de −4 a −8, cobrindo no máximo um quinto da altura das letras, num trecho em que a palavra continua legível. A tarja vem depois do título na lista.
+**Montagem:** uma palavra por linha, de 2 a 4 linhas, enchendo de 70% a 85% da largura (`x` 108, `l` 864), com `entrelinha` de 0,82 a 0,9. Por cima da base da última linha, uma `tarja` reta com o aparte, cobrindo no máximo um quinto da altura das letras, num trecho em que a palavra continua legível, e desencontrada de vez do x do título (24 px ou mais), nunca quase alinhada com ele. A tarja vem depois do título na lista. Tarja torta por cima do título reto é o que o `conferir E10` barra: peças que se sobrepõem giram juntas ou ficam retas.
 
 ```json
 {"papel": "capa", "tipo": "capa", "fundo": {"tipo": "foto", "arquivo": "fotos/sala.jpg", "enq": {"x": 0.5, "y": 0.5, "zoom": 1}, "trat": {"escurecer": 0.3}},
  "pecas": [
   {"tipo": "texto", "x": 108, "y": 330, "l": 864, "tam": 300, "papel": "titulo", "entrelinha": 0.85, "trechos": [{"t": "Sem\nmedo", "voz": "grita", "cor": "texto_claro"}]},
-  {"tipo": "tarja", "x": 470, "y": 790, "rot": -6, "cor": "acento", "pad": {"x": 28, "y": 12}, "texto": {"tam": 52, "papel": "titulo", "trechos": [{"t": "de falar errado?", "voz": "conversa", "cor": "texto_escuro"}]}},
+  {"tipo": "tarja", "x": 470, "y": 790, "cor": "acento", "pad": {"x": 28, "y": 12}, "texto": {"tam": 52, "papel": "titulo", "trechos": [{"t": "de falar errado?", "voz": "conversa", "cor": "texto_escuro"}]}},
   {"tipo": "texto", "x": 108, "y": 1245, "l": 400, "tam": 22, "papel": "assinatura", "caixa": "alta", "espaco_letras": 0.08, "trechos": [{"t": "@suamarca", "voz": "conversa", "cor": "texto_claro"}]}
  ]}
 ```
@@ -78,9 +78,9 @@ Como usar:
 
 **Foto:** escura, ou com película, de 0,2 a 0,3: o bloco ocupa o meio do card. Sem área calma do tamanho dele, é sobre cor.
 
-**O que varia:** a tarja troca de ponta (esquerda ou direita) conforme o lado livre da foto; as linhas alternam `texto_claro` e `acento` quando a marca pinta título (aí a tarja vai em `fundo_claro`).
+**O que varia:** a tarja troca de ponta (esquerda ou direita) conforme o lado livre da foto; as linhas alternam `texto_claro` e `acento` quando a marca pinta título (aí a tarja vai em `fundo_claro`). Na marca que pede peça torta (regra 21), título e tarja giram juntos, com o mesmo `rot`.
 
-**Erro comum:** etiqueta tapando a letra que decide a palavra; etiqueta reta e centrada, que vira legenda; mais de uma etiqueta. O `conferir` avisa A11 (a tarja cruza o título): a sobreposição é a forma, então o aviso fica, e você conta à pessoa em uma linha.
+**Erro comum:** etiqueta tapando a letra que decide a palavra; etiqueta centrada embaixo do título, que vira legenda; etiqueta girada num ângulo e o título noutro; mais de uma etiqueta. O `conferir` avisa A11 (a tarja cruza o título): a sobreposição é a forma, então o aviso fica, e você conta à pessoa em uma linha.
 
 **Quanto cabe:** 2 a 4 palavras no título e um aparte de até 5.
 
@@ -104,7 +104,7 @@ Como usar:
 
 **Foto:** cheia e sem tratamento: a tarja é que dá a leitura, por isso a forma serve à foto sem área calma (o texto em tarja o A10 não mede). Ainda assim, nenhuma tarja em cima do rosto ou do objeto.
 
-**O que varia:** todas na mesma cor, ou a última em `acento` (ela é o destaque que manda; as outras apoiam); em `enfeitado`, `rot` de 1 a 3 graus alternando o sinal; alinhadas pela direita com `ancora: "dir"`. Em marca `seco`, a mesma ideia sai com `marca_texto` nos trechos de uma peça de texto só.
+**O que varia:** todas na mesma cor, ou a última em `acento` (ela é o destaque que manda; as outras apoiam); em `enfeitado`, todas com o mesmo `rot` de 1 a 3 graus (o bloco gira junto: cada tarja num ângulo é o que o `conferir E10` barra); alinhadas pela direita com `ancora: "dir"`. Em marca `seco`, a mesma ideia sai com `marca_texto` nos trechos de uma peça de texto só. **Escada de blocos:** o degrau vale também pra título e corpo do mesmo argumento, colados um no outro, com o de baixo deslocado 24 px ou mais (aqui, 42); nunca em cantos opostos do card nem separados pela foto, que aí deixam de ser um bloco só.
 
 **Erro comum:** mais de quatro linhas (com quatro tarjas o A2 já avisa ruído); linhas de larguras muito diferentes (quebre de novo, pra ficarem parecidas); tarja em cima do rosto.
 
@@ -125,11 +125,14 @@ Como usar:
  ]}
 ```
 
-**Texto:** título de 60 a 68, corpo de 40 a 44, como num card de cor. O cartão abraça o bloco: a largura é a da linha mais comprida que o `medir` deu, mais as duas margens de dentro e uma folga de uns 20.
+**Texto:** título de 60 a 68, corpo de 40 a 44, como num card de cor. O cartão abraça o bloco: a largura é a da coluna do texto mais as duas margens de dentro, e a altura é a do bloco que o `medir` deu mais as mesmas margens em cima e embaixo (folga igual nos quatro lados: `conferir E9`).
 
 **Foto:** é ela que decide se a forma vale: abra a folha de conferência e confira que a análise não achou pessoa e que nada ali é o assunto. O cartão cobre de 25% a 45% do card; o `conferir` não mede o texto que está sobre uma `forma` cheia (A10).
 
 **O que varia:** cartão embaixo, com a foto livre em cima; cartão estreito num lado (`l` 440, `a` 620); cartão escuro com texto claro. No máximo um por carrossel.
+
+- **Tarja que pisa no cartão:** uma etiqueta (o assunto, a data) presa na borda de cima: o `x` da tarja é o `x` do cartão (ou 24 px pra fora dele), e o `y` é o topo do cartão menos metade da altura da tarja que o `medir` deu. Reta, como o cartão.
+- **Número-notícia:** o número que é a notícia ("R$ 35 a hora", "3x mais") numa tarja de uma linha só, mais larga que o cartão e cruzando ele simétrica: o centro da tarja no centro do cartão (`ancora: "centro"`, `x` = `x` do cartão + metade do `l` dele), sobrando o mesmo tanto dos dois lados.
 
 **Erro comum:** usar em foto que tem rosto ou assunto (aí é card partido, `conteudo-para-forma.md`); cartão com mais da metade do card (aí é card partido); escurecer a foto e ainda pôr cartão; cartão inclinado com título e corpo (cada peça gira no seu centro e o texto sai do cartão).
 
@@ -247,7 +250,7 @@ Como usar:
 
 **Quando:** três ou quatro itens curtos (até 8 palavras cada) numa ordem frouxa: dicas, sinais, cuidados. Marca `medio` ou `enfeitado`. É variação de `lista-no-card`.
 
-**Montagem:** título no alto (`y` 150). Caixas iguais de 520 × 170 alternando o lado, com passo de 200: `x` 108, `y` 430; `x` 452, `y` 630; `x` 108, `y` 830; `x` 452, `y` 1030. O número de cada item, grande, colado do lado de fora da caixa: à direita das da esquerda (`x` 660) e à esquerda das da direita (alinhado pela direita, terminando em `x` 420).
+**Montagem:** título no alto (`y` 150). Caixas iguais de 520 × 170 alternando o lado, com passo de 200: `x` 108, `y` 430; `x` 452, `y` 630; `x` 108, `y` 830; `x` 452, `y` 1030. O número de cada item, grande, colado do lado de fora da caixa e com o topo no topo dela: à direita das da esquerda (`x` 660) e à esquerda das da direita (alinhado pela direita, terminando em `x` 420).
 
 ```json
 {"papel": "meio", "tipo": "lista-no-card", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
@@ -255,16 +258,16 @@ Como usar:
   {"tipo": "texto", "x": 108, "y": 150, "l": 820, "tam": 76, "papel": "titulo", "entrelinha": 1.05, "trechos": [{"t": "Sinais de que ela\nquer sair do sol", "voz": "grita", "cor": "texto_escuro"}]},
   {"tipo": "forma", "forma": "ret", "x": 108, "y": 430, "l": 520, "a": 170, "cor": "fundo_escuro"},
   {"tipo": "texto", "x": 140, "y": 460, "l": 456, "tam": 42, "papel": "corpo", "entrelinha": 1.25, "trechos": [{"t": "Folha amarelando\nde baixo pra cima", "voz": "conversa", "cor": "texto_claro"}]},
-  {"tipo": "texto", "x": 660, "y": 450, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "1", "voz": "grita", "cor": "acento"}]},
+  {"tipo": "texto", "x": 660, "y": 430, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "1", "voz": "grita", "cor": "acento"}]},
   {"tipo": "forma", "forma": "ret", "x": 452, "y": 630, "l": 520, "a": 170, "cor": "fundo_escuro"},
   {"tipo": "texto", "x": 484, "y": 660, "l": 456, "tam": 42, "papel": "corpo", "entrelinha": 1.25, "trechos": [{"t": "Mancha seca e marrom\nno meio da folha", "voz": "conversa", "cor": "texto_claro"}]},
-  {"tipo": "texto", "x": 300, "y": 650, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "alinhamento": "dir", "trechos": [{"t": "2", "voz": "grita", "cor": "acento"}]},
+  {"tipo": "texto", "x": 300, "y": 630, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "alinhamento": "dir", "trechos": [{"t": "2", "voz": "grita", "cor": "acento"}]},
   {"tipo": "forma", "forma": "ret", "x": 108, "y": 830, "l": 520, "a": 170, "cor": "fundo_escuro"},
   {"tipo": "texto", "x": 140, "y": 860, "l": 456, "tam": 42, "papel": "corpo", "entrelinha": 1.25, "trechos": [{"t": "Terra secando\nem um dia só", "voz": "conversa", "cor": "texto_claro"}]},
-  {"tipo": "texto", "x": 660, "y": 850, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "3", "voz": "grita", "cor": "acento"}]},
+  {"tipo": "texto", "x": 660, "y": 830, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "trechos": [{"t": "3", "voz": "grita", "cor": "acento"}]},
   {"tipo": "forma", "forma": "ret", "x": 452, "y": 1030, "l": 520, "a": 170, "cor": "fundo_escuro"},
   {"tipo": "texto", "x": 484, "y": 1060, "l": 456, "tam": 42, "papel": "corpo", "entrelinha": 1.25, "trechos": [{"t": "Folha nova nascendo\nmenor que a de antes", "voz": "conversa", "cor": "texto_claro"}]},
-  {"tipo": "texto", "x": 300, "y": 1050, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "alinhamento": "dir", "trechos": [{"t": "4", "voz": "grita", "cor": "acento"}]}
+  {"tipo": "texto", "x": 300, "y": 1030, "l": 120, "tam": 88, "papel": "titulo", "entrelinha": 1.0, "alinhamento": "dir", "trechos": [{"t": "4", "voz": "grita", "cor": "acento"}]}
  ]}
 ```
 
@@ -272,9 +275,9 @@ Como usar:
 
 **Foto:** não leva.
 
-**O que varia:** caixas cheias e de contorno alternadas; em `enfeitado`, cada item numa `tarja` de largura fixa com `rot` de 2 a 3 graus alternando o sinal, e uma seta curva (`desenho`) de uma pra outra.
+**O que varia:** caixas cheias e de contorno alternadas; em `enfeitado`, cada item numa `tarja` de largura fixa, e uma seta curva (`desenho`) de uma pra outra. O zigue-zague é por deslocamento: dois x fixos que se alternam (108 e 452), nunca ângulos alternados.
 
-**Erro comum:** cinco itens ou mais (vira série); caixas de alturas diferentes; número, seta e inclinação ao mesmo tempo numa marca `medio`.
+**Erro comum:** cinco itens ou mais (vira série); caixas de alturas diferentes; caixas giradas uma pra cada lado; um terceiro x que quase bate com um dos dois.
 
 **Quanto cabe:** 20 a 40 palavras.
 
@@ -375,14 +378,14 @@ Como usar:
 
 **Quando:** variação de `prova` (grave esse `tipo`): duas a quatro mídias que provam a mesma coisa juntas (prints de comentário, posts de outras marcas, telas de um app, fotos de um mesmo evento) e que não precisam ser lidas uma a uma, letra por letra. É o card "evidência": título, a faixa de mídias e o texto que explica, tudo no mesmo eixo.
 
-**Montagem:** fundo de cor clara. Título centralizado no alto (`y` 130). Embaixo dele, uma faixa de mídias que vai de margem a margem: tamanhos um pouco diferentes, o topo quase alinhado (variação de até 30 px), cada uma pisando uns 18 px na vizinha, e a do meio por último na lista, pra ficar na frente. As das pontas podem girar de 1 a 3 graus pra fora; a do meio fica reta. O texto do corpo vem centralizado, de largura cheia, a uns 60 px do pé da mídia mais baixa.
+**Montagem:** fundo de cor clara. Título centralizado no alto (`y` 130). Embaixo dele, uma faixa de mídias que vai de margem a margem: tamanhos um pouco diferentes, as das pontas com o topo na mesma linha e a do meio mais alta, cada uma pisando uns 18 px na vizinha, e a do meio por último na lista, pra ficar na frente. Todas retas: mídia que pisa na outra com outro ângulo é o `conferir E10`. O texto do corpo vem centralizado, de largura cheia, a uns 60 px do pé da mídia mais baixa.
 
 ```json
 {"papel": "meio", "tipo": "prova", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
  "pecas": [
   {"tipo": "texto", "x": 108, "y": 130, "l": 864, "tam": 100, "papel": "titulo", "alinhamento": "centro", "entrelinha": 0.92, "trechos": [{"t": "Três padarias\nfizeram igual", "voz": "grita", "cor": "texto_escuro"}]},
-  {"tipo": "foto", "x": 116, "y": 402, "l": 292, "a": 500, "rot": -2, "raio": 16, "arquivo": "fotos/print-um.jpg"},
-  {"tipo": "foto", "x": 664, "y": 414, "l": 292, "a": 470, "rot": 2, "raio": 16, "arquivo": "fotos/print-tres.jpg"},
+  {"tipo": "foto", "x": 116, "y": 402, "l": 292, "a": 500, "raio": 16, "arquivo": "fotos/print-um.jpg"},
+  {"tipo": "foto", "x": 664, "y": 402, "l": 292, "a": 470, "raio": 16, "arquivo": "fotos/print-tres.jpg"},
   {"tipo": "foto", "x": 390, "y": 384, "l": 300, "a": 560, "raio": 16, "arquivo": "fotos/print-dois.jpg"},
   {"tipo": "texto", "x": 108, "y": 1010, "l": 864, "tam": 44, "papel": "corpo", "alinhamento": "centro", "entrelinha": 1.3, "trechos": [{"t": "Nenhuma delas baixou o preço. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Todas passaram a mostrar a fornada da manhã.", "voz": "conversa", "peso": 700, "cor": "texto_escuro", "marca_texto": "acento"}]}
  ]}
@@ -392,7 +395,7 @@ Como usar:
 
 **Foto:** prints e telas inteiros, na proporção deles (a caixa segue a mídia), com cantos arredondados (`raio` 12 a 20). Tudo da mesma natureza: três prints, ou três fotos. Uma etiqueta pequena com a fonte (o @ ou o nome) pode encostar na borda de baixo de uma delas, numa tarja de `detalhe`; nas três vira ruído.
 
-**O que varia:** duas mídias grandes em vez de três; quatro, em duas alturas; a faixa sangrando no topo do card, com o título e o texto embaixo; a mídia dentro do objeto do conceito (a tela de uma TV, de um celular), quando a marca tem essa moldura (`cm furo`).
+**O que varia:** na marca que pede peça torta, as três giram juntas, com o mesmo `rot`; duas mídias grandes em vez de três; quatro, em duas alturas; a faixa sangrando no topo do card, com o título e o texto embaixo; a mídia dentro do objeto do conceito (a tela de uma TV, de um celular), quando a marca tem essa moldura (`cm furo`).
 
 **Erro comum:** mídias do mesmo tamanho, enfileiradas certinhas, que viram grade de galeria; faixa que não enche a largura e deixa buraco dos lados; mais de quatro, que obriga a letra dos prints a ficar ilegível; texto por cima das mídias.
 
@@ -436,11 +439,11 @@ Como usar:
 ```json
 {"papel": "meio", "tipo": "prova", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
  "pecas": [
-  {"tipo": "forma", "forma": "ret", "x": 140, "y": 356, "l": 816, "a": 560, "cor": "texto_escuro", "raio": 28},
-  {"tipo": "forma", "forma": "ret", "x": 124, "y": 340, "l": 816, "a": 560, "cor": "acento", "contorno": {"cor": "texto_escuro", "esp": 3}, "raio": 28},
+  {"tipo": "forma", "forma": "ret", "x": 148, "y": 356, "l": 816, "a": 560, "cor": "texto_escuro", "raio": 28},
+  {"tipo": "forma", "forma": "ret", "x": 132, "y": 340, "l": 816, "a": 560, "cor": "acento", "contorno": {"cor": "texto_escuro", "esp": 3}, "raio": 28},
   {"tipo": "foto", "x": 442, "y": 240, "l": 196, "a": 196, "raio": 98, "arquivo": "fotos/cliente.jpg", "enq": {"x": 0.5, "y": 0.35, "zoom": 1.4}},
-  {"tipo": "texto", "x": 180, "y": 490, "l": 704, "tam": 64, "papel": "titulo", "alinhamento": "centro", "entrelinha": 1.15, "trechos": [{"t": "“Eu achava que era o preço. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Era a foto do pão", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}, {"t": " que ninguém via.”", "voz": "conversa", "cor": "texto_escuro"}]},
-  {"tipo": "tarja", "x": 532, "y": 874, "ancora": "centro", "cor": "texto_escuro", "raio": 40, "pad": {"x": 28, "y": 12}, "texto": {"tam": 30, "papel": "detalhe", "caixa": "alta", "espaco_letras": 0.08, "trechos": [{"t": "Rita, padaria de bairro", "voz": "conversa", "cor": "texto_claro"}]}},
+  {"tipo": "texto", "x": 188, "y": 490, "l": 704, "tam": 64, "papel": "titulo", "alinhamento": "centro", "entrelinha": 1.15, "trechos": [{"t": "“Eu achava que era o preço. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Era a foto do pão", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}, {"t": " que ninguém via.”", "voz": "conversa", "cor": "texto_escuro"}]},
+  {"tipo": "tarja", "x": 540, "y": 874, "ancora": "centro", "cor": "texto_escuro", "raio": 40, "pad": {"x": 28, "y": 12}, "texto": {"tam": 30, "papel": "detalhe", "caixa": "alta", "espaco_letras": 0.08, "trechos": [{"t": "Rita, padaria de bairro", "voz": "conversa", "cor": "texto_claro"}]}},
   {"tipo": "texto", "x": 108, "y": 1000, "l": 864, "tam": 44, "papel": "corpo", "alinhamento": "centro", "entrelinha": 1.3, "trechos": [{"t": "Três meses depois, a fornada da manhã acaba antes das nove.", "voz": "conversa", "cor": "texto_escuro"}]}
  ]}
 ```
@@ -465,7 +468,7 @@ Como usar:
 - **Grade:** duas colunas reais (cerca de 48% cada, calha de 40 px). Título no topo, à esquerda ou centralizado. O corpo em **2 blocos que andam em Z** entre as imagens: o bloco A embaixo do título numa coluna, o bloco B mais abaixo na outra.
 - **Caixa de texto só em três lugares:** a citação (`cm editorial citacao`: caixa tracejada pastel, avatar redondo, etiqueta com o nome), o destaque de um bloco e a janela-lista. Texto solto no papel é o normal.
 - **Objetos:** pequenos (60 a 200 px), de 4 a 8 por card, **nas junções** entre texto e foto (prendendo o canto de uma polaroide, entre o título e a fila de fotos, no canto de um bloco), e cada um ligado ao assunto daquele card (o card do rock leva palheta e MP3; o da fotografia, a câmera). **Proibido objeto aleatório pra preencher vazio**: vazio sem objeto do assunto é respiro.
-- **Etiquetas:** pequenas (26 a 30), na fonte mono ou pixel da marca (`voz: "extra"` dentro de tarja), fundo pastel, presas na borda de baixo das fotos e levemente giradas.
+- **Etiquetas:** pequenas (26 a 30), na fonte mono ou pixel da marca (`voz: "extra"` dentro de tarja), fundo pastel, presas na borda de baixo das fotos, retas ou com o mesmo `rot` da foto em que estão presas (peças que se sobrepõem giram juntas: `conferir E10`).
 - **Capa:** letra-adesivo no título (fill colorido + linha escura fina + borda creme + linha escura + sombra: receita em `pecas.md`), uma palavra ou ano em teclas (`cm editorial teclas`), objetos da época em volta e a pessoa recortada no centro, **na foto de hoje** (foto antiga dela na capa só se pedirem).
 - **Ritmo:** capa-adesivo → título + texto numa coluna, fotos na outra, pessoas embaixo → título central + fila de 3 + texto central → colagem no topo + título + 2 colunas (texto | citação) → janela-lista no card moldura → título + texto, post-moldura, texto → fecho centralizado com o trio de pessoas.
 
@@ -475,20 +478,22 @@ Os três layouts mais usados (fila de 3, colagem no topo com citação, card mol
 {"papel": "meio", "tipo": "prova", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
  "pecas": [
   {"tipo": "texto", "x": 108, "y": 120, "l": 864, "tam": 84, "papel": "titulo", "entrelinha": 0.98, "trechos": [{"t": "A feira virou ", "voz": "grita", "cor": "texto_escuro"}, {"t": "ponto de encontro", "voz": "grita", "cor": "texto_escuro", "marca_texto": "acento", "alcas": true}]},
-  {"tipo": "texto", "x": 108, "y": 430, "l": 420, "tam": 34, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Começou com seis bancas na calçada. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Em um ano, eram quarenta.", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}]},
-  {"tipo": "forma", "forma": "ret", "x": 584, "y": 420, "l": 360, "a": 420, "rot": -3, "cor": "texto_claro", "contorno": {"cor": "texto_escuro", "esp": 2}, "raio": 3},
-  {"tipo": "foto", "x": 600, "y": 436, "l": 328, "a": 340, "rot": -3, "arquivo": "fotos/bancas.jpg"},
-  {"tipo": "tarja", "x": 764, "y": 812, "ancora": "centro", "cor": "fundo_claro", "raio": 6, "rot": 2, "pad": {"x": 16, "y": 4}, "texto": {"tam": 28, "papel": "detalhe", "trechos": [{"t": "sábado, 7h", "voz": "conversa", "cor": "texto_escuro"}]}},
+  {"tipo": "texto", "x": 108, "y": 420, "l": 420, "tam": 34, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Começou com seis bancas na calçada. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Em um ano, eram quarenta.", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}]},
+  {"tipo": "forma", "forma": "ret", "x": 584, "y": 420, "l": 360, "a": 414, "rot": -3, "cor": "texto_claro", "contorno": {"cor": "texto_escuro", "esp": 2}, "raio": 3},
+  {"tipo": "foto", "x": 612, "y": 448, "l": 304, "a": 300, "rot": -3, "arquivo": "fotos/bancas.jpg"},
+  {"tipo": "tarja", "x": 764, "y": 764, "ancora": "centro", "cor": "fundo_claro", "raio": 6, "rot": -3, "pad": {"x": 16, "y": 4}, "texto": {"tam": 28, "papel": "detalhe", "trechos": [{"t": "sábado, 7h", "voz": "conversa", "cor": "texto_escuro"}]}},
   {"tipo": "texto", "x": 108, "y": 900, "l": 460, "tam": 34, "papel": "corpo", "entrelinha": 1.3, "trechos": [{"t": "Hoje a fila começa antes de a primeira banca abrir.", "voz": "conversa", "cor": "texto_escuro"}]}
  ]}
 ```
 
 **Texto:** título preto, no peso Black, de 76 a 100, entrelinha de 0,95 a 1,0 e letras juntas, com **uma** palavra em marca-texto pastel e alças de seleção (`"marca_texto": "<cor>", "alcas": true` no trecho). Corpo de 32 a 38; ênfase em negrito na frase-chave e, no máximo uma vez por bloco, marca-texto correndo na oração inteira. Etiquetas contam como tarja pro `conferir A2`: três legendas numa fila de 3 é a forma, e o aviso fica.
 
-**Foto:** sempre em grupo, nunca uma pequena sozinha: polaroides sobrepostas e giradas de 2 a 4° (`cm editorial polaroide`); moldura de post tracejada (`cm editorial post`); fila de 3 do mesmo tamanho entre título e texto; colagem na banda de cima com fotos e objetos sobrepostos; pessoas recortadas em trio sangrando pela base, em profundidade. **Recorte limpo:** pessoa e objeto rentes, sem borda branca de adesivo e sem o fundo branco quadrado da foto de produto, com sombra suave (`conferir A21`; o objeto sai do `cm recorte objeto`).
+**Foto:** sempre em grupo, nunca uma pequena sozinha: polaroides sobrepostas e giradas de 2 a 4° (`cm editorial polaroide`; sobrepostas com ângulos diferentes só no grupo que a colagem monta, com `colagem: true`, e a polaroide solta gira junto com a etiqueta dela); moldura de post tracejada (`cm editorial post`); fila de 3 do mesmo tamanho entre título e texto; colagem na banda de cima com fotos e objetos sobrepostos; pessoas recortadas em trio sangrando pela base, em profundidade. **Recorte limpo:** pessoa e objeto rentes, sem borda branca de adesivo e sem o fundo branco quadrado da foto de produto, com sombra suave (`conferir A21`; o objeto sai do `cm recorte objeto`).
 
 **O que varia:** o card moldura no lugar do papel; o título centralizado ou à esquerda; a fila de 3 virar 2 polaroides grandes; a colagem descer pro pé do card, com o título em cima; a capa de cor, com o papel no miolo.
 
 **Erro comum:** fundo rosa ou lima chapado atrás de parágrafo; contorno preto grosso em toda caixa; uma foto pequena solta; objetos do mesmo tamanho espalhados pelos cantos pra "decorar"; objeto que não é de nenhuma frase do card; recorte com borda branca; título no meio do card; marca-texto em três palavras do mesmo título; foto antiga da pessoa na capa sem ela pedir.
+
+**Peça torta:** esta linguagem é das poucas que giram peças, e só porque a marca pede: escreva isso nas `observacoes` dela ("colagem editorial"). Sem o pedido, o `conferir A24` avisa a polaroide girada (no exemplo acima, sem marca, o aviso fica). Girar não é o que deixa orgânico: o orgânico vem da foto e da montagem.
 
 **Quanto cabe:** título de 5 a 12 palavras; dois blocos de corpo de 12 a 30 palavras cada; citação de 8 a 25.

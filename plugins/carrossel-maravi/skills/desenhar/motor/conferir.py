@@ -2,12 +2,13 @@
 
 `regras` é pura (recebe medidas, análises de foto e fundos prontos); `rodar` junta tudo."""
 
+import math
 import os
 import posixpath
 import re
 
 from motor import foto as _foto
-from motor import geometria, marca as _marca
+from motor import editorial as _editorial, geometria, marca as _marca
 from motor.projeto import contar_palavras
 
 CARD_L = geometria.CARD_L
@@ -58,6 +59,17 @@ ADESIVO_ANEL = 7            # px (no recorte reduzido) da borda que se mede: um 
 SATURADO_S = 0.45           # saturação (0 a 1) do fundo acima da qual ele é cor forte (A22)…
 SATURADO_V = 0.35           # …com a luminosidade acima disto (preto e cinza escuro não contam)
 FAIXA_DO_FUNDO = 40         # px da borda do card onde se mede a cor do fundo
+ALINHADO = 2                # px: bordas a até isto uma da outra estão alinhadas
+QUASE_ALINHADO = 20         # px: de ALINHADO até isto é "quase alinhado" (E8); designer alinha ou desencontra de vez
+DESENCONTRO = 24            # px: o desencontro de propósito começa aqui (a mensagem do E8 sugere)
+SOMBRA_DURA = 24            # px: a forma igual, deslocada até isto e posta antes, é a sombra dura de outra
+DENTRO_DO_PAINEL = 4        # px de tolerância pra dizer que uma caixa cabe dentro da outra
+FOLGA_MINIMA = 24           # px: folga menor que isto entre o conteúdo e a borda do painel é "quase encostando" (E9)
+FOLGA_TORTA_LADOS = 24      # px: diferença entre a folga da esquerda e a da direita do painel acima disto é E9
+FOLGA_TORTA_ALTURA = 40     # px: diferença entre a folga de cima e a de baixo acima disto…
+FOLGA_PROPORCAO = 1.6       # …com a maior passando disto vezes a menor, é E9
+FIO = 16                    # px: forma ret mais fina que isto num dos lados é fio, não painel
+MIUDO = 200                 # px: desenho com os dois lados até isto é objeto pequeno de junção: fica fora do E8
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -165,7 +177,7 @@ class _Ctx:
         return [(p, self.medida(card, p)) for p in card.get("pecas", []) if p["tipo"] in ("texto", "tarja")]
 
 
-# ---------------------------------------------------------------- erros (só estes três barram)
+# ---------------------------------------------------------------- erros (só oito barram: E1, E2, E3 aqui; E7 a E11 com a margem)
 
 def _e1(ctx):
     for i, card in enumerate(ctx.cards):
@@ -385,10 +397,22 @@ def _margens(ctx, card):
 def _caixa_reta(p):
     """A caixa de uma forma, foto ou desenho pra conta das bordas: a dela, sem a rotação, se a inclinação é leve
     (a ponta que 3 graus empurram pra fora não é invasão); torta de verdade, a caixa reta que a contém."""
+    x, y, l, a = p["x"], p["y"], p["l"], p["a"]
+    if _sombra_assada(p):       # a folga que o `cm editorial` deixa pra sombra caber não é a caixa que se vê
+        m = _editorial.MARGEM_SOMBRA
+        x, y, l, a = x + m, y + m, l - 2 * m, a - 2 * m
     rot = p.get("rot") or 0
     if abs(rot) <= ROT_LEVE:
-        return (p["x"], p["y"], p["l"], p["a"])
-    return geometria.caixa_girada(p["x"], p["y"], p["l"], p["a"], p["x"] + p["l"] / 2.0, p["y"] + p["a"] / 2.0, rot)
+        return (x, y, l, a)
+    return geometria.caixa_girada(x, y, l, a, x + l / 2.0, y + a / 2.0, rot)
+
+
+def _sombra_assada(p):
+    """O desenho do `cm editorial` com a sombra assada (janela, polaroide, post, teclas): a caixa dele tem
+    MARGEM_SOMBRA px de folga em volta da forma."""
+    svg = p.get("svg") if p["tipo"] == "desenho" else None
+    m = _editorial.MARGEM_SOMBRA
+    return isinstance(svg, str) and '<filter id="s"' in svg and min(p["l"], p["a"]) > 2 * m
 
 
 def _caixa_do_texto(p, m):
@@ -436,30 +460,94 @@ def _nome_na_borda(p):
     return NOMES_NA_BORDA[p["tipo"]] + (" " + arquivo if arquivo else "")
 
 
+def _px(v):
+    """Um número de px pra mensagem: inteiro, sem '.0'."""
+    return int(round(v))
+
+
 def _quase_encostando(ctx, i, card):
-    """Painel, foto e elemento: ou sangram (tocam a borda do card ou passam dela) ou respeitam a margem."""
+    """Painel, foto, elemento e vídeo: ou sangram (tocam a borda do card ou passam dela, ou levam `sangra: true`)
+    ou respeitam a margem. A mensagem dá os dois números que resolvem: o que recua pra margem e o que encosta."""
     margem = ctx.marca["margem"]
     pecas = card.get("pecas", [])
-    molduras_com_furo = [k for k, p in enumerate(pecas) if p["tipo"] == "desenho" and p.get("arquivo") and _tem_caixa(p)
-                         and _cobre_o_card(_caixa_reta(p))]
-    escondidas = max(molduras_com_furo) if molduras_com_furo else -1     # o que vem antes fica atrás dela
+    escondidas = _atras_da_moldura(ctx, card)     # o que vem antes da moldura com furo fica atrás dela
     for k, p in enumerate(pecas):
-        if k < escondidas or p["tipo"] not in NOMES_NA_BORDA or not _tem_caixa(p) or _logo_da_assinatura(ctx, p):
+        if k < escondidas or p["tipo"] not in NOMES_NA_BORDA or not _tem_caixa(p) or _logo_da_assinatura(ctx, p) \
+                or p.get("sangra"):
             continue
         if p["tipo"] == "forma" and (p.get("forma") == "linha" or not p.get("cor")):
             continue        # fio e forma só de contorno (a moldura) não são painel
         caixa = _caixa_reta(p)
         if _cobre_o_card(caixa):
             continue
-        perto = ["a %d px %s" % (d, LADOS[n]) for n, d in enumerate(_ate_as_bordas(caixa))
-                 if TOL_BORDA < d < margem - TOL_BORDA]
-        if perto:
-            yield _achado("aviso", "A3", card, p,
-                          "%s do %s está quase encostando na borda (%s): ou sangra pra fora do card, ou recua pra "
-                          "margem de %d px." % (_nome_na_borda(p), _nome_card(i, card), _lista(perto), margem))
+        lados = [(n, d) for n, d in enumerate(_ate_as_bordas(caixa)) if TOL_BORDA < d < margem - TOL_BORDA]
+        if not lados:
+            continue
+        perto = ["a %d px %s" % (d, LADOS[n]) for n, d in lados]
+        recua, encosta = [], []
+        for n, d in lados:
+            falta = margem - d
+            if n == 0:
+                recua.append("o x pra %d" % _px(p["x"] + falta))
+                encosta.append("o x pra %d" % _px(p["x"] - d))
+            elif n == 1:
+                recua.append("o y pra %d" % _px(p["y"] + falta))
+                encosta.append("o y pra %d" % _px(p["y"] - d))
+            elif n == 2:
+                recua.append("a largura pra %d" % _px(p["l"] - falta))
+                encosta.append("a largura pra %d" % _px(p["l"] + d))
+            else:
+                recua.append("a altura pra %d" % _px(p["a"] - falta))
+                encosta.append("a altura pra %d" % _px(p["a"] + d))
+        yield _achado("erro", "E7", card, p,
+                      "%s do %s está quase encostando na borda (%s): recue pra margem de %d px (%s) ou sangre até a "
+                      "borda (%s)." % (_nome_na_borda(p), _nome_card(i, card), _lista(perto), margem, _lista(recua),
+                                       _lista(encosta)))
 
 
-def _a3(ctx):
+def _base(p, caixa):
+    """(x, y) de onde as contas da mensagem partem: no texto, a caixa medida (é a coluna); na tarja, o x e o y
+    escritos na peça (o x dela depende da `ancora`), que andam junto com a caixa."""
+    if p["tipo"] == "texto":
+        return caixa[0], caixa[1]
+    return p["x"], p["y"]
+
+
+def _onde_cabe(p, caixa, margens):
+    """O que muda na peça pra caixa (de um texto ou tarja) caber na área segura: ['o x pra 108', …]."""
+    x, y, l, a = caixa
+    esq, cima, dir_, baixo = margens
+    bx, by = _base(p, caixa)
+    passa_esq = esq - x                        # positivo: invade
+    passa_dir = x + l - (CARD_L - dir_)
+    passa_cima = cima - y
+    passa_baixo = y + a - (CARD_A - baixo)
+    partes = []
+    if p["tipo"] == "texto" and not _em_curva(p):
+        # a coluna: o x encosta na margem e a largura encolhe até a margem do outro lado
+        if passa_esq > TOL:
+            partes.append("o x pra %d" % math.ceil(bx + passa_esq - TOL))
+        if passa_dir > TOL:
+            # a largura é a da coluna (o texto alinhado à direita ou no centro anda com ela), de onde ela começa
+            # até a margem da direita
+            inicio = max(p.get("x", x), esq) if p.get("l") else max(x, esq)
+            partes.append("a largura pra %d" % math.floor(CARD_L - dir_ - inicio + TOL))
+    elif passa_esq > TOL and passa_dir > TOL:
+        partes.append("um texto mais curto ou menor (a peça é mais larga que a área segura)")
+    elif passa_esq > TOL:
+        partes.append("o x pra %d" % math.ceil(bx + passa_esq - TOL))
+    elif passa_dir > TOL:
+        partes.append("o x pra %d" % math.floor(bx - passa_dir + TOL))
+    if passa_cima > TOL:
+        partes.append("o y pra %d ou mais" % math.ceil(by + passa_cima - TOL))
+    if passa_baixo > TOL:
+        partes.append("o y pra %d ou menos" % math.floor(by - passa_baixo + TOL))
+    return partes
+
+
+def _e7(ctx):
+    """Margem (antigo A3): texto ou tarja fora da área segura, texto colado na assinatura do pé, e painel, foto,
+    elemento ou vídeo quase encostando na borda. Barra: a mensagem diz o número que resolve."""
     for i, card in enumerate(ctx.cards):
         margens, da_moldura = _margens(ctx, card)
         assinatura = _topo_da_assinatura_do_pe(ctx, card)
@@ -468,29 +556,455 @@ def _a3(ctx):
                 continue
             caixa = _caixa_do_texto(p, m)
             fim = caixa[1] + caixa[3]
-            colado = assinatura is not None and fim > assinatura - RESPIRO_DA_ASSINATURA + TOL
+            limite = None if assinatura is None else assinatura - RESPIRO_DA_ASSINATURA
+            colado = limite is not None and fim > limite + TOL
             if colado:
                 onde = "termina a %d px da assinatura" % int(assinatura - fim) if fim <= assinatura \
                     else "desce até a altura da assinatura"
-                yield _achado("aviso", "A3", card, p,
+                yield _achado("erro", "E7", card, p,
                               "%s do %s %s (o mínimo é %d px acima dela): o texto está colado na assinatura, suba o "
-                              "bloco ou encurte." % (_maiuscula(_nome_peca(p)), _nome_card(i, card), onde, RESPIRO_DA_ASSINATURA))
+                              "bloco (o y pra %d ou menos) ou encurte."
+                              % (_maiuscula(_nome_peca(p)), _nome_card(i, card), onde, RESPIRO_DA_ASSINATURA,
+                                 math.floor(_base(p, caixa)[1] - (fim - limite) + TOL)))
             if _sangra(p):
                 continue
             faltas = _ate_as_bordas(caixa)
             fora = [n for n in range(4) if faltas[n] < margens[n] - TOL and not (colado and LADOS[n] == "embaixo")]
             if fora:
                 maior = max(margens[n] for n in fora)
-                yield _achado("aviso", "A3", card, p, "%s do %s invade a margem de %d px%s %s: recue o texto pra dentro."
+                usadas = tuple(margens[n] if n in fora else -CARD_A for n in range(4))   # só os lados que invadem
+                yield _achado("erro", "E7", card, p, "%s do %s invade a margem de %d px%s %s: %s."
                               % (_maiuscula(_nome_peca(p)), _nome_card(i, card), maior,
-                                 " (contada de dentro da moldura)" if da_moldura else "", _lista(LADOS[n] for n in fora)))
+                                 " (contada de dentro da moldura)" if da_moldura else "", _lista(LADOS[n] for n in fora),
+                                 "mude " + _lista(_onde_cabe(p, caixa, usadas))))
         for achado in _quase_encostando(ctx, i, card):
             yield achado
 
 
+def _nome_qualquer(p):
+    """O nome de qualquer peça pra mensagem, com artigo minúsculo: 'a foto x.jpg', 'o painel', 'a tarja …'."""
+    if p["tipo"] in NOMES_NA_BORDA and p["tipo"] != "desenho":
+        nome = _nome_na_borda(p)
+        return nome[:1].lower() + nome[1:]
+    if p["tipo"] == "recorte":
+        return "o recorte %s" % os.path.basename(p.get("arquivo") or "")
+    return _nome_bloco(p)
+
+
+def _painel(p):
+    """`forma ret` com cor de preenchimento: o painel, a caixa chapada. A forma fina (até FIO px num dos lados) é
+    fio, linha de diagrama: não é painel."""
+    return p["tipo"] == "forma" and p.get("forma") == "ret" and bool(p.get("cor")) and _tem_caixa(p) \
+        and min(p["l"], p["a"]) > FIO
+
+
+def _sombras(pecas):
+    """Os índices das peças que são a sombra dura de outra: a mesma forma, do mesmo tamanho, deslocada até
+    SOMBRA_DURA px e posta antes dela na lista. A sombra é efeito da caixa, não um bloco."""
+    saida = set()
+    for k, p in enumerate(pecas):
+        if not _tem_caixa(p):
+            continue
+        for q in pecas[k + 1:]:
+            if q["tipo"] == p["tipo"] and _tem_caixa(q) and abs(q["l"] - p["l"]) <= ALINHADO \
+                    and abs(q["a"] - p["a"]) <= ALINHADO and 0 < max(abs(q["x"] - p["x"]), abs(q["y"] - p["y"])) \
+                    and abs(q["x"] - p["x"]) <= SOMBRA_DURA and abs(q["y"] - p["y"]) <= SOMBRA_DURA:
+                saida.add(k)
+                break
+    return saida
+
+
+def _atras_da_moldura(ctx, card):
+    """O índice da moldura com furo (um desenho de arquivo que cobre o card): o que vem antes dela fica escondido;
+    -1 se não há."""
+    pecas = card.get("pecas", [])
+    k = [n for n, p in enumerate(pecas) if p["tipo"] == "desenho" and p.get("arquivo") and _tem_caixa(p)
+         and _cobre_o_card(_caixa_reta(p))]
+    return max(k) if k else -1
+
+
+def _bloco(ctx, card, p):
+    """(caixa, bordas) de uma peça que conta pro alinhamento, ou None. `bordas` é {"esq", "dir", "centro", "topo"}
+    só com as linhas que a peça tem de verdade: o texto alinhado à esquerda tem só a esquerda (o lado direito dele
+    é a borda irregular das linhas); a borda que toca ou passa da borda do card não é linha de alinhamento."""
+    if (p.get("rot") and abs(p["rot"]) > ROT_LEVE) or p.get("colagem") or _sangra(p):
+        return None
+    if p["tipo"] in ("texto", "tarja"):
+        m = ctx.medida(card, p)
+        if p["tipo"] == "texto":
+            if not _numero(p.get("x")) or not _numero(p.get("l")):
+                return None
+            y = m["y"] if m else p.get("y")
+            a = m["a"] if m else (p.get("a") or 0)
+            caixa = (p["x"], y if _numero(y) else 0, p["l"], a if _numero(a) else 0)
+            al = p.get("alinhamento") or "esq"
+            linhas = {"esq": ("esq",), "dir": ("dir",), "centro": ("centro",)}.get(al, ("esq",))
+        else:
+            if not m:
+                return None
+            caixa = _caixa_do_texto(p, m)
+            linhas = ("esq", "dir", "centro")
+    elif p["tipo"] in FOTOS or (p["tipo"] == "desenho") or _painel(p):
+        if not _tem_caixa(p):
+            return None
+        caixa = _caixa_reta(p)
+        if p["tipo"] == "desenho" and (_cobre_o_card(caixa) or max(p["l"], p["a"]) <= MIUDO or _logo_da_assinatura(ctx, p)):
+            return None     # o fundo desenhado, o objeto pequeno que prende uma junção e o logo (que é a assinatura)
+        linhas = ("esq", "dir", "centro")
+    else:
+        return None
+    x, y, l, a = caixa
+    bordas = {}
+    toca_esq, toca_dir = x <= TOL_BORDA, x + l >= CARD_L - TOL_BORDA
+    if "esq" in linhas and not toca_esq:
+        bordas["esq"] = x
+    if "dir" in linhas and not toca_dir:
+        bordas["dir"] = x + l
+    if "centro" in linhas and toca_esq == toca_dir:
+        bordas["centro"] = x + l / 2.0
+    if y > TOL_BORDA:
+        bordas["topo"] = y
+    return caixa, bordas
+
+
+def _contem(a, b, tol=DENTRO_DO_PAINEL):
+    """A caixa `a` contém a caixa `b` inteira (com `tol` px de folga)."""
+    return b[0] >= a[0] - tol and b[1] >= a[1] - tol and b[0] + b[2] <= a[0] + a[2] + tol \
+        and b[1] + b[3] <= a[1] + a[3] + tol
+
+
+def _lado_a_lado(a, b):
+    """Sem sobreposição na horizontal e com sobreposição na vertical."""
+    separados = a[0] + a[2] <= b[0] or b[0] + b[2] <= a[0]
+    return separados and min(a[1] + a[3], b[1] + b[3]) > max(a[1], b[1])
+
+
+VERBOS_DO_E8 = {"esq": ("começa em x", "encoste %s em x %d"), "dir": ("termina em x", "faça %s terminar em x %d"),
+                "centro": ("está centrado em x", "centralize %s em x %d"), "topo": ("começa em y", "leve %s pro y %d")}
+
+
+def _e8(ctx):
+    """Quase alinhado: dois blocos do mesmo card com a esquerda, a direita, o centro (ou o topo, lado a lado) a
+    mais de 2 e até 24 px um do outro. Designer alinha de vez ou desencontra de vez."""
+    for i, card in enumerate(ctx.cards):
+        margens, _ = _margens(ctx, card)
+        linha_da_grade = {"esq": margens[0], "dir": CARD_L - margens[2], "centro": CARD_L / 2.0, "topo": margens[1]}
+        pecas = card.get("pecas", [])
+        sombras, escondidas = _sombras(pecas), _atras_da_moldura(ctx, card)
+        blocos = []
+        for n, p in enumerate(pecas):
+            b = _bloco(ctx, card, p) if n not in sombras and n >= escondidas else None
+            if b:
+                blocos.append((p, b[0], b[1]))
+        dono = _conteineres(blocos)
+        for k, (p, cp, bp) in enumerate(blocos):
+            for j in range(k + 1, len(blocos)):
+                q, cq, bq = blocos[j]
+                if _contem(cp, cq) or _contem(cq, cp):
+                    continue        # um dentro do outro: é folga (E9), não alinhamento
+                if dono[k] != dono[j]:
+                    continue        # o que está dentro de uma caixa se alinha com o que está na mesma caixa
+                criterios = ["esq", "dir", "centro"] + (["topo"] if _lado_a_lado(cp, cq) else [])
+                difs = [(abs(bp[c] - bq[c]), c) for c in criterios if c in bp and c in bq]
+                if not difs or any(d <= ALINHADO for d, _ in difs):
+                    continue        # já alinhados por uma das linhas
+                quase = sorted((d, c) for d, c in difs if d <= QUASE_ALINHADO)
+                if not quase:
+                    continue
+                _, c = quase[0]
+                ref, mover = _referencia(c, (p, cp, bp), (q, cq, bq), linha_da_grade[c], margens)
+                diz, faz = VERBOS_DO_E8[c]
+                yield _achado("erro", "E8", card, mover[0],
+                              "%s do %s %s %d e %s em %s %d: %s (ou desencontre de vez, %d px ou mais)."
+                              % (_maiuscula(_nome_qualquer(mover[0])), _nome_card(i, card), diz, _px(mover[2][c]),
+                                 _nome_qualquer(ref[0]), "y" if c == "topo" else "x", _px(ref[2][c]),
+                                 faz % (_nome_qualquer(mover[0]), _px(ref[2][c])), DESENCONTRO))
+
+
+def _conteineres(blocos):
+    """Pra cada bloco, o índice da menor caixa (painel ou desenho) que o contém inteiro; None se está solto no card."""
+    saida = []
+    for k, (_, c, _) in enumerate(blocos):
+        donos = [(o[1][2] * o[1][3], j) for j, o in enumerate(blocos) if j != k and (_painel(o[0]) or o[0]["tipo"] == "desenho")
+                 and o[1][2] * o[1][3] > c[2] * c[3] and _contem(o[1], c)]
+        saida.append(min(donos)[1] if donos else None)
+    return saida
+
+
+def _referencia(c, a, b, linha, margens):
+    """(referência, a que se move) de um par quase alinhado pela linha `c`: fica quem está na linha da grade
+    (a margem, o centro do card); senão quem respeita a margem; senão o maior."""
+    na_linha = [x for x in (a, b) if abs(x[2][c] - linha) <= ALINHADO]
+    if len(na_linha) == 1:
+        ref = na_linha[0]
+    else:
+        dentro = [x for x in (a, b) if all(d >= margens[n] - TOL for n, d in enumerate(_ate_as_bordas(x[1])))]
+        if len(dentro) == 1:
+            ref = dentro[0]
+        else:
+            ref = max((a, b), key=lambda x: x[1][2] * x[1][3])
+    return ref, (b if ref is a else a)
+
+
+def _e9(ctx):
+    """Folga torta: o painel não abraça o conteúdo (de um lado sobra muito mais que do outro, ou quase encosta)."""
+    for i, card in enumerate(ctx.cards):
+        pecas = card.get("pecas", [])
+        sombras = _sombras(pecas)
+        for k, pn in enumerate(pecas):
+            if not _painel(pn) or pn.get("colagem") or pn.get("sangra") or abs(pn.get("rot") or 0) > ROT_LEVE \
+                    or k in sombras:
+                continue
+            caixa = (pn["x"], pn["y"], pn["l"], pn["a"])
+            if any(d <= TOL_BORDA for d in _ate_as_bordas(caixa)):
+                continue        # encosta na borda do card: é uma parte do card (o painel do card partido), não caixa
+            dentro, sem_medida = [], False
+            for q in pecas[k + 1:]:
+                b = _caixa_de_conteudo(ctx, card, q)
+                if b and _contem(caixa, b):
+                    dentro.append(b)
+                elif b is None and q["tipo"] in ("texto", "tarja") and _numero(q.get("x")) and _numero(q.get("y")) \
+                        and _contem(caixa, (q["x"], q["y"], 0, 0)):
+                    sem_medida = True       # um texto cai no painel e não foi medido: não dá pra saber a folga
+            if not dentro or sem_medida:
+                continue
+            u = _uniao(dentro)
+            esq, cima = u[0] - caixa[0], u[1] - caixa[1]
+            dir_, baixo = caixa[0] + caixa[2] - u[2], caixa[1] + caixa[3] - u[3]
+            problemas = []
+            if min(esq, dir_, cima, baixo) < FOLGA_MINIMA - TOL:
+                problemas.append("o conteúdo quase encosta na borda da caixa (folga de %d px; o mínimo é %d)"
+                                 % (_px(min(esq, dir_, cima, baixo)), FOLGA_MINIMA))
+            if abs(esq - dir_) > FOLGA_TORTA_LADOS:
+                problemas.append("sobra %d px à esquerda e %d à direita" % (_px(esq), _px(dir_)))
+            if abs(cima - baixo) > FOLGA_TORTA_ALTURA and max(cima, baixo) > FOLGA_PROPORCAO * max(min(cima, baixo), 1):
+                problemas.append("sobra %d px em cima e %d embaixo" % (_px(cima), _px(baixo)))
+            if not problemas:
+                continue
+            lado = max(FOLGA_MINIMA, _px(min(esq, dir_)))
+            alto = max(FOLGA_MINIMA, _px(cima))
+            nova = (_px(u[0] - lado), _px(u[1] - alto), _px(u[2] - u[0] + 2 * lado), _px(u[3] - u[1] + 2 * alto))
+            folga = "folga de %d nos quatro lados" % lado if lado == alto else \
+                "folga de %d dos lados e %d em cima e embaixo" % (lado, alto)
+            yield _achado("erro", "E9", card, pn,
+                          "%s do %s não abraça o que tem dentro: %s. Deixe o painel em x %d, y %d, l %d, a %d (%s)."
+                          % (_maiuscula(_nome_qualquer(pn)), _nome_card(i, card), _lista(problemas),
+                             nova[0], nova[1], nova[2], nova[3], folga))
+
+
+def _caixa_de_conteudo(ctx, card, q):
+    """A caixa de uma peça que pode estar dentro de um painel: texto pela coluna (x..x+l) e a altura medida, tarja
+    pela caixa medida, o resto pela caixa dele (sem a rotação, se é leve)."""
+    if q["tipo"] == "texto":
+        m = ctx.medida(card, q)
+        if not m or not _numero(q.get("x")) or not _numero(q.get("l")):
+            return None
+        return (q["x"], m["y"], q["l"], m["a"])
+    if q["tipo"] == "tarja":
+        m = ctx.medida(card, q)
+        return _caixa_do_texto(q, m) if m else None
+    if q["tipo"] == "forma" and not _painel(q):
+        return None         # fio, contorno, bolinha: acabamento da caixa, não conteúdo
+    return _caixa_reta(q) if _tem_caixa(q) else None
+
+
+def _eixo_da_assinatura(ctx, card, p):
+    """(x, y) de onde a assinatura encosta: a borda do lado do alinhamento (o centro, se centralizada)."""
+    m = ctx.medida(card, p) if p["tipo"] == "texto" else None
+    x, l = p.get("x"), p.get("l") or 0
+    y = m["y"] if m else p.get("y")
+    if not _numero(x) or not _numero(y):
+        return None
+    if p["tipo"] == "texto":
+        al = p.get("alinhamento") or "esq"
+        x = x + l if al == "dir" else x + l / 2.0 if al == "centro" else x
+    return (x, y)
+
+
+def _padrao(valores):
+    """O valor mais comum (dentro de 2 px); no empate, o que aparece primeiro."""
+    return max(valores, key=lambda v: (sum(1 for w in valores if abs(w - v) <= ALINHADO), -valores.index(v)))
+
+
+def _a23(ctx):
+    """Série desalinhada: o título que começa num x diferente por poucos px de um card pro outro. O padrão é o
+    valor mais comum. (A assinatura que muda de lugar é o E11.)"""
+    titulos = []
+    for i, card in enumerate(ctx.cards):
+        for p in card.get("pecas", []):
+            if p["tipo"] == "texto" and p.get("papel") == "titulo" and not _sangra(p) \
+                    and (p.get("alinhamento") or "esq") == "esq" and _numero(p.get("x")):
+                titulos.append((i, card, p, p["x"]))
+                break
+    if len(titulos) < 2:
+        return
+    padrao = _padrao([t[3] for t in titulos])
+    for i, card, p, x in titulos:
+        if ALINHADO < abs(x - padrao) <= QUASE_ALINHADO:
+            yield _achado("aviso", "A23", card, p,
+                          "%s do %s começa em x %d, e nos outros cards o título começa em x %d: use o mesmo x "
+                          "(a série se alinha numa grade só)." % (_maiuscula(_nome_peca(p)), _nome_card(i, card),
+                                                                 _px(x), _px(padrao)))
+
+
+def _e_assinatura(ctx, p):
+    """A peça assina o card: texto de papel assinatura, tarja com o texto de papel assinatura, ou o logo."""
+    if p["tipo"] in ("texto", "tarja"):
+        return _papel(p) == "assinatura"
+    return _logo_da_assinatura(ctx, p)
+
+
+def _estilo_da_assinatura(p):
+    """O que não muda na assinatura de um card pro outro: o tipo de peça e a letra (tamanho, voz, peso, caixa,
+    espaço entre letras, alinhamento). A cor pode trocar com o fundo, pra dar contraste."""
+    if p["tipo"] == "desenho":
+        return ("logo", p.get("arquivo"), p.get("l"), p.get("a"))
+    c = _campos(p)
+    trechos = tuple((tr.get("voz"), tr.get("peso"), bool(tr.get("italico"))) for tr in c.get("trechos") or [])
+    return (p["tipo"], c.get("tam"), c.get("caixa") or "normal", c.get("espaco_letras") or 0,
+            c.get("alinhamento") or "esq", trechos, p.get("cor") if p["tipo"] == "tarja" else None)
+
+
+def _e11(ctx):
+    """Assinatura fixa: o mesmo lugar (x e y), o mesmo estilo e a mesma caixa (solta no card, ou num cartão) em
+    todos os cards. Mudar de canto, entrar num cartão ou numa tarja num card só é erro."""
+    assinaturas = []
+    for i, card in enumerate(ctx.cards):
+        pecas = card.get("pecas", [])
+        for k, p in enumerate(pecas):
+            if not _e_assinatura(ctx, p):
+                continue
+            eixo = _eixo_da_assinatura(ctx, card, p)
+            if not eixo:
+                break
+            caixa = _caixa_de_conteudo(ctx, card, p) or (eixo[0], eixo[1], 0, 0)
+            num_cartao = any(_painel(q) and _contem(_caixa_reta(q), caixa) for q in pecas[:k])
+            assinaturas.append((i, card, p, eixo, _estilo_da_assinatura(p), num_cartao))
+            break
+    if len(assinaturas) < 2:
+        return
+    px = _padrao([a[3][0] for a in assinaturas])
+    py = _padrao([a[3][1] for a in assinaturas])
+    estilos = [a[4] for a in assinaturas]
+    estilo = max(estilos, key=lambda e: (estilos.count(e), -estilos.index(e)))
+    cartoes = [a[5] for a in assinaturas]
+    cartao = max(cartoes, key=lambda c: (cartoes.count(c), -cartoes.index(c)))
+    for i, card, p, (x, y), est, num_cartao in assinaturas:
+        mudou = []
+        if abs(x - px) > ALINHADO:
+            mudou.append("o x %d (nos outros, %d)" % (_px(x), _px(px)))
+        if abs(y - py) > ALINHADO:
+            mudou.append("o y %d (nos outros, %d)" % (_px(y), _px(py)))
+        if est != estilo:
+            mudou.append("o estilo (a peça, o tamanho ou a letra não são os dos outros cards)")
+        if num_cartao != cartao:
+            mudou.append("dentro de um cartão" if num_cartao else "fora do cartão em que ela fica nos outros")
+        if mudou:
+            yield _achado("erro", "E11", card, p,
+                          "A assinatura do %s mudou: %s. Ela fica igual em todos os cards: mesmo x, mesmo y, mesmo "
+                          "estilo e mesma caixa. Se falta contraste no pé, escureça a foto ali (película ou degradê), "
+                          "nunca mude a assinatura." % (_nome_card(i, card), _lista(mudou)))
+
+
+def _gira(p):
+    """A peça conta como girada pro E10 e o A24: conteúdo torto (texto, tarja, foto, vídeo, painel, desenho
+    feito em svg). Fica de fora o que a colagem montou, o objeto recortado e o elemento da marca (desenho de
+    arquivo), o fio e o giro em quartos de volta (estrutura)."""
+    if p.get("colagem") or p["tipo"] == "recorte" or (p["tipo"] == "desenho" and p.get("arquivo")):
+        return False
+    if p["tipo"] == "forma" and p.get("forma") == "linha":
+        return False
+    return True
+
+
+def _rot(p):
+    r = p.get("rot") or 0
+    return 0 if abs(r) % 90 < TOL or abs(r) % 90 > 90 - TOL else r
+
+
+def _pecas_que_giram(ctx, card):
+    """[(peça, caixa)] das peças de conteúdo do card que podem girar, com a caixa sem a rotação."""
+    pecas = card.get("pecas", [])
+    escondidas = _atras_da_moldura(ctx, card)
+    saida = []
+    for k, p in enumerate(pecas):
+        if k < escondidas or not _gira(p):
+            continue
+        caixa = _caixa_de_conteudo(ctx, card, p) if p["tipo"] in ("texto", "tarja") else \
+            (_caixa_sem_giro(p) if _tem_caixa(p) else None)
+        if caixa is None or (p["tipo"] != "texto" and _cobre_o_card(caixa)):
+            continue
+        saida.append((p, caixa))
+    return saida
+
+
+def _caixa_sem_giro(p):
+    return _caixa_reta(dict(p, rot=0))
+
+
+def _e10(ctx):
+    """Peças que se sobrepõem com inclinações diferentes: o grupo que gira, gira junto, com o mesmo `rot`."""
+    for i, card in enumerate(ctx.cards):
+        itens = _pecas_que_giram(ctx, card)
+        for k, (p, a) in enumerate(itens):
+            for q, b in itens[k + 1:]:
+                if abs(_rot(p) - _rot(q)) <= TOL or geometria.intersecao(a, b) <= 0:
+                    continue
+                yield _achado("erro", "E10", card, q,
+                              "%s do %s (%s) pisa n%s (%s): peças que se sobrepõem giram juntas, com o mesmo "
+                              "`rot`, ou ficam as duas retas. Mude o `rot` dela pra %s."
+                              % (_maiuscula(_nome_qualquer(q)), _nome_card(i, card), _giro(q),
+                                 _nome_qualquer(p), _giro(p), _g(_rot(p))))
+
+
+def _giro(p):
+    return ("girad%s %s graus" % (_genero(p), _g(_rot(p)))) if _rot(p) else "ret" + _genero(p)
+
+
+def _genero(p):
+    return "a" if _nome_qualquer(p).startswith("a ") else "o"
+
+
+def _g(v):
+    return ("%.1f" % v).rstrip("0").rstrip(".").replace(".", ",")
+
+
+_PEDE_GIRO = re.compile(r"girad|tort[oa]|inclinad|colagem", re.I)
+
+
+def marca_pede_giro(m):
+    """A marca pede peça girada: `enfeite` `enfeitado` (regra 21) ou um recado nas `observacoes` ("etiquetas
+    tortas", "peças giradas", "colagem")."""
+    m = m or {}
+    obs = m.get("observacoes")
+    return m.get("enfeite") == "enfeitado" or \
+        any(isinstance(o, str) and _PEDE_GIRO.search(o) for o in (obs if isinstance(obs, list) else []))
+
+
+def _a24(ctx):
+    """Rotação demais: mais de uma peça girada num card, ou peça girada em mais de dois cards, na marca que não
+    pede peça torta."""
+    if marca_pede_giro(ctx.marca):
+        return
+    com_giro = []
+    for i, card in enumerate(ctx.cards):
+        giradas = [p for p, _ in _pecas_que_giram(ctx, card) if _rot(p)]
+        if giradas:
+            com_giro.append((i, card))
+        if len(giradas) > 1:
+            yield _achado("aviso", "A24", card, giradas[0],
+                          "O %s tem %d peças giradas: gire só com pedido ou quando a marca tem isso; orgânico não é "
+                          "girar (o orgânico vem da foto e da montagem, com tudo bem alinhado)."
+                          % (_nome_card(i, card), len(giradas)))
+    if len(com_giro) > 2:
+        yield _achado("aviso", "A24", com_giro[0][1], None,
+                      "Os cards %s têm peça girada: gire só com pedido ou quando a marca tem isso; orgânico não é "
+                      "girar." % _lista(i + 1 for i, _ in com_giro))
+
+
 def guias(projeto, medidas=None):
     """{card_id: {"margens": [esq, cima, dir, baixo], "assinatura": y | None}}: as linhas que a tela desenha por
-    cima do card. A mesma conta do A3: as margens da marca (ou de dentro da moldura) e, se há assinatura no pé,
+    cima do card. A mesma conta do E7: as margens da marca (ou de dentro da moldura) e, se há assinatura no pé,
     o y até onde um texto pode descer (o topo dela menos RESPIRO_DA_ASSINATURA)."""
     ctx = _Ctx(projeto, medidas, {}, {})
     saida = {}
@@ -978,12 +1492,13 @@ def _a22(ctx):
                           "as etiquetas e as fotos." % _nome_card(i, card))
 
 
-REGRAS = [_e1, _e2, _e3, _a1, _a2, _a3, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12, _a13, _a14, _a15,
-          _a16, _a17, _a18, _a19, _a20, _a21, _a22]
+REGRAS = [_e1, _e2, _e3, _e7, _e8, _e9, _e10, _e11, _a1, _a2, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12,
+          _a13, _a14, _a15, _a16, _a17, _a18, _a19, _a20, _a21, _a22, _a23, _a24]
 
-# Só três regras barram (erro): texto em cima do rosto, letra de corpo pequena demais e pouco contraste. As outras
-# que já foram erro viraram aviso com código novo; quem citava o antigo acha aqui o novo (e em regras.md).
-ANTIGOS = {"E4": "A16", "E5": "A17", "E6": "A18"}
+# Só oito regras barram (erro): texto em cima do rosto, letra de corpo pequena demais, pouco contraste, margem,
+# quase alinhado, folga torta, peças sobrepostas giradas cada uma de um jeito e a assinatura que muda de lugar. Os códigos que mudaram de nome (erro que virou aviso, e o aviso da margem que virou
+# erro) ficam aqui: quem citava o antigo acha o novo (e em regras.md).
+ANTIGOS = {"E4": "A16", "E5": "A17", "E6": "A18", "A3": "E7"}
 
 
 def regras(projeto, medidas, analises, fundos, fotos=None, adesivos=None):
