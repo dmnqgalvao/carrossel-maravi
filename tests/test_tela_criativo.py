@@ -104,6 +104,8 @@ def test_gostei_grava_marca_e_desmarca(tela, dados):
     p.locator("#gosto-nota").fill("pensando melhor, apagado")
     p.locator("#gosto-nota").press("Enter")
     esperar(lambda: (gosto.do_projeto(t.pasta).get("c2") or {}).get("nota") == "pensando melhor, apagado")
+    # o clique que desmarca só desmarca se a tela já mostra o não gostei apertado (no CI lento, ela demora)
+    esperar(lambda: _pressionado(p, "nao-gostei") and not _pressionado(p, "gostei"))
     p.locator("#nao-gostei").click()
     esperar(lambda: gosto.do_projeto(t.pasta) == {})
     esperar(lambda: not _pressionado(p, "nao-gostei"))
