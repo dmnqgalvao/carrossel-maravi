@@ -29,6 +29,17 @@ O `conferir` diz que nada quebrou. Esta revisão diz se está bom. Ela vem depoi
 
 Os números apontam; quem decide é o olho. Um número fora da faixa com motivo fica, e o motivo vai numa linha.
 
+## Acabamento de revista
+
+Depois do checklist, passe o olho no acabamento. É o que separa um card certo de um card de revista:
+
+- **Título em bloco.** As linhas do título grande têm larguras parecidas e nenhuma palavra fica sozinha na última; entrelinha apertada (0,88 a 0,95) e letras juntas. Quebre a linha com `\n` até o bloco fechar.
+- **Destaque que pega a oração.** O marca-texto ou o negrito vai na frase inteira que importa, não numa palavra solta; no máximo dois por card, e de cores diferentes quando são dois.
+- **Mídia em grupo.** Duas a quatro mídias numa faixa que enche a largura, de tamanhos um pouco diferentes e pisando uma na outra (`faixa-de-midias`), seguram mais que uma foto pequena perdida no card.
+- **Miúdos nas junções.** Se a marca tem elementos pequenos (estrela, clipe, cursor, adesivo), eles prendem os cantos dos blocos (o canto do título, o canto da foto, metade pra fora), de 60 a 120 px, de 4 a 8 por card. Nunca em cima do texto nem soltos no meio do vazio pra tapar buraco. Objeto grande, só um por card, e ele conta o assunto.
+- **Ordem das faixas.** Título, mídia e texto mudam de ordem de um card pro outro (título, mídia, texto; mídia no topo, depois título e texto; título e texto numa coluna, mídia na outra; zigue-zague). Dois vizinhos na mesma ordem é o "arranjo repetido" de outro jeito.
+- **Até o pé.** O último bloco termina perto da margem de baixo. Um vazio grande embaixo, sem motivo, é card inacabado: aumente a mídia ou a letra, ou desça o bloco.
+
 ## Exemplo inventado
 
 Carrossel de uma padaria, 6 cards, ideia "o pão inteiro que vai sendo fatiado". A revisão achou: capa a 1/6 com 22 px (lê), escala 3,1×; cards 3 e 4 com o mesmo arranjo; o fecho sem a ideia. Card mais fraco: o 4, que repetia o 3 e tinha o pão pequeno num canto. Mudou: o 4 virou a fatia recortada saltando por cima do título, e o fecho ganhou o pão todo fatiado na tábua. Pra pessoa: "na revisão, o card 4 deixou de repetir o 3 e o fecho fecha a história do pão".

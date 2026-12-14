@@ -338,7 +338,7 @@ Como usar:
 
 **Foto:** o recorte sai da foto inteira (o motor gera na primeira vez que desenha, e demora um pouco por foto). Foto de pessoa nítida, sem cabelo solto contra fundo parecido, que denuncia o recorte; o `enq` escolhe o pedaço do corpo que aparece.
 
-**O que varia:** o lado da pessoa (o título vai pro lado oposto); duas pessoas lado a lado; no fecho, o recorte subindo de baixo, com a chamada em cima.
+**O que varia:** o lado da pessoa (o título vai pro lado oposto); duas pessoas lado a lado; três pessoas em grupo, sobrepostas em profundidade (a da frente maior), saindo pela base e ocupando o terço de baixo de uma coluna, com o texto na outra (cada uma é uma peça `recorte`, de foto nítida e boa resolução: pessoa recortada pequena e borrada denuncia); no fecho, o recorte subindo de baixo, com a chamada em cima.
 
 **Erro comum:** usar como capa padrão (a primeira opção continua sendo a foto cheia); pessoa boiando no meio do card (o recorte sai por uma borda); o título inteiro atrás da pessoa.
 
@@ -370,3 +370,87 @@ Como usar:
 **Erro comum:** mais de 6 peças, que vira bagunça; todas do mesmo tamanho e no mesmo ângulo, que vira grade torta; texto por cima da colagem; enfeite de scrapbook sem a marca pedir; colagem em todo card.
 
 **Quanto cabe:** um título de 3 a 8 palavras, ou um título e uma frase.
+
+## faixa-de-midias
+
+**Quando:** variação de `prova` (grave esse `tipo`): duas a quatro mídias que provam a mesma coisa juntas (prints de comentário, posts de outras marcas, telas de um app, fotos de um mesmo evento) e que não precisam ser lidas uma a uma, letra por letra. É o card "evidência": título, a faixa de mídias e o texto que explica, tudo no mesmo eixo.
+
+**Montagem:** fundo de cor clara. Título centralizado no alto (`y` 130). Embaixo dele, uma faixa de mídias que vai de margem a margem: tamanhos um pouco diferentes, o topo quase alinhado (variação de até 30 px), cada uma pisando uns 18 px na vizinha, e a do meio por último na lista, pra ficar na frente. As das pontas podem girar de 1 a 3 graus pra fora; a do meio fica reta. O texto do corpo vem centralizado, de largura cheia, a uns 60 px do pé da mídia mais baixa.
+
+```json
+{"papel": "meio", "tipo": "prova", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "texto", "x": 108, "y": 130, "l": 864, "tam": 100, "papel": "titulo", "alinhamento": "centro", "entrelinha": 0.92, "trechos": [{"t": "Três padarias\nfizeram igual", "voz": "grita", "cor": "texto_escuro"}]},
+  {"tipo": "foto", "x": 116, "y": 402, "l": 292, "a": 500, "rot": -2, "raio": 16, "arquivo": "fotos/print-um.jpg"},
+  {"tipo": "foto", "x": 664, "y": 414, "l": 292, "a": 470, "rot": 2, "raio": 16, "arquivo": "fotos/print-tres.jpg"},
+  {"tipo": "foto", "x": 390, "y": 384, "l": 300, "a": 560, "raio": 16, "arquivo": "fotos/print-dois.jpg"},
+  {"tipo": "texto", "x": 108, "y": 1010, "l": 864, "tam": 44, "papel": "corpo", "alinhamento": "centro", "entrelinha": 1.3, "trechos": [{"t": "Nenhuma delas baixou o preço. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Todas passaram a mostrar a fornada da manhã.", "voz": "conversa", "peso": 700, "cor": "texto_escuro", "marca_texto": "acento"}]}
+ ]}
+```
+
+**Texto:** título de 80 a 110, em 2 ou 3 linhas de largura parecida, entrelinha apertada (0,9 a 0,95); corpo de 40 a 44, centralizado, com no máximo um trecho em marca-texto, e a oração inteira, não uma palavra.
+
+**Foto:** prints e telas inteiros, na proporção deles (a caixa segue a mídia), com cantos arredondados (`raio` 12 a 20). Tudo da mesma natureza: três prints, ou três fotos. Uma etiqueta pequena com a fonte (o @ ou o nome) pode encostar na borda de baixo de uma delas, numa tarja de `detalhe`; nas três vira ruído.
+
+**O que varia:** duas mídias grandes em vez de três; quatro, em duas alturas; a faixa sangrando no topo do card, com o título e o texto embaixo; a mídia dentro do objeto do conceito (a tela de uma TV, de um celular), quando a marca tem essa moldura (`cm furo`).
+
+**Erro comum:** mídias do mesmo tamanho, enfileiradas certinhas, que viram grade de galeria; faixa que não enche a largura e deixa buraco dos lados; mais de quatro, que obriga a letra dos prints a ficar ilegível; texto por cima das mídias.
+
+**Quanto cabe:** título de 3 a 7 palavras e um corpo de 15 a 30.
+
+## janela-de-programa
+
+**Quando:** variação de `lista-no-card` (grave esse `tipo`): uma lista curta (de 3 a 6 itens) ou um "o que vai onde" que fica melhor dentro de uma moldura de interface, como uma janela de computador ou um bloco de notas. Combina com copy de bastidor, rotina, checklist, "o que tem na minha pasta". Uma por carrossel.
+
+**Montagem:** fundo de cor (a de acento, ou uma cor da marca). Por cima, uma janela clara de cantos arredondados com traço fino escuro, ocupando quase o card todo dentro da margem. No alto da janela, a barra: três bolinhas pequenas à esquerda e um fio que separa a barra do conteúdo. Dentro, o título e a lista, a uns 48 px da borda da janela.
+
+```json
+{"papel": "meio", "tipo": "lista-no-card", "fundo": {"tipo": "cor", "cor": "acento"},
+ "pecas": [
+  {"tipo": "forma", "forma": "ret", "x": 108, "y": 160, "l": 864, "a": 960, "cor": "fundo_claro", "contorno": {"cor": "texto_escuro", "esp": 3}, "raio": 24},
+  {"tipo": "forma", "forma": "elipse", "x": 144, "y": 196, "l": 22, "a": 22, "contorno": {"cor": "texto_escuro", "esp": 3}},
+  {"tipo": "forma", "forma": "elipse", "x": 180, "y": 196, "l": 22, "a": 22, "contorno": {"cor": "texto_escuro", "esp": 3}},
+  {"tipo": "forma", "forma": "elipse", "x": 216, "y": 196, "l": 22, "a": 22, "contorno": {"cor": "texto_escuro", "esp": 3}},
+  {"tipo": "forma", "forma": "linha", "x": 108, "y": 252, "l": 864, "a": 0, "contorno": {"cor": "texto_escuro", "esp": 3}},
+  {"tipo": "texto", "x": 156, "y": 300, "l": 768, "tam": 96, "papel": "titulo", "entrelinha": 0.92, "trechos": [{"t": "O que vai na\nmala da feira", "voz": "grita", "cor": "texto_escuro"}]},
+  {"tipo": "texto", "x": 156, "y": 560, "l": 768, "tam": 48, "papel": "corpo", "entrelinha": 1.75, "trechos": [{"t": "1. ", "voz": "grita", "cor": "texto_escuro"}, {"t": "Toalha de linho pra forrar a mesa\n", "voz": "conversa", "cor": "texto_escuro"}, {"t": "2. ", "voz": "grita", "cor": "texto_escuro"}, {"t": "Os potes já com etiqueta\n", "voz": "conversa", "cor": "texto_escuro"}, {"t": "3. ", "voz": "grita", "cor": "texto_escuro"}, {"t": "Troco em moeda, sempre\n", "voz": "conversa", "cor": "texto_escuro"}, {"t": "4. ", "voz": "grita", "cor": "texto_escuro"}, {"t": "Uma placa com o preço grande\n", "voz": "conversa", "cor": "texto_escuro"}, {"t": "5. ", "voz": "grita", "cor": "texto_escuro"}, {"t": "Amostra pra quem passa", "voz": "conversa", "cor": "texto_escuro"}]}
+ ]}
+```
+
+**Texto:** título de 72 a 90, em duas linhas; os itens de 44 a 52, um por linha, com o número na voz que grita e o resto na que conversa. Entrelinha de 1,6 pra cima: a lista respira dentro da janela.
+
+**Foto:** não precisa. Se tiver, uma foto pequena dentro da janela, ao lado dos itens (coluna de uns 40%), ou um print no lugar da lista.
+
+**O que varia:** a barra em cor da marca (uma `ret` cheia no alto, antes do fio); a janela menor, deixando a cor do fundo aparecer embaixo com uma frase solta; duas janelas sobrepostas e levemente giradas pra "o que vai onde" (uma por lugar); a janela com "×  −  +" escrito em `detalhe` no lugar das bolinhas.
+
+**Erro comum:** janela em todo card (é um momento, não a moldura do carrossel); traço grosso; itens longos que quebram em duas linhas e bagunçam a lista; texto encostando na borda da janela.
+
+**Quanto cabe:** de 3 a 6 itens de até 7 palavras.
+
+## citacao-com-avatar
+
+**Quando:** variação de `prova` (grave esse `tipo`): um depoimento, uma fala de cliente, de especialista ou de quem viveu a história, que precisa ter dono. A citação é o card. Só quando a pessoa deu a fala e existe foto dela (ou um avatar que ela usa).
+
+**Montagem:** fundo claro. Uma caixa de cor da marca, de cantos arredondados e traço fino, com uma sombra dura (a mesma caixa, escura, deslocada uns 16 px pra baixo e pra direita, antes dela na lista). A foto da pessoa, redonda, pisa metade pra fora da borda de cima da caixa, no centro. A fala vai centralizada dentro da caixa; o nome, numa pílula escura presa na borda de baixo. Uma linha de contexto embaixo, fora da caixa.
+
+```json
+{"papel": "meio", "tipo": "prova", "fundo": {"tipo": "cor", "cor": "fundo_claro"},
+ "pecas": [
+  {"tipo": "forma", "forma": "ret", "x": 140, "y": 356, "l": 816, "a": 560, "cor": "texto_escuro", "raio": 28},
+  {"tipo": "forma", "forma": "ret", "x": 124, "y": 340, "l": 816, "a": 560, "cor": "acento", "contorno": {"cor": "texto_escuro", "esp": 3}, "raio": 28},
+  {"tipo": "foto", "x": 442, "y": 240, "l": 196, "a": 196, "raio": 98, "arquivo": "fotos/cliente.jpg", "enq": {"x": 0.5, "y": 0.35, "zoom": 1.4}},
+  {"tipo": "texto", "x": 180, "y": 490, "l": 704, "tam": 64, "papel": "titulo", "alinhamento": "centro", "entrelinha": 1.15, "trechos": [{"t": "“Eu achava que era o preço. ", "voz": "conversa", "cor": "texto_escuro"}, {"t": "Era a foto do pão", "voz": "conversa", "peso": 700, "cor": "texto_escuro"}, {"t": " que ninguém via.”", "voz": "conversa", "cor": "texto_escuro"}]},
+  {"tipo": "tarja", "x": 532, "y": 874, "ancora": "centro", "cor": "texto_escuro", "raio": 40, "pad": {"x": 28, "y": 12}, "texto": {"tam": 30, "papel": "detalhe", "caixa": "alta", "espaco_letras": 0.08, "trechos": [{"t": "Rita, padaria de bairro", "voz": "conversa", "cor": "texto_claro"}]}},
+  {"tipo": "texto", "x": 108, "y": 1000, "l": 864, "tam": 44, "papel": "corpo", "alinhamento": "centro", "entrelinha": 1.3, "trechos": [{"t": "Três meses depois, a fornada da manhã acaba antes das nove.", "voz": "conversa", "cor": "texto_escuro"}]}
+ ]}
+```
+
+**Texto:** a fala de 56 a 68, centralizada, com o pedaço que importa em negrito (não em outra cor: a caixa já é a cor); o nome de 26 a 32 em caixa alta, aberto; o contexto de 38 a 42.
+
+**Foto:** o rosto da pessoa, recortado em círculo pelo `raio` (metade do lado), com o `enq` e o `zoom` no rosto. Sem rosto, sem esta forma: a citação vira `frase-de-efeito` com o nome embaixo.
+
+**O que varia:** a caixa com traço pontilhado em vez de sombra; duas falas curtas, em duas caixas menores, desencontradas; a foto num canto da caixa em vez do centro; a fala sem caixa, grande, com aspas gigantes da cor de acento.
+
+**Erro comum:** fala longa (passou de 30 palavras, é um parágrafo, não uma citação); foto sem rosto ou pequena demais pra reconhecer; sombra macia e borrada, que tira o ar de recorte; nome inventado ou fala que a pessoa não disse.
+
+**Quanto cabe:** fala de 8 a 25 palavras e uma linha de contexto.
