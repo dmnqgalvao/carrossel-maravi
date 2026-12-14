@@ -285,8 +285,12 @@ def test_e7_margem():
     assert "E7" in ids(regras_de([card([txt()])], [med("p1", x=40)]))
     assert "E7" in ids(regras_de([card([txt()])], [med("p1", x=108, l=900)]))
     assert "E7" not in ids(regras_de([card([txt()])], [med("p1", x=108, l=864)]))
-    assert "E7" not in ids(regras_de([card([txt(papel="assinatura")])], [med("p1", x=40)]))
-    assert "E7" not in ids(regras_de([card([txt(sangra=True)])], [med("p1", x=40)]))
+    # a assinatura respeita a margem dos lados (o cabeçalho em x 40 é pego); sangrando de verdade, passa
+    assert "E7" in ids(regras_de([card([txt(papel="assinatura", x=40)])], [med("p1", x=40)]))
+    assert "E7" not in ids(regras_de([card([txt(sangra=True, x=-20)])], [med("p1", x=-20)]))
+    # `sangra` no meio do card não vale: é o E7 dele
+    (a,) = _e7([txt(sangra=True, x=40)], [med("p1", x=40)])
+    assert "marcou `sangra` mas não encosta na borda" in a["msg"] and "o x pra 0" in a["msg"]
 
 
 @pytest.mark.parametrize("y, a, lado", [
@@ -304,8 +308,10 @@ def test_e7_a_margem_vale_em_cima_e_embaixo(y, a, lado):
         (achado,) = achados
         assert achado["nivel"] == "erro" and achado["peca"] == "p1" and "margem de 108 px" in achado["msg"]
         assert lado in achado["msg"] and "olá mundo" in achado["msg"]
-    assert _e7([txt(sangra=True)], [med("p1", y=y, a=a)]) == []          # o que sangra de propósito não conta
-    assert _e7([txt(papel="assinatura")], [med("p1", y=y, a=a)]) == []   # nem a assinatura
+    # o que sangra de propósito (encostando na borda) não conta; o `sangra` solto é o E7 dele
+    assert _e7([txt(sangra=True)], [med("p1", y=0, a=a)]) == []
+    assert all("marcou `sangra`" in a["msg"] for a in _e7([txt(sangra=True)], [med("p1", y=y, a=a)]))
+    assert _e7([txt(papel="assinatura")], [med("p1", y=y, a=a)]) == []   # nem a assinatura, em cima e embaixo
 
 
 def test_e7_a_margem_e_a_da_marca():
@@ -327,7 +333,7 @@ def test_e7_tarja_tambem_respeita_a_margem():
     for x, y, lado in ((84, 400, "à esquerda"), (108, 48, "em cima"), (700, 400, "à direita"), (108, 1160, "embaixo")):
         (a,) = _e7([_tarja()], [med("t1", x=x, y=y, l=300, a=90)])
         assert lado in a["msg"] and "tarja" in a["msg"]
-    assert _e7([_tarja(sangra=True)], [med("t1", x=84, y=48, l=300, a=90)]) == []
+    assert _e7([_tarja(sangra=True)], [med("t1", x=-10, y=48, l=300, a=90)]) == []
 
 
 def test_e7_tarja_levemente_torta_conta_pela_caixa_sem_a_rotacao():
@@ -535,8 +541,8 @@ def test_e7_a_mensagem_da_o_numero_que_resolve():
     # painel a 50 px da borda: o número que recua e o que encosta
     (a,) = _e7([_painel(x=50, y=200, l=400, a=500)])
     assert "o x pra 108" in a["msg"] and "o x pra 0" in a["msg"]
-    (a,) = _e7([_painel(x=600, y=200, l=430, a=500)])                            # a 50 px da direita
-    assert "a largura pra 372" in a["msg"] and "a largura pra 480" in a["msg"]
+    (a,) = _e7([_painel(x=600, y=200, l=430, a=500)])                            # a 50 px da direita: anda
+    assert "(o x pra 542)" in a["msg"] and "(o x pra 650)" in a["msg"]
 
 
 def test_e7_sangra_vale_em_foto_desenho_forma_video_e_tarja():
@@ -544,10 +550,11 @@ def test_e7_sangra_vale_em_foto_desenho_forma_video_e_tarja():
     video = {"id": "v1", "tipo": "video", "arquivo": "fotos/x.mp4", "x": 50, "y": 200, "l": 400, "a": 500}
     for peca in (_foto(x=50), _elemento(x=50), _painel(x=50, y=200, l=400, a=500), video):
         assert _e7([peca]), peca["tipo"]
-        assert _e7([dict(peca, sangra=True)]) == [], peca["tipo"]
-    medida = [med("t1", x=40, y=30, l=300, a=60)]
-    assert _e7([_tarja(x=40, y=30)], medida)
-    assert _e7([_tarja(x=40, y=30, sangra=True)], medida) == []
+        assert _e7([dict(peca, x=0, sangra=True)]) == [], peca["tipo"]
+        (a,) = _e7([dict(peca, sangra=True)])           # marcou, mas está a 50 px: não sangra
+        assert "marcou `sangra` mas não encosta na borda (está a 50 px à esquerda)" in a["msg"], peca["tipo"]
+    assert _e7([_tarja(x=40, y=30)], [med("t1", x=40, y=30, l=300, a=60)])
+    assert _e7([_tarja(x=0, y=30, sangra=True)], [med("t1", x=0, y=30, l=300, a=60)]) == []
 
 
 def test_sangra_valida_nas_pecas_sem_texto():
@@ -575,7 +582,7 @@ def _e8(pecas, medidas=(), marca=None, **kw):
     return [a for a in regras_de([card(pecas, **kw)], medidas, marca=marca) if a["regra"] == "E8"]
 
 
-@pytest.mark.parametrize("dx, barra", [(0, False), (2, False), (3, True), (10, True), (20, True), (21, False),
+@pytest.mark.parametrize("dx, barra", [(0, False), (2, False), (3, True), (10, True), (20, True), (23, True),
                                        (24, False), (40, False)])
 def test_e8_esquerdas_quase_alinhadas(dx, barra):
     pecas = [txt(x=108, y=200), _tarja(x=108 + dx, y=600)]
@@ -605,7 +612,9 @@ def test_e8_girada_e_uma_dentro_da_outra_nao_contam():
     # o texto dentro do painel: é folga (E9), não alinhamento
     assert _e8([_painel(x=108, y=500, l=600, a=300), txt(x=130, y=520, l=500)], [med("p1", x=130, y=520, l=500)]) == []
     # sangra e colagem ficam de fora
-    assert _e8([txt(x=108, y=200), _foto(x=118, y=600, sangra=True)], [med("p1", x=108, y=200)]) == []
+    assert _e8([txt(x=108, y=200), _foto(x=-20, y=600, l=600, sangra=True)], [med("p1", x=108, y=200)]) == []
+    # `sangra` que não encosta na borda não vale: a foto conta
+    assert _e8([txt(x=108, y=200), _foto(x=118, y=600, sangra=True)], [med("p1", x=108, y=200)])
     assert _e8([txt(x=108, y=200), _foto(x=118, y=600, colagem=True)], [med("p1", x=108, y=200)]) == []
 
 
@@ -644,14 +653,14 @@ def _e9(pecas, medidas=(), **kw):
 
 def test_e9_folga_torta_dos_lados():
     # painel 600 de largura, texto de 500 com 24 de folga à esquerda e 76 à direita
-    pecas = [_painel(x=200, y=300, l=600, a=300), txt(x=224, y=340, l=500)]
+    pecas = [_painel(x=200, y=300, l=600, a=300), txt(x=224, y=340, l=500, entrelinha=1)]
     (a,) = _e9(pecas, [med("p1", x=224, y=340, l=500, a=220)])
     assert a["nivel"] == "erro" and a["peca"] == "pn" and "24 px à esquerda e 76 à direita" in a["msg"]
     assert "x 200, y 300, l 548, a 300 (folga de 24 dos lados e 40 em cima e embaixo)" in a["msg"]
 
 
 def test_e9_folga_torta_em_cima_e_embaixo():
-    pecas = [_painel(x=200, y=300, l=600, a=433), txt(x=240, y=340, l=520)]
+    pecas = [_painel(x=200, y=300, l=600, a=433), txt(x=240, y=340, l=520, entrelinha=1)]
     (a,) = _e9(pecas, [med("p1", x=240, y=340, l=520, a=200)])                 # 40 em cima, 193 embaixo
     assert "40 px em cima e 193 embaixo" in a["msg"] and "a 280" in a["msg"] and "folga de 40 nos quatro lados" in a["msg"]
 
@@ -1491,3 +1500,155 @@ def test_a13_video_acima_de_60_s_depois_do_corte():
     # fundo de vídeo, e fim depois do fim do vídeo vale o fim do vídeo
     assert "A13" in ids(regras_de([card([], fundo=dict(VIDEO, inicio=5, fim=999))], [], longo))
     assert "A13" not in ids(regras_de([card([peca])], [], {}))       # sem análise, sem duração: não diz nada
+
+
+# ---------------------------------------------------------------- correções da revisão (alinhamento)
+
+def _numeros(trecho):
+    """{'x': 108, 'largura': 402, …} dos 'o x pra N', 'a largura pra N' de um trecho de mensagem."""
+    nomes = {"x": "x", "y": "y", "largura": "l", "altura": "a"}
+    return {nomes[k]: int(v) for k, v in re.findall(r"(?:o|a) (x|y|largura|altura) pra (-?\d+)", trecho)}
+
+
+def test_e7_os_dois_lados_do_eixo_juntos_e_os_numeros_resolvem():
+    """Foto a 90 px em cima, embaixo e à direita (margem 108): a altura sai dos dois lados juntos (1134, não
+    1152), e sangrar leva até 1350. Aplicar os números da mensagem e conferir de novo dá zero."""
+    foto = _foto(x=570, y=90, l=420, a=1170)
+    (a,) = _e7([foto])
+    recua = _numeros(a["msg"].split("recue")[1].split("ou sangre")[0])
+    sangra = _numeros(a["msg"].split("ou sangre")[1])
+    assert recua["y"] == 108 and recua["a"] == 1134, a["msg"]
+    assert sangra["y"] == 0 and sangra["a"] == 1350, a["msg"]
+    assert _e7([dict(foto, **recua)]) == []
+    assert _e7([dict(foto, **sangra)]) == []
+    # o desenho editorial com a sombra assada: a folga da sombra vai junto nos números
+    for x in (30, 60, 100):
+        el = _elemento(x=x, y=300, l=300, a=300)
+        (a,) = _e7([el])
+        assert _e7([dict(el, **_numeros(a["msg"].split("recue")[1].split("ou sangre")[0]))]) == []
+        assert _e7([dict(el, **_numeros(a["msg"].split("ou sangre")[1]))]) == []
+
+
+def test_e7_tarja_mais_larga_que_a_area_segura():
+    (a,) = _e7([_tarja(x=100)], [med("t1", x=100, y=400, l=900, a=90)])
+    assert "a largura da tarja (`l` 864" in a["msg"] and "texto mais curto" in a["msg"] and "x pra -" not in a["msg"]
+    (a,) = _e7([_tarja(x=-1)], [med("t1", x=-1, y=400, l=950, a=90)])
+    assert "x pra -" not in a["msg"] and "`l` 864" in a["msg"]
+
+
+def test_e7_texto_levemente_girado_conta_sem_a_rotacao():
+    """Texto de 3 graus encostado na margem: a ponta girada não invade (como na tarja)."""
+    g = geometria.caixa_girada(108, 300, 400, 100, 108 + 200, 300 + 50, 3)
+    m = med("p1", x=g[0], y=g[1], l=g[2], a=g[3], largura=400, altura=100)
+    assert g[0] < 106 and _e7([txt(x=108, y=300, l=400, rot=3)], [m]) == []
+    # torto de verdade conta pela caixa que ocupa
+    g = geometria.caixa_girada(108, 300, 400, 100, 308, 350, 20)
+    assert _e7([txt(x=108, y=300, l=400, rot=20)], [med("p1", x=g[0], y=g[1], l=g[2], a=g[3], largura=400, altura=100)])
+
+
+def test_e7_assinatura_respeita_a_margem_dos_lados():
+    """O texto da assinatura e o logo: margem da esquerda e da direita (o cabeçalho em x 60 é pego), livres em
+    cima e embaixo (o pé e o cabeçalho vivem na faixa da margem); `sangra` é a saída."""
+    marca = {"margem": 90}
+    (a,) = _e7([txt(papel="assinatura", x=60, y=40, l=300)], [med("p1", x=60, y=40, l=200, a=26)], marca=marca)
+    assert "à esquerda" in a["msg"] and "o x pra 90" in a["msg"] and "em cima" not in a["msg"] and "sangra" in a["msg"]
+    assert _e7([txt(papel="assinatura", x=90, y=1300, l=300)], [med("p1", x=90, y=1300, l=200, a=26)], marca=marca) == []
+    assert _e7([txt(papel="assinatura", x=0, y=40, l=300, sangra=True)], [med("p1", x=0, y=40, l=200, a=26)]) == []
+    logo = {"assinatura": {"tipo": "logo", "posicao": "inf_dir", "arquivo": "marca/logo.png"}}
+    peca = {"id": "lg", "tipo": "desenho", "arquivo": "marca/logo.png", "x": 960, "y": 1270, "l": 100, "a": 40}
+    (a,) = _e7([peca], marca=logo)
+    assert "à direita" in a["msg"] and "o x pra 872" in a["msg"]
+    assert _e7([dict(peca, x=872)], marca=logo) == []
+
+
+def test_e8_faixa_de_3_a_23():
+    assert conferir.ALINHADO == 2 and conferir.QUASE_ALINHADO == 23 and conferir.DESENCONTRO == 24
+
+
+def test_e8_topo_de_textos_de_tamanho_diferente_nao_conta():
+    numero = txt(id="n", t="1", tam=120, x=108, y=300, l=80)
+    item = txt(id="i", t="Primeiro item", tam=40, x=220, y=312, l=600)
+    medidas = [med("n", x=108, y=300, l=60, a=140), med("i", x=220, y=312, l=400, a=48)]
+    assert _e8([numero, item], medidas) == []
+    # do mesmo tamanho, o topo conta
+    (a,) = _e8([dict(numero, tam=40), item], medidas)
+    assert "começa em y" in a["msg"]
+
+
+def test_e8_tarja_com_ancora_diz_o_x_dela():
+    pecas = [txt(x=108, y=200, l=864), _tarja(x=183, y=500, ancora="centro")]
+    (a,) = _e8(pecas, [med("p1", x=108, y=200, l=864), med("t1", x=120, y=500, l=126, a=60)])
+    assert "começa em x 120" in a["msg"] and "em x 108" in a["msg"] and "(o x dela pra 171)" in a["msg"]
+
+
+def test_e8_genero_e_empate():
+    # a foto (menor) anda: "a foto … está centrada"
+    pecas = [txt(x=330, y=200, l=420, alinhamento="centro"), _foto(x=350, y=700, l=400, a=300)]
+    (a,) = _e8(pecas, [med("p1", x=400, y=200, l=280, a=400)])
+    assert "A foto x.jpg do card 1 (meio) está centrada em x 550" in a["msg"], a["msg"]
+    # esquerda, direita e centro a 10 px: fica a esquerda
+    pecas = [_painel(x=300, y=200, l=300, a=200), _foto(x=310, y=600, l=300, a=300)]
+    (a,) = _e8(pecas)
+    assert "começa em x" in a["msg"]
+
+
+def test_sombra_dura_de_qualquer_peca_fica_fora_do_e8_e_do_e9():
+    placa = _painel(id="pl", x=120, y=320, l=400, a=500)
+    foto = _foto(x=108, y=300, l=400, a=500)
+    texto = txt(x=108, y=900, l=400)
+    assert _e8([placa, foto, texto], [med("p1", x=108, y=900, l=400)]) == []
+    # a placa um tiquinho maior, atrás da foto: não é painel com folga
+    assert _e9([_painel(id="pl", x=106, y=298, l=404, a=504), _foto(x=108, y=300, l=400, a=500)]) == []
+
+
+def test_e9_texto_centralizado_usa_a_tinta():
+    painel = _painel(x=108, y=300, l=400, a=200)
+    centro = txt(x=108, y=370, l=400, alinhamento="centro", t="Sábado")
+    assert _e9([painel, centro], [med("p1", x=250, y=370, l=100, a=60)]) == []
+    assert _e9([painel, dict(centro, alinhamento="dir")], [med("p1", x=392, y=370, l=100, a=60)])  # torta
+    (a,) = _e9([painel, dict(centro, alinhamento="esq")], [med("p1", x=108, y=370, l=100, a=60)])
+    assert "folga de 0" in a["msg"]         # à esquerda continua a coluna
+
+
+def test_e9_a_caixa_que_abraca_nao_sai_da_margem():
+    """Painel solto em volta de um texto na margem: alargar o painel pra fora brigaria com o E7; a mensagem traz o
+    conteúdo pra dentro, e os números resolvem os dois."""
+    painel = _painel(x=60, y=260, l=960, a=300)
+    texto = txt(x=108, y=300, l=864)
+    (a,) = _e9([painel, texto], [med("p1", x=108, y=300, l=600, a=48)])
+    assert "sairia da margem" in a["msg"] and "o texto em x 156, l 768" in a["msg"], a["msg"]
+    nums = re.search(r"painel em x (\d+), y (\d+), l (\d+), a (\d+)", a["msg"]).groups()
+    novo = dict(painel, x=int(nums[0]), y=int(nums[1]), l=int(nums[2]), a=int(nums[3]))
+    pecas, medidas = [novo, dict(texto, x=156, l=768)], [med("p1", x=156, y=300, l=600, a=48)]
+    assert [x for x in regras_de([card(pecas)], medidas) if x["regra"] in ("E7", "E9")] == []
+
+
+def test_e10_assinatura_e_enfeite_ficam_fora():
+    girado = _painel(x=108, y=300, l=600, a=400, rot=4)
+    assinatura = txt(papel="assinatura", x=150, y=350, l=300)
+    assert [a for a in regras_de([card([girado, assinatura])], [med("p1", x=150, y=350)]) if a["regra"] == "E10"] == []
+    estrela = {"id": "es", "tipo": "desenho", "svg": "<svg></svg>", "x": 150, "y": 330, "l": 120, "a": 120, "rot": 15}
+    pecas = [_painel(x=108, y=300, l=600, a=400), estrela]
+    assert [a for a in regras_de([card(pecas)]) if a["regra"] == "E10"] == []
+    # o painel girado embaixo do texto reto continua pegando
+    r = [a for a in regras_de([card([girado, txt(x=150, y=350, l=300)])], [med("p1", x=150, y=350)]) if a["regra"] == "E10"]
+    assert len(r) == 1
+
+
+def test_e9_a_meia_entrelinha_nao_e_folga():
+    """Ladrilho de 100 com uma letra de 44 centralizada: a caixa da linha (53,8) deixa 22 em cima, mas a meia
+    entrelinha (4,4) é ar da linha, não tinta: a folga da letra passa de 24."""
+    pecas = [_painel(x=108, y=230, l=100, a=100), txt(x=108, y=252, l=100, tam=44, entrelinha=1.2, alinhamento="centro", t="S")]
+    assert _e9(pecas, [med("p1", x=145, y=252, l=26, a=53.8)]) == []
+    # sem entrelinha, os 22 contam
+    pecas[1]["entrelinha"] = 1
+    assert _e9(pecas, [med("p1", x=145, y=252, l=26, a=53.8)])
+
+
+def test_placa_maior_so_pra_um_canto_e_sombra():
+    """A placa 24 px maior, saindo só pra direita e pra baixo da foto: é sombra dura, não painel com folga zero.
+    Saindo dos dois lados (moldura, passe-partout), continua sendo caixa."""
+    assert _e9([_painel(id="pl", x=108, y=108, l=424, a=524), _foto(x=108, y=108, l=400, a=500)]) == []
+    assert _e9([_painel(id="pl", x=96, y=96, l=424, a=524), _foto(x=108, y=108, l=400, a=500)])
+    (a,) = _e7([{"id": "bo", "tipo": "forma", "forma": "elipse", "cor": "acento", "x": 908, "y": 280, "l": 120, "a": 120}])
+    assert a["msg"].startswith("A forma do card 1")

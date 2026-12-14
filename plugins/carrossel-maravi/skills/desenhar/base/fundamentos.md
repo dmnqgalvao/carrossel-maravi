@@ -16,9 +16,9 @@ Cada princípio tem três partes: o princípio, como ele aparece no card e o err
 
 **Princípio:** toda borda encosta numa linha da grade; dois blocos alinham de vez ou desencontram de vez, nunca "quase".
 
-**No card:** dois blocos começam no mesmo x, terminam no mesmo x ou se centram no mesmo eixo (diferença de 0 a 2 px), ou ficam a 24 px ou mais um do outro, de propósito (a escada de blocos, a tarja que pisa no cartão). Lado a lado, o topo dos dois é o mesmo. As bordas de peças vizinhas coincidem: a tarja começa no x do cartão, a foto termina no x em que o texto termina.
+**No card:** dois blocos começam no mesmo x, terminam no mesmo x ou se centram no mesmo eixo (diferença de 0 a 2 px), ou ficam a 24 px ou mais um do outro, de propósito (a escada de blocos, a tarja que pisa no cartão). Lado a lado, blocos do mesmo tipo (duas fotos, dois cartões, dois textos do mesmo tamanho) têm o mesmo topo; texto de tamanhos diferentes (o número grande ao lado do item) se alinha pela linha de base ou pelo centro, no olho. As bordas de peças vizinhas coincidem: a tarja começa no x do cartão, a foto termina no x em que o texto termina.
 
-**Erro típico:** um texto em x 96, uma tarja em 110, um painel em 120: de 3 a 20 px de diferença o olho lê como descuido, não como escolha. *Quem confere:* E8.
+**Erro típico:** um texto em x 96, uma tarja em 110, um painel em 120: de 3 a 23 px de diferença o olho lê como descuido, não como escolha. *Quem confere:* E8.
 
 ## Proximidade
 

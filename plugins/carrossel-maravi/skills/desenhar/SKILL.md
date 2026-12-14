@@ -229,7 +229,7 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
     por isso o título grande pode ir no acento claro sobre fundo claro, e o corpo não.
   - E7, margem: o bloco fica na área segura (em cima e embaixo, e 64 px acima da assinatura do pé), e painel, foto e elemento ou sangram ou recuam pra margem.
     Resolve-se recuando, não com letra abaixo da escala; a mensagem dá o número. O que vai na borda de propósito leva `sangra: true` (raro, igual em todos os cards). A17 (antigo E5): texto saindo do card sem `sangra`; A18 (antigo E6): palavra mais larga que a caixa.
-  - E8, quase alinhado (3 a 20 px): encoste no x que a mensagem diz, ou desencontre 24 px ou mais. E9, folga torta: use a caixa que a mensagem dá. E10, peças
+  - E8, quase alinhado (3 a 23 px): encoste no x que a mensagem diz, ou desencontre 24 px ou mais. E9, folga torta: use a caixa que a mensagem dá. E10, peças
     sobrepostas com `rot` diferentes: girem juntas ou fiquem retas (A24: girar só com pedido; orgânico não é girar). E11, assinatura igual em todos os cards: falta contraste, escureça o pé da foto.
   - A6, capa sem foto, recorte nem elemento da marca: fica quando não veio foto livre pra capa, e você conta.
   - A2, quatro destaques ou mais no card: evite, a não ser que um mande e os outros apoiem de verdade; mosaico pode, de preferência 2 × 2.

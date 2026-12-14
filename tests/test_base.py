@@ -220,7 +220,8 @@ def test_fundamentos_existem_tem_as_secoes_e_mandam():
     for codigo in ("E7", "E8", "E9", "E10", "E11", "A23", "A24"):
         assert codigo in texto, "fundamentos.md não diz que o %s confere" % codigo
     assert re.search(r"30 a 45 caracteres", secoes["Tipografia básica"]) and "viúva" in secoes["Tipografia básica"]
-    assert re.search(r"3 a 20 px", secoes["Alinhamento"]) and "24 px ou mais" in secoes["Alinhamento"]
+    assert re.search(r"3 a 23 px", secoes["Alinhamento"]) and "24 px ou mais" in secoes["Alinhamento"]
+    assert "linha de base ou pelo centro" in secoes["Alinhamento"]
     skill = _skill_md()
     leia = skill[skill.find("Leia inteiros, a cada carrossel"):]
     assert leia.find("`base/fundamentos.md`") != -1 and leia.find("`base/fundamentos.md`") < leia.find("`base/regras.md`"), \
@@ -235,6 +236,11 @@ def test_rotacao_e_assinatura_na_base():
     regras = re.sub(r"\s+", " ", _ler("regras.md"))
     assert re.search(r"[Oo]rgânico[^.]*não é licença", regras) and "orgânico vem da foto" in regras
     assert "A assinatura não sai do lugar" in regras and "assinatura só sai do lugar" not in regras
+    # a faixa do E8 e o `sangra` dizem a mesma coisa no código e na base
+    assert "De 0 a 2 px é alinhado; de 3 a 23 px" in regras and "de 24 px pra cima é desencontro" in regras
+    assert "3 a 20" not in regras and "3 a 23 px" in _skill_md()
+    assert "só quando a peça encosta na borda do card" in regras and "Só vale se a peça encosta na borda" in _ler("pecas.md")
+    assert "respeita a margem da esquerda e da direita" in regras
     acabamento = _secoes(_ler("direcao-de-arte.md"))["Acabamento de revista"]
     for termo in ("Um eixo por card", "bordas de peças vizinhas", "assinatura fixa", "nada girado sem pedido"):
         assert termo in acabamento, termo

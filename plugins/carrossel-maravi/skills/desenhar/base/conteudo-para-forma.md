@@ -78,7 +78,7 @@ O `conferir` mede esse defeito (A10, texto sobre parte movimentada da foto). Ele
 - O corpo vai liso, sem negrito, em todo card que já tem título, letra ou número gigante, ou tarja (regra 6).
 - A ordem das peças é a camada: a primeira fica mais ao fundo.
 - Ou sangra ou respeita a margem (regra 14). Texto e tarja ficam entre y 108 e y 1242, e terminam em y 1181 ou antes quando a assinatura está no pé. Painel, foto, janela e elemento ou tocam a borda do card (ou passam dela) ou começam na margem: o que para no meio do caminho o `conferir` barra (E7).
-- Alinha de vez ou desencontra de vez (regra 14): dois blocos do mesmo card começam no mesmo x (ou terminam, ou se centram no mesmo eixo), ou ficam a 24 px ou mais um do outro; de 3 a 20 px o `conferir` barra (E8). Painel com texto dentro tem a mesma folga dos dois lados e em cima e embaixo (E9). E nada girado sem pedido (E10, A24).
+- Alinha de vez ou desencontra de vez (regra 14): dois blocos do mesmo card começam no mesmo x (ou terminam, ou se centram no mesmo eixo), ou ficam a 24 px ou mais um do outro; de 3 a 23 px o `conferir` barra (E8). Painel com texto dentro tem a mesma folga dos dois lados e em cima e embaixo (E9). E nada girado sem pedido (E10, A24).
 - Deixe o `a` do texto de fora; `cm medir` grava a altura real. Use essa altura pra colar uma peça na outra.
 - Na `tarja`, o `x` é a borda esquerda. Pra alinhar pela direita ou pelo centro, use `"ancora": "dir"` (o `x` vira a borda direita: 972 encosta na margem) ou `"centro"`, sem medir a largura dela. Frase de apoio em tarja tem de 55% a 65% do tamanho do título do card.
 - Foto que não pode ser cortada (print, planta, produto) vai numa caixa com a mesma proporção da imagem (seção `foto-em-janela`).

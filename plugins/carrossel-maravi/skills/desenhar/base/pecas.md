@@ -46,7 +46,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `id` | como o do card | o `cm compor` dá: `p1`, `p2`… | não escreva |
 | `ideia` | `true` ou `false` | `false` | `true` na peça que carrega a ideia visual (o dominó, o bilhete, a foto do objeto). Na capa, alguma peça (ou o fundo) leva: sem nenhuma, o `conferir A15` avisa |
 | `colagem` | `true` ou `false` | `false` | marca as peças que o `cm colagem` pôs: rodar de novo troca só elas. Não escreva à mão |
-| `sangra` | `true` ou `false` | `false` | a peça vai na borda de propósito (a barra fina no topo, o cabeçalho de série, a faixa que encosta): o E7 e o E8 deixam passar. Vale em texto, tarja, foto, vídeo, forma e desenho. Raro, e o mesmo elemento de borda se repete igual em todos os cards |
+| `sangra` | `true` ou `false` | `false` | a peça vai na borda de propósito (a barra fina no topo, o cabeçalho de série, a faixa que encosta): o E7 e o E8 deixam passar. Só vale se a peça encosta na borda do card ou passa dela: `sangra` numa peça no meio do card é E7. Vale em texto, tarja, foto, vídeo, forma e desenho. Raro, e o mesmo elemento de borda se repete igual em todos os cards |
 
 ## Texto
 
