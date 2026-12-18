@@ -46,7 +46,7 @@ A pessoa escreve do jeito dela. Tire do pedido:
 
 Pergunte só o que falta e muda o resultado, uma coisa de cada vez. Sem copy não há carrossel: peça. Ela não disse a
 marca: se só há uma salva, use e avise; se há várias ou nenhuma, pergunte. Decida sozinho: o nome do projeto, quantos
-cards, o layout, o conceito, que foto vai em que card. Sem fotos também dá: sai de tipografia (avise: foto prende mais).
+cards, o layout, o conceito, que foto vai em que card. **Sem material, não invente o genérico:** veio só a copy, sem foto, marca nem referência? Antes de desenhar, peça uma vez, numa mensagem só, as fotos, a marca (ou o @ do perfil, ou prints do feed) e 1 a 3 referências de que ela gosta. Sem nada disso, siga de tipografia e diga numa linha que foto e referência melhoram muito o resultado.
 
 ```bash
 cm novo "<nome curto>"        # cria ./carrossel-maravi/<nome>/ e imprime a pasta: guarde como PRJ
@@ -244,7 +244,7 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   - A11, blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a assinatura
     vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde há área calma.
-  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película em marca que não trata foto. A21, recorte com borda branca. A22, texto em fundo forte.
+  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película em marca que não trata foto. A21, recorte com borda branca. A22, texto em fundo forte. A25, a mesma foto em dois cards: troque (fundo desfocado ou escuro repetido de propósito não conta). A26, foto esticada: janela menor ou arquivo maior. A27, vídeo com menos de 3 s.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de perto, abra
   `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de `regras.md`, card por card: são os
   defeitos que nenhum código acusa (texto em cima do produto, palavra sozinha na última linha, três blocos seguidos no
@@ -267,7 +267,7 @@ O que ajuda no caminho:
 
 Antes de mostrar, uma vez por entrega (a primeira e todo pedido grande), siga `base/direcao-de-arte.md`: rode `cm revisar
 "$PRJ"` (grava `previa/revisao.jpg`, os cards lado a lado e a capa a 1/6, e imprime escala, texto, arranjo e ideia), abra
-a folha e responda ao checklist de lá, card por card. Refaça o card mais fraco **uma vez** (ou diga numa linha por que ele
+a folha e responda ao checklist de lá, card por card, e à lista "O que reprovou em carrossel de verdade". Refaça o card mais fraco **uma vez** (ou diga numa linha por que ele
 já está no ponto), rode o ciclo do passo 7 e grave: `cm revisar "$PRJ" --achou="…" --mudou="…" --mais-fraco N`. Só então
 mostre.
 

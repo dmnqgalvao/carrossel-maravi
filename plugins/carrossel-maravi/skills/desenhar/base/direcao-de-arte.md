@@ -4,14 +4,14 @@ O `conferir` diz que nada quebrou. Esta revisão diz se está bom. Ela vem depoi
 
 1. Rode `cm revisar "$PRJ"`, abra `previa/revisao.jpg` e leia os números. A folha mostra os cards numerados lado a lado, na ordem em que a pessoa passa, e a capa no tamanho em que ela aparece no feed (1/6).
 2. Comece pelos fundamentos (`fundamentos.md`): passe card por card a grade, o alinhamento, a proximidade, o respiro, a hierarquia, o contraste, a repetição, o equilíbrio, a tipografia e a foto. Fundamento quebrado se corrige antes de qualquer outra coisa, mesmo que o `conferir` não tenha pegado.
-3. Responda ao checklist abaixo, card por card e na sequência, por escrito, pra você: uma linha por pergunta.
+3. Responda ao checklist abaixo, card por card e na sequência, por escrito, pra você: uma linha por pergunta. Passe também pela lista "O que reprovou em carrossel de verdade".
 4. Escolha o card mais fraco e refaça ele uma vez (o ciclo `compor`, `medir`, `conferir`). Se ele já está no ponto, diga numa linha por quê.
 5. Grave o que achou e o que mudou: `cm revisar "$PRJ" --achou="…" --mudou="…" --mais-fraco N`.
 6. Ao mostrar, uma linha pra pessoa sobre o que a revisão mudou ("o card 4 repetia o 3; virou foto cheia").
 
 ## O checklist
 
-- **A capa para o dedo?** Na miniatura do feed, tem uma coisa grande (uma foto forte, uma palavra, um número) que segura o olho? Se tudo é médio, nada para o dedo. Número que ajuda: o título a 1/6 com 12 px ou mais, e a escala da capa de 2× pra cima.
+- **A capa para o dedo?** Na miniatura do feed, tem uma coisa grande (uma foto forte, uma palavra, um número) que segura o olho? Se tudo é médio, nada para o dedo. Quase sempre quem para o dedo é a foto no card todo, e a capa não precisa carregar o conceito: ele mora nos cards de dentro. Número que ajuda: o título a 1/6 com 12 px ou mais, e a escala da capa de 2× pra cima.
 - **Dá pra entender em 1 segundo o que é?** Tape o resto e leia só o que é grande: o assunto aparece? "Três erros na marmita" se entende; "Pensei muito antes de escrever isso" não.
 - **A hierarquia está clara?** Em cada card, um ponto de entrada só, e o resto apoia. Escala abaixo de 1,5× no miolo é sinal de que tudo fala no mesmo volume.
 - **O ritmo alterna entre os cards?** Olhe a folha de longe: claro e escuro, foto cheia e card partido, bloco em lugares diferentes. Dois cards seguidos com o mesmo arranjo (o número aponta) fazem o carrossel parecer molde.
@@ -48,6 +48,22 @@ Depois do checklist, passe o olho no acabamento. É o que separa um card certo d
   - a foto da pessoa na capa é a atual? Foto antiga dela na capa só se ela pediu;
   - traço fino, fotos em grupo, uma palavra em marca-texto no título?
 - **Até o pé.** O último bloco termina perto da margem de baixo. Um vazio grande embaixo, sem motivo, é card inacabado: aumente a mídia ou a letra, ou desça o bloco.
+
+## O que reprovou em carrossel de verdade
+
+Lições de dezenas de carrosséis de marcas reais, aprovados e reprovados por quem encomendou; valem pra qualquer marca. Entre aspas, o motivo que a pessoa deu.
+
+- **Capa é foto forte no card todo e o título, mais nada.** Número gigante, widget, player, etiqueta, cupom e tira de polaroides saíram em todas as correções; capa diagramada em fundo chapado "não performa" em perfil de pessoa. Quem para o dedo é a foto (o rosto, o prato, a cena reconhecível); o conceito mora nos cards de dentro.
+- **Título sobre foto cheia: compacto, centralizado, hierarquia forte.** Uma parte grande e o resto pequeno, `espaco_letras` de −0,03 a −0,075 e entrelinha de 0,8 a 0,9. Grande não é gigante sempre: letra enorme em todo card ("não tá delicado") e título de capa grande demais ("muito big") foram reprovados. Marca delicada pede letra pequena e fina.
+- **Fotos tratadas como uma série antes de desenhar.** Foto de celular crua, acinzentada, foi "horrível". Mesma temperatura, mesmo contraste e a mesma família de cor em todos os cards, a cor estranha puxada pra paleta, sem saturar demais ("Ajuste de cor da foto", em `regras.md`). O rascunho já vai com acabamento: a pessoa julga pelo que vê.
+- **Foto grande: "a foto é o que vende".** Nada de faixa larga de fundo com a foto pequena; prefira o texto sobre a foto (área calma, ou película só onde vai o texto, na marca que trata foto) a um bloco que encolhe a imagem. Nada cobre o assunto. Antes e depois ocupa 70% do card ou mais, com a mesma pose, ângulo e escala nas duas fotos.
+- **Cada foto entra uma vez** ("se usou uma vez, já usou"). A exceção é a mesma foto como fundo desfocado ou escurecido, repetida de propósito pra unir o miolo (`conferir A25`).
+- **Foto pequena não vai grande:** a de 480 px esticada no card e a pessoa recortada pixelada foram "feio"; vai numa janela do tamanho que ela aguenta, ou peça o arquivo maior (`conferir A26`). Imagem de item (capa de livro, pôster, print, embalagem) vai inteira e reta; foto de grupo encaixa pela largura, pra não cortar gente.
+- **Coisa real em vez de interface inventada.** Mockup genérico de tela (site, perfil de rede social, player, ícones de videochamada) foi reprovado; o print real, ou a foto da pessoa usando a coisa, foi aprovado.
+- **Sem "cara de design" na marca pessoal ou orgânica.** Papel, clipe, carimbo, selo, polaroide com fitinha, letra à mão, textura de parede, foto impressa torta e peça girada foram "forçação" e "grosseiro". O orgânico vem da foto real e da montagem limpa (foto cheia, mosaico colado sem moldura, tipografia refinada). Enfeite só quando a marca pede.
+- **Coesão pela repetição, variedade pelo arranjo.** O mesmo fundo ou tratamento no miolo une, e o arranjo muda de card pra card; num lote, cada carrossel tem o seu conceito. Lista de itens com foto vira mosaico, uma foto por item (2 × 2 é o ideal), cada item sobre a foto dele e o título no cruzamento.
+- **Copy longa troca de forma** (painel embaixo com o título na emenda, card partido) em vez de empilhar caixas sobre a foto. Balão ou legenda de objeto fica perto do objeto, com linha curta, em posição diferente a cada card.
+- **Referência é vocabulário, não página pra preencher.** Trocar texto e foto num molde que não cabe na copy foi "peba, não criou nada": escolha a forma pela estrutura da copy (quantos cards, frase curta ou título com texto, lista). Antes de mostrar, compare lado a lado com as imagens da referência (não com a descrição), e cada card leva 2 ou 3 recursos que se veem nela.
 
 ## Exemplo inventado
 
