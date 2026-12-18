@@ -72,7 +72,7 @@ Cada princípio tem três partes: o princípio, como ele aparece no card e o err
 
 **Princípio:** o texto se lê sem esforço: linha curta, entrelinha certa, quebra no sentido da frase.
 
-**No card:** no corpo, de 30 a 45 caracteres por linha e entrelinha de 1,25 a 1,35; no título, entrelinha apertada (0,88 a 1,05). Quebra feita à mão, sem palavra sozinha na última linha (viúva) e sem artigo pendurado no fim de uma. No máximo 2 famílias de fonte no card. Corpo nunca abaixo de 30 px.
+**No card:** no corpo, de 30 a 45 caracteres por linha e entrelinha de 1,25 a 1,35; no título, entrelinha apertada (0,88 a 1,05; no título curto sobre foto cheia, bloco de 2 ou 3 linhas em minúsculas, desce a 0,8 a 0,9). Quebra feita à mão, sem palavra sozinha na última linha (viúva) e sem artigo pendurado no fim de uma. No máximo 2 famílias de fonte no card. Corpo nunca abaixo de 30 px.
 
 **Erro típico:** linha de borda a borda com 70 caracteres; viúva; três fontes no mesmo card; corpo de 26 px pra caber. *Quem confere:* E2 (corpo pequeno), A16 (famílias), A18 (palavra mais larga que a caixa); a quebra, só o olho.
 

@@ -58,7 +58,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `entrelinha` | número | 1.2 | altura da linha, em vezes o `tam` |
 | `alinhamento` | `esq`, `centro`, `dir` | `esq` | pra que lado as linhas encostam dentro da largura `l` |
 | `caixa` | `normal`, `alta` | `normal` | `alta` põe a peça em maiúsculas, em qualquer papel. No `titulo`, quem manda é a marca |
-| `espaco_letras` | número, em fração do `tam` | 0 | abre as letras: 0.08 numa assinatura em caixa alta |
+| `espaco_letras` | número, em fração do `tam` | 0 | positivo abre as letras (0.08 numa assinatura em caixa alta); negativo aperta (de −0,03 a −0,075 num título grande) |
 | `apoio` | `null` ou `sombra` | `null` | `sombra` põe uma mancha escura e borrada atrás do bloco, pra texto claro sobre foto (regra 18) |
 | `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o A17 e o E7 deixam passar |
 | `curva` | graus, de -180 a 180 | 0 (reto) | o texto corre num arco: positivo sorri, negativo franze (logo abaixo). Só na peça `texto` |
@@ -165,7 +165,7 @@ O desenho aparece inteiro dentro da caixa, sem cortar nem deformar. O SVG é lim
 | peça | campos (`x`, `y`, `l`, `a` em px do card) | o que sai |
 |---|---|---|
 | `janela` | caixa; `faixa` (cor da barra, `rosa`), `fundo` (`#fcfcfc`), `tinta` (`texto_escuro`), `altura_faixa` (54), `rot` | um desenho: papel claro, barra colorida com fio embaixo, botões × − + desenhados, traço fino e sombra. O conteúdo vai por cima, de `y + altura_faixa + 24` pra baixo |
-| `polaroide` | caixa **da foto**; `arquivo`, `enq`, `rot` (-3), `borda` (16), `base` (64) | o cartão branco com sombra e a foto, girados juntos em volta do mesmo centro |
+| `polaroide` | caixa **da foto**; `arquivo`, `enq`, `rot` (-3), `borda` (16), `base` (64) | o cartão branco com sombra e a foto, girados juntos em volta do mesmo centro. Só na marca que pede enfeite (`enfeite` ou `observacoes`): na marca pessoal ou orgânica, polaroide lê como "cara de design" |
 | `post` | caixa **da moldura**; `arquivo`, `enq`, `rot` (0), `perfil` (cor da bolinha, `lima`), `tinta` | cartão branco tracejado com bolinha de perfil e três pontos no topo, sombra, e a foto dentro (cantos de 8) |
 | `teclas` | `x`, `y`, `texto` (até 10 caracteres), `tam` (lado da tecla, 146), `gap` (12), `cor` (`acento2`), `rots` (`[-4, 3, -2, 4, -3]`), `voz` (`grita`) | por caractere, uma tecla (base escura + tampa colorida, sombra) e a letra centrada, cada par girado igual; o espaço pula uma tecla |
 | `citacao` | caixa; `texto`, `avatar` (foto), `enq`, `nome`, `fundo` (`rosa`), `etiqueta` (cor da etiqueta, `lima`), `voz`, `voz_etiqueta` (`conversa`; `extra` pra mono), `tam` (34), `avatar_tam` (104) | caixa tracejada pastel, avatar redondo com traço pisando metade pra fora da borda de cima, a fala centralizada e a etiqueta do nome presa na borda de baixo |

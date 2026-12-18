@@ -1742,3 +1742,28 @@ def test_a27_nao_avisa_video_de_3_s_ou_mais_nem_sem_duracao():
     assert "A27" not in ids(regras_de([card([v])], analises=longo))
     assert "A27" not in ids(regras_de([card([dict(v, inicio=2, fim=5)])], analises=longo))
     assert "A27" not in ids(regras_de([card([v])]))   # sem análise e sem fim: não sabe a duração
+
+
+def test_a25_panorama_dividido_entre_cards_nao_avisa():
+    # foto 3240 x 1350: cada card mostra um terço dela
+    pano = {"fotos/x.jpg": {"l": 3240, "a": 1350}}
+    partes = [dict(FOTO, enq={"x": x, "y": 0.5, "zoom": 1}) for x in (1 / 6.0, 0.5, 5 / 6.0)]
+    cards = [card([], id="c%d" % k, fundo=f) for k, f in enumerate(partes)]
+    assert "A25" not in ids(regras_de(cards, analises=pano))
+    # o mesmo terço em dois cards avisa, e a mensagem diz que o panorama pode
+    (a,) = [a for a in regras_de(cards + [card([], id="c9", fundo=partes[0])], analises=pano) if a["regra"] == "A25"]
+    assert a["card"] == "c9" and "cards 1 e 4" in a["msg"] and "panorama" in a["msg"]
+
+
+def test_a25_foto_da_colagem_nao_conta():
+    col = dict(FOTO, id="f1", x=108, y=108, l=400, a=500, colagem=True)
+    assert "A25" not in ids(regras_de([card([], id="c1", fundo=FOTO), card([col], id="c2")],
+                                      analises={"fotos/x.jpg": GRANDE}))
+
+
+def test_a26_recorte_em_caixa_diferente_da_foto_e_conferido_tambem():
+    pequena = {"fotos/x.jpg": {"l": 480, "a": 600}}
+    janela = dict(FOTO, id="f1", x=108, y=108, l=480, a=600)          # a foto aguenta a janela
+    rec = {"id": "r", "tipo": "recorte", "arquivo": "fotos/x.jpg", "x": 0, "y": 0, "l": 1080, "a": 1350}
+    (a,) = [a for a in regras_de([card([janela, rec])], analises=pequena) if a["regra"] == "A26"]
+    assert a["peca"] == "r"

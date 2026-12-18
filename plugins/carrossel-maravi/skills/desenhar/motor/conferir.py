@@ -71,6 +71,7 @@ FOLGA_TORTA_ALTURA = 40     # px: diferença entre a folga de cima e a de baixo 
 FOLGA_PROPORCAO = 1.6       # …com a maior passando disto vezes a menor, é E9
 FIO = 16                    # px: forma ret mais fina que isto num dos lados é fio, não painel
 MIUDO = 200                 # px: desenho com os dois lados até isto é objeto pequeno de junção: fica fora do E8
+MESMO_PEDACO = 0.5          # fração da área em comum entre dois recortes da mesma foto: daqui pra cima é o mesmo pedaço (A25)
 FUNDO_DE_COESAO = 0.6       # escurecer daqui pra cima (ou qualquer desfoque): a foto repetida é fundo de propósito (A25)
 ESTICA_MAX = 1.25           # px do card por px da foto acima disto: a foto aparece esticada e borrada (A26)
 VIDEO_MINIMO = 3            # s: vídeo de card mais curto que isto passa batido (A27)
@@ -1737,30 +1738,71 @@ def _nome_da_midia(f):
     return "%s %s" % ("o vídeo" if f["tipo"] == "video" else "a foto", posixpath.basename(f.get("arquivo") or ""))
 
 
+def _recorte_visivel(ctx, f):
+    """(x, y, l, a) em fração da imagem do pedaço da foto que aparece na caixa, pelo `enq`. Sem o tamanho da foto,
+    conta como se ela tivesse a proporção da caixa."""
+    _, _, pl, pa, _ = geometria.caixa_da_peca(f)
+    analise = ctx.analises.get(f.get("arquivo")) or {}
+    larg, alt = analise.get("l"), analise.get("a")
+    if not (_numero(larg) and _numero(alt)) and ctx.fotos.get(f.get("arquivo")) is not None:
+        larg, alt = ctx.fotos[f["arquivo"]].size
+    if not (_numero(larg) and _numero(alt)) or larg <= 0 or alt <= 0:
+        larg, alt = pl, pa
+    if pl <= 0 or pa <= 0:
+        return (0.0, 0.0, 1.0, 1.0)
+    sx, sy, sl, sa = geometria.janela_da_foto(larg, alt, pl, pa, f.get("enq") or {})
+    return (sx / larg, sy / alt, sl / larg, sa / alt)
+
+
+def _mesmo_pedaco(a, b):
+    """Os dois recortes mostram o mesmo pedaço da foto: a área em comum passa de MESMO_PEDACO da menor."""
+    menor = min(a[2] * a[3], b[2] * b[3])
+    return menor > 0 and geometria.intersecao(a, b) >= MESMO_PEDACO * menor
+
+
 def _a25(ctx):
-    """A mesma foto nítida em dois cards ou mais. O vídeo conta pelo trecho (o mesmo vídeo cortado em outro
-    trecho é outra imagem). Textura e elemento (marca/, repertorio/) e o fundo desfocado ou escurecido não contam."""
+    """A mesma foto nítida, no mesmo pedaço, em dois cards ou mais. Pedaços bem diferentes da mesma foto (o
+    panorama dividido entre cards) não contam, nem a foto da colagem. O vídeo conta pelo trecho (o mesmo vídeo
+    cortado em outro trecho é outra imagem). Textura e elemento (marca/, repertorio/) e o fundo desfocado ou
+    escurecido não contam."""
     usos, ordem = {}, []
     for i, card in enumerate(ctx.cards):
         for f, peca in _fotos_do_card(card):
             arq = f.get("arquivo")
-            if not arq or _sem_analise(arq) or _desfocada_ou_escura(f):
+            if not arq or _sem_analise(arq) or _desfocada_ou_escura(f) or (peca or {}).get("colagem"):
                 continue
             chave = (arq, f.get("inicio") or 0, f.get("fim")) if f["tipo"] == "video" else (arq,)
             if chave not in usos:
                 usos[chave] = []
                 ordem.append(chave)
-            if all(j != i for j, _, _ in usos[chave]):
-                usos[chave].append((i, card, peca))
+            usos[chave].append((i, card, peca, _recorte_visivel(ctx, f)))
     for chave in ordem:
-        if len(usos[chave]) < 2:
+        lista = usos[chave]
+        achado = None
+        for k, (i, card, peca, r) in enumerate(lista):
+            for (j, _, _, r0) in lista[:k]:
+                if j != i and _mesmo_pedaco(r, r0):
+                    achado = (i, card, peca, r)
+                    break
+            if achado:
+                break
+        if not achado:
             continue
-        i, card, peca = usos[chave][1]
+        i, card, peca, r = achado
+        cards = sorted({j for j, _, _, r0 in lista if _mesmo_pedaco(r, r0)})
         f = (peca or _fundo(card))
         yield _achado("aviso", "A25", card, peca,
-                      "%s aparece nos cards %s: no mesmo carrossel, cada foto entra uma vez. Troque por outra foto; "
-                      "se a repetição é de propósito pra dar unidade ao miolo, deixe a foto de fundo desfocada ou "
-                      "bem escurecida." % (_maiuscula(_nome_da_midia(f)), _lista(j + 1 for j, _, _ in usos[chave])))
+                      "%s aparece igual nos cards %s: no mesmo carrossel, cada foto entra uma vez. Troque por outra "
+                      "foto. Um pedaço bem diferente da mesma foto (o panorama dividido entre cards) pode; e, se a "
+                      "repetição é de propósito pra dar unidade ao miolo, deixe a foto de fundo desfocada ou bem "
+                      "escurecida." % (_maiuscula(_nome_da_midia(f)), _lista(j + 1 for j in cards)))
+
+
+def _vista(f):
+    """O que decide quanto a foto estica: o arquivo, a caixa e o enquadramento (o recorte igual à foto dá o mesmo)."""
+    enq = f.get("enq") or {}
+    return (f.get("arquivo"), tuple(geometria.caixa_da_peca(f)[:4]),
+            enq.get("x", 0.5), enq.get("y", 0.5), max(float(enq.get("zoom", 1)), 1.0))
 
 
 def _a26(ctx):
@@ -1768,8 +1810,8 @@ def _a26(ctx):
     Usa o tamanho da análise (ou da imagem aberta); sem nenhum dos dois, pula. Fundo desfocado não conta."""
     for i, card in enumerate(ctx.cards):
         itens = _fotos_do_card(card)
-        arquivos = {f.get("arquivo") for f, _ in itens}
-        itens += [(p, p) for p in card.get("pecas", []) if p["tipo"] == "recorte" and p.get("arquivo") not in arquivos]
+        vistos = {_vista(f) for f, _ in itens}
+        itens += [(p, p) for p in card.get("pecas", []) if p["tipo"] == "recorte" and _vista(p) not in vistos]
         for f, peca in itens:
             arq = f.get("arquivo")
             if not arq or _sem_analise(arq) or (_numero((f.get("trat") or {}).get("desfoque")) and f["trat"]["desfoque"] > 0):
