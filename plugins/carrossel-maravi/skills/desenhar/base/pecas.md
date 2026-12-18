@@ -115,7 +115,7 @@ Um vídeo (`mp4`, `mov`, `m4v` ou `webm`, trazido com `cm fotos --trazer`, que o
 | `quadro` | segundos, ou `null` | `null` (o `inicio`) | o quadro parado que aparece na prévia, no PNG e no Canva |
 | `som` | `true` ou `false` | `false` | leva o áudio do vídeo pro MP4 exportado |
 
-O card com vídeo sai como MP4 (1080 × 1350) no `cm exportar png`; o resto do card fica igual, por cima e por baixo do vídeo, na ordem das peças. A análise (pessoa, rosto, área calma) é a do quadro do meio do vídeo. O Instagram corta o vídeo de um card de carrossel em 60 s: o corte (`fim` menos `inicio`) cabe nisso. Vídeo não tem `recorte`.
+O card com vídeo sai como MP4 (1080 × 1350) no `cm exportar png`; o resto do card fica igual, por cima e por baixo do vídeo, na ordem das peças. A análise (pessoa, rosto, área calma) é a do quadro do meio do vídeo. O Instagram corta o vídeo de um card de carrossel em 60 s: o corte (`fim` menos `inicio`) cabe nisso, e tem 3 s ou mais (A27). Vídeo não tem `recorte`.
 
 ## Recorte
 

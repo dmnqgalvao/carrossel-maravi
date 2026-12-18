@@ -82,8 +82,8 @@ Cada princípio tem três partes: o princípio, como ele aparece no card e o err
 
 **No card:** o assunto inteiro na parte da foto (`enq` no centro dele); nenhum rosto cortado na testa nem encostado na emenda; texto só onde a foto é calma. A mesma luz, a mesma temperatura e o mesmo ajuste de cor em todas as fotos da série.
 
-**Erro típico:** o produto cortado ao meio; o texto em cima do rosto; uma foto quente e a seguinte azulada. *Quem confere:* E1 (texto no rosto), A10 (texto na parte movimentada); corte e luz, só o olho.
+**Erro típico:** o produto cortado ao meio; o texto em cima do rosto; uma foto quente e a seguinte azulada; a mesma foto em dois cards; a foto pequena esticada até borrar. *Quem confere:* E1 (texto no rosto), A10 (texto na parte movimentada), A25 (foto repetida), A26 (foto esticada); corte e luz, só o olho.
 
 ## Orgânico não é desalinhado
 
-"Orgânico", "descolado", "mais solto" não suspendem nenhum fundamento: a margem continua, o alinhamento continua, e nada gira sem pedido. O orgânico vem da foto (luz natural, gente de verdade, o objeto em uso) e da montagem (o corte, a ordem, o respiro). A precisão no alinhamento é o que faz o solto parecer escolha.
+"Orgânico", "descolado", "mais solto" não suspendem nenhum fundamento: a margem continua, o alinhamento continua, e nada gira sem pedido. O orgânico vem da foto (luz natural, gente de verdade, o objeto em uso) e da montagem (o corte, a ordem, o respiro), não de enfeite: papel, clipe, carimbo, polaroide com fitinha e letra à mão sem a marca pedir dão "cara de design" (`direcao-de-arte.md`, "O que reprovou em carrossel de verdade"). A precisão no alinhamento é o que faz o solto parecer escolha.

@@ -1652,3 +1652,93 @@ def test_placa_maior_so_pra_um_canto_e_sombra():
     assert _e9([_painel(id="pl", x=96, y=96, l=424, a=524), _foto(x=108, y=108, l=400, a=500)])
     (a,) = _e7([{"id": "bo", "tipo": "forma", "forma": "elipse", "cor": "acento", "x": 908, "y": 280, "l": 120, "a": 120}])
     assert a["msg"].startswith("A forma do card 1")
+
+
+# ---------------------------------------------------------------- A25 foto repetida, A26 foto esticada, A27 vídeo curto
+
+GRANDE = {"l": 2400, "a": 3000}   # foto que aguenta o card inteiro
+
+
+def test_a25_mesma_foto_nitida_em_dois_cards():
+    foto = dict(FOTO, id="f1", x=0, y=0, l=1080, a=700)
+    cards = [card([], id="c1", papel="capa", fundo=FOTO), card([txt()], id="c2"), card([foto], id="c3")]
+    (a,) = [a for a in regras_de(cards, analises={"fotos/x.jpg": GRANDE}) if a["regra"] == "A25"]
+    assert a["nivel"] == "aviso" and a["card"] == "c3" and a["peca"] == "f1"
+    assert "x.jpg" in a["msg"] and "cards 1 e 3" in a["msg"]
+
+
+def test_a25_nao_avisa_fotos_diferentes_nem_duas_vezes_no_mesmo_card():
+    outra = dict(FOTO, arquivo="fotos/y.jpg")
+    assert "A25" not in ids(regras_de([card([], id="c1", fundo=FOTO), card([], id="c2", fundo=outra)]))
+    rec = {"id": "r", "tipo": "recorte", "arquivo": "fotos/x.jpg"}
+    janela = dict(FOTO, id="f1", x=108, y=108, l=400, a=400)
+    assert "A25" not in ids(regras_de([card([janela, rec], fundo=FOTO)]))
+
+
+def test_a25_fundo_desfocado_ou_escurecido_repetido_de_proposito():
+    fundo = dict(FOTO, trat={"desfoque": 30})
+    escuro = dict(FOTO, trat={"escurecer": 0.7})
+    cards = [card([], id="c1", papel="capa", fundo=FOTO), card([], id="c2", fundo=fundo), card([], id="c3", fundo=escuro)]
+    assert "A25" not in ids(regras_de(cards))
+    textura = {"tipo": "foto", "arquivo": "marca/elementos/papel.jpg"}
+    assert "A25" not in ids(regras_de([card([], id="c1", fundo=textura), card([], id="c2", fundo=textura)]))
+
+
+def test_a25_video_conta_pelo_trecho():
+    v1 = dict(VIDEO, id="v1", x=0, y=0, l=1080, a=1350, inicio=0, fim=5)
+    v2 = dict(v1, inicio=10, fim=15)
+    assert "A25" not in ids(regras_de([card([v1], id="c1"), card([v2], id="c2")]))
+    assert "A25" in ids(regras_de([card([v1], id="c1"), card([dict(v1)], id="c2")]))
+
+
+def test_a26_foto_pequena_esticada_no_card():
+    (a,) = [a for a in regras_de([card([], fundo=FOTO)], analises={"fotos/x.jpg": {"l": 480, "a": 600}})
+            if a["regra"] == "A26"]
+    assert a["nivel"] == "aviso" and a["peca"] is None
+    assert "480 × 600 px" in a["msg"] and "2,2 vezes" in a["msg"] and "600 × 750 px" in a["msg"]
+
+
+def test_a26_nao_avisa_foto_que_aguenta_nem_fundo_desfocado():
+    assert "A26" not in ids(regras_de([card([], fundo=FOTO)], analises={"fotos/x.jpg": GRANDE}))
+    # 1,25 vezes ainda passa
+    assert "A26" not in ids(regras_de([card([], fundo=FOTO)], analises={"fotos/x.jpg": {"l": 864, "a": 1080}}))
+    pequena = {"fotos/x.jpg": {"l": 480, "a": 600}}
+    assert "A26" not in ids(regras_de([card([], fundo=dict(FOTO, trat={"desfoque": 40}))], analises=pequena))
+    janela = dict(FOTO, id="f1", x=108, y=108, l=480, a=600)   # a mesma foto pequena numa janela do tamanho dela
+    assert "A26" not in ids(regras_de([card([janela])], analises=pequena))
+    assert "A26" not in ids(regras_de([card([], fundo=FOTO)]))   # sem tamanho: não diz nada
+
+
+def test_a26_o_zoom_estica_mais_e_o_tamanho_vem_da_imagem_sem_analise():
+    janela = dict(FOTO, id="f1", x=108, y=108, l=480, a=600, enq={"x": 0.5, "y": 0.5, "zoom": 2})
+    achados = conferir.regras(prj([card([janela])]), [], {}, {}, {"fotos/x.jpg": Image.new("RGB", (480, 600))})
+    (a,) = [a for a in achados if a["regra"] == "A26"]
+    assert a["peca"] == "f1" and "2,0 vezes" in a["msg"]
+
+
+def test_a26_video_e_recorte():
+    v = dict(VIDEO, id="v1", x=0, y=0, l=1080, a=1350)
+    (a,) = [a for a in regras_de([card([v])], analises={"fotos/v.mp4": {"l": 480, "a": 854, "duracao": 10.0}})
+            if a["regra"] == "A26"]
+    assert a["msg"].startswith("O vídeo v.mp4") and "esticado" in a["msg"]
+    rec = {"id": "r", "tipo": "recorte", "arquivo": "fotos/x.jpg", "x": 0, "y": 0, "l": 1080, "a": 1350}
+    pequena = {"fotos/x.jpg": {"l": 480, "a": 600}}
+    assert ids(regras_de([card([rec])], analises=pequena)).count("A26") == 1
+    # com a foto de origem no card, o aviso é um só (o da foto)
+    assert ids(regras_de([card([rec], fundo=FOTO)], analises=pequena)).count("A26") == 1
+
+
+def test_a27_video_curto_depois_do_corte():
+    v = dict(VIDEO, id="v1", x=0, y=0, l=1080, a=1350, inicio=4, fim=5.5)
+    (a,) = [a for a in regras_de([card([v])]) if a["regra"] == "A27"]
+    assert a["nivel"] == "aviso" and a["peca"] == "v1" and "1,5 s" in a["msg"] and "3 s" in a["msg"]
+    curto = {"fotos/v.mp4": dict(GRANDE, duracao=2.0)}
+    assert "A27" in ids(regras_de([card([], fundo=VIDEO)], analises=curto))
+
+
+def test_a27_nao_avisa_video_de_3_s_ou_mais_nem_sem_duracao():
+    v = dict(VIDEO, id="v1", x=0, y=0, l=1080, a=1350)
+    longo = {"fotos/v.mp4": dict(GRANDE, duracao=10.0)}
+    assert "A27" not in ids(regras_de([card([v])], analises=longo))
+    assert "A27" not in ids(regras_de([card([dict(v, inicio=2, fim=5)])], analises=longo))
+    assert "A27" not in ids(regras_de([card([v])]))   # sem análise e sem fim: não sabe a duração

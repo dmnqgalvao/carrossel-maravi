@@ -71,6 +71,9 @@ FOLGA_TORTA_ALTURA = 40     # px: diferença entre a folga de cima e a de baixo 
 FOLGA_PROPORCAO = 1.6       # …com a maior passando disto vezes a menor, é E9
 FIO = 16                    # px: forma ret mais fina que isto num dos lados é fio, não painel
 MIUDO = 200                 # px: desenho com os dois lados até isto é objeto pequeno de junção: fica fora do E8
+FUNDO_DE_COESAO = 0.6       # escurecer daqui pra cima (ou qualquer desfoque): a foto repetida é fundo de propósito (A25)
+ESTICA_MAX = 1.25           # px do card por px da foto acima disto: a foto aparece esticada e borrada (A26)
+VIDEO_MINIMO = 3            # s: vídeo de card mais curto que isto passa batido (A27)
 
 
 # ---------------------------------------------------------------- ajudantes
@@ -1712,8 +1715,110 @@ def _a22(ctx):
                           "as etiquetas e as fotos." % _nome_card(i, card))
 
 
+def _decimal(v):
+    return ("%.1f" % v).replace(".", ",")
+
+
+def _fotos_do_card(card):
+    """[(foto ou fundo, peça ou None)] das fotos e vídeos do card, o fundo primeiro."""
+    fundo = _fundo(card)
+    itens = [(fundo, None)] if fundo.get("tipo") in FOTOS else []
+    return itens + [(p, p) for p in card.get("pecas", []) if p["tipo"] in FOTOS]
+
+
+def _desfocada_ou_escura(f):
+    """A foto entra como fundo de coesão: borrada, ou escurecida a ponto de virar textura."""
+    trat = f.get("trat") or {}
+    return (_numero(trat.get("desfoque")) and trat["desfoque"] > 0) or \
+        (_numero(trat.get("escurecer")) and trat["escurecer"] >= FUNDO_DE_COESAO)
+
+
+def _nome_da_midia(f):
+    return "%s %s" % ("o vídeo" if f["tipo"] == "video" else "a foto", posixpath.basename(f.get("arquivo") or ""))
+
+
+def _a25(ctx):
+    """A mesma foto nítida em dois cards ou mais. O vídeo conta pelo trecho (o mesmo vídeo cortado em outro
+    trecho é outra imagem). Textura e elemento (marca/, repertorio/) e o fundo desfocado ou escurecido não contam."""
+    usos, ordem = {}, []
+    for i, card in enumerate(ctx.cards):
+        for f, peca in _fotos_do_card(card):
+            arq = f.get("arquivo")
+            if not arq or _sem_analise(arq) or _desfocada_ou_escura(f):
+                continue
+            chave = (arq, f.get("inicio") or 0, f.get("fim")) if f["tipo"] == "video" else (arq,)
+            if chave not in usos:
+                usos[chave] = []
+                ordem.append(chave)
+            if all(j != i for j, _, _ in usos[chave]):
+                usos[chave].append((i, card, peca))
+    for chave in ordem:
+        if len(usos[chave]) < 2:
+            continue
+        i, card, peca = usos[chave][1]
+        f = (peca or _fundo(card))
+        yield _achado("aviso", "A25", card, peca,
+                      "%s aparece nos cards %s: no mesmo carrossel, cada foto entra uma vez. Troque por outra foto; "
+                      "se a repetição é de propósito pra dar unidade ao miolo, deixe a foto de fundo desfocada ou "
+                      "bem escurecida." % (_maiuscula(_nome_da_midia(f)), _lista(j + 1 for j, _, _ in usos[chave])))
+
+
+def _a26(ctx):
+    """Foto (ou vídeo, ou pessoa recortada) mostrada bem maior que a resolução que tem: sai borrada no card.
+    Usa o tamanho da análise (ou da imagem aberta); sem nenhum dos dois, pula. Fundo desfocado não conta."""
+    for i, card in enumerate(ctx.cards):
+        itens = _fotos_do_card(card)
+        arquivos = {f.get("arquivo") for f, _ in itens}
+        itens += [(p, p) for p in card.get("pecas", []) if p["tipo"] == "recorte" and p.get("arquivo") not in arquivos]
+        for f, peca in itens:
+            arq = f.get("arquivo")
+            if not arq or _sem_analise(arq) or (_numero((f.get("trat") or {}).get("desfoque")) and f["trat"]["desfoque"] > 0):
+                continue
+            analise = ctx.analises.get(arq) or {}
+            larg, alt = analise.get("l"), analise.get("a")
+            if not (_numero(larg) and _numero(alt)) and ctx.fotos.get(arq) is not None:
+                larg, alt = ctx.fotos[arq].size
+            if not (_numero(larg) and _numero(alt)) or larg <= 0 or alt <= 0:
+                continue
+            _, _, pl, pa, _ = geometria.caixa_da_peca(f)
+            if pl <= 0 or pa <= 0:
+                continue
+            _, _, sl, _ = geometria.janela_da_foto(larg, alt, pl, pa, f.get("enq") or {})
+            estica = pl / float(sl)
+            if estica <= ESTICA_MAX + 1e-9:
+                continue
+            k = ESTICA_MAX / estica
+            g = "o" if f["tipo"] == "video" else "a"
+            yield _achado("aviso", "A26", card, peca,
+                          "%s do %s tem %d × %d px e aparece esticad%s %s vezes: vai sair borrad%s. Do jeito que "
+                          "está enquadrad%s, %s aguenta uma caixa de até %d × %d px; ponha numa janela menor, tire o "
+                          "zoom ou peça o arquivo em tamanho maior."
+                          % (_maiuscula(_nome_da_midia(f)), _nome_card(i, card), larg, alt, g, _decimal(estica), g, g,
+                             "ele" if g == "o" else "ela", int(pl * k), int(pa * k)))
+
+
+def _a27(ctx):
+    """Vídeo que, depois do corte, dura menos de 3 s: passa batido e parece engasgo."""
+    for i, card in enumerate(ctx.cards):
+        for v, peca in _fotos_do_card(card):
+            if v["tipo"] != "video":
+                continue
+            duracao = (ctx.analises.get(v.get("arquivo")) or {}).get("duracao")
+            fim = v.get("fim")
+            if fim is None or (duracao and fim > duracao):
+                fim = duracao
+            if not _numero(fim):
+                continue
+            corte = fim - (v.get("inicio") or 0)
+            if 0 < corte < VIDEO_MINIMO:
+                yield _achado("aviso", "A27", card, peca,
+                              "O vídeo do %s dura %s s depois do corte: com menos de %d s ele passa batido e parece "
+                              "engasgo. Deixe %d s ou mais (início e fim), ou use uma foto."
+                              % (_nome_card(i, card), _decimal(corte), VIDEO_MINIMO, VIDEO_MINIMO))
+
+
 REGRAS = [_e1, _e2, _e3, _e7, _e8, _e9, _e10, _e11, _a1, _a2, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12,
-          _a13, _a14, _a15, _a16, _a17, _a18, _a19, _a20, _a21, _a22, _a23, _a24]
+          _a13, _a14, _a15, _a16, _a17, _a18, _a19, _a20, _a21, _a22, _a23, _a24, _a25, _a26, _a27]
 
 # Só oito regras barram (erro): texto em cima do rosto, letra de corpo pequena demais, pouco contraste, margem,
 # quase alinhado, folga torta, peças sobrepostas giradas cada uma de um jeito e a assinatura que muda de lugar. Os códigos que mudaram de nome (erro que virou aviso, e o aviso da margem que virou
