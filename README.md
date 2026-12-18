@@ -4,7 +4,17 @@ Plugin do Claude Code que diagrama carrosséis de Instagram a partir da copy, da
 
 ## Instalar
 
-No Claude Code:
+Na aba **Code** do aplicativo do Claude no computador, cole esta mensagem e envie (aceite quando ele pedir permissão pra rodar um comando):
+
+```
+Instala o plugin carrossel-maravi deste link: https://github.com/dmnqgalvao/carrossel-maravi. Faz tudo você pelo terminal (se o comando claude não existir, usa o programa da variável CLAUDE_CODE_EXECPATH) e, se faltar o Git, me ajuda a instalar.
+```
+
+Depois abra uma sessão nova.
+
+<details><summary>Prefere pelo comando?</summary>
+
+Um de cada vez, e o segundo só depois que o primeiro disser que deu certo:
 
 ```
 /plugin marketplace add dmnqgalvao/carrossel-maravi
@@ -13,6 +23,8 @@ No Claude Code:
 ```
 /plugin install carrossel-maravi@carrossel-maravi
 ```
+
+</details>
 
 Abra uma sessão nova e escreva: `maravi: faz esse carrossel pra mim`, com a copy, as fotos e a marca.
 

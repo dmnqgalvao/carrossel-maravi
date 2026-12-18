@@ -6,7 +6,17 @@ Você não precisa saber programar nem decorar comando. Tudo é pedido em portug
 
 ## 1. Instalar
 
-No Claude Code, digite na caixa de mensagem, um de cada vez:
+Na aba **Code** do aplicativo do Claude no computador, cole esta mensagem e envie (aceite quando ele pedir permissão pra rodar um comando):
+
+```
+Instala o plugin carrossel-maravi deste link: https://github.com/dmnqgalvao/carrossel-maravi. Faz tudo você pelo terminal (se o comando claude não existir, usa o programa da variável CLAUDE_CODE_EXECPATH) e, se faltar o Git, me ajuda a instalar.
+```
+
+Depois abra uma sessão nova.
+
+<details><summary>Prefere pelo comando?</summary>
+
+Um de cada vez, e o segundo só depois que o primeiro disser que deu certo:
 
 ```
 /plugin marketplace add dmnqgalvao/carrossel-maravi
@@ -15,6 +25,8 @@ No Claude Code, digite na caixa de mensagem, um de cada vez:
 ```
 /plugin install carrossel-maravi@carrossel-maravi
 ```
+
+</details>
 
 Depois abra uma sessão nova.
 
@@ -30,13 +42,11 @@ Ele precisa de Python 3.9 ou mais novo. Se o computador não tiver, o Claude avi
 
 Quando sai uma versão nova, o Claude avisa logo no começo da resposta, na hora em que você usa o plugin: "tem versão nova do carrossel maravi". Ele confere uma vez por dia, lendo só o número da versão publicada no GitHub (nada seu vai junto); sem internet, não diz nada e o carrossel segue igual.
 
-Pra atualizar, rode no terminal (ou peça pro Claude rodar):
+**O plugin está sempre melhorando**, então atualize sempre que ele avisar. Cole na aba Code:
 
 ```
-claude plugin marketplace update carrossel-maravi && claude plugin update carrossel-maravi@carrossel-maravi
+Atualiza o plugin carrossel maravi pra mim, pelo terminal. Usa o comando claude ou, se ele não existir, o programa no caminho da variável CLAUDE_CODE_EXECPATH (entre aspas). Roda nele, um de cada vez: plugin marketplace update carrossel-maravi; depois plugin update carrossel-maravi@carrossel-maravi. Me diz qual versão ficou.
 ```
-
-Ou pelo próprio Claude Code: digite `/plugin`, abra a aba **Marketplaces**, escolha **carrossel-maravi** e depois **Update marketplace**.
 
 Depois abra uma sessão nova: é nela que a versão nova entra.
 
