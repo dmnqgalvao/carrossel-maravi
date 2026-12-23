@@ -19,7 +19,7 @@ peça: diga "o título da capa", "a foto do card 3". Vídeo que ela manda pro ca
 - Pasta desta skill: `${CLAUDE_SKILL_DIR}`
 - Linha de comando: `"$PY" "${CLAUDE_SKILL_DIR}/motor/cli.py" <comando> ...` (`cli.py --help` lista tudo). Aqui embaixo
   ela aparece como `cm`, e a pasta do projeto como `$PRJ`: abreviações deste texto (nada fica guardado entre comandos).
-- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`fundamentos.md`, `regras.md`, `conteudo-para-forma.md`, `repertorio.md`, `conceitos.md`, `referencia.md`, `pecas.md`, `direcao-de-arte.md`).
+- Base de design: `${CLAUDE_SKILL_DIR}/base/` (`fundamentos.md`, `regras.md`, `conteudo-para-forma.md`, `repertorio.md`, `conceitos.md`, `estilos.md`, `referencia.md`, `pecas.md`, `direcao-de-arte.md`).
 - Projetos: `./carrossel-maravi/<nome>/` na pasta atual, com `projeto.json`, `fotos/`, `marca/`
   (logo e elementos da marca), `repertorio/` (o que veio da gaveta), `previa/` e `exportados/`.
 - Marcas salvas, referências, fontes e a gaveta particular (`repertorio/`): `~/.carrossel-maravi/`.
@@ -124,7 +124,7 @@ vai na marca). Se ela mandar seguir sem o arquivo, ache a mais parecida com `cm 
 Leia inteiros, a cada carrossel, porque é deles que sai o layout: `base/fundamentos.md` (os princípios básicos de design, que mandam mais que as receitas e o repertório), `base/regras.md` (as regras, os
 campos da marca e as medidas), `base/conteudo-para-forma.md` (as três formas de pôr a foto no card
 e uma receita por tipo de conteúdo, com exemplos pra adaptar), `base/repertorio.md` (formas a mais pra montar
-essas receitas, menos óbvias, pra uma ou duas por carrossel) e `base/conceitos.md` (o conceito visual).
+essas receitas, menos óbvias, pra uma ou duas por carrossel), `base/conceitos.md` (o conceito visual) e `base/estilos.md` (a linguagem do carrossel).
 Se a marca tem estilo aprendido (a ficha), leia também: `cm referencia estilo <marca>`; e, se o pedido foi "faz igual a esse post", a estrutura dele: `cm referencia estrutura <marca> <rótulo>`.
 Onde o estilo e as regras gerais discordam, vale o estilo, menos nos erros que o `cm conferir` barra.
 

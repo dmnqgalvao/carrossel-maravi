@@ -286,7 +286,7 @@ def test_tamanho_cabe_na_leitura():
     """O modelo lê os três inteiros a cada carrossel, e consulta a página de campos."""
     for nome, teto in (("regras.md", 250), ("conteudo-para-forma.md", 900), ("conceitos.md", 200),
                        ("referencia.md", 200), ("pecas.md", 200), ("repertorio.md", 650),
-                       ("direcao-de-arte.md", 70), ("fundamentos.md", 120)):
+                       ("direcao-de-arte.md", 70), ("fundamentos.md", 120), ("estilos.md", 260)):
         assert len(_ler(nome).splitlines()) <= teto, "%s passou de %d linhas" % (nome, teto)
 
 
@@ -2018,3 +2018,24 @@ def test_skill_manda_ler_o_repertorio_junto_com_as_receitas():
     assert decidir.find("cm repertorio") < decidir.find("1. **Classifique"), "a gaveta vem antes de escolher as formas"
     for trecho in ("cm repertorio mostrar", "cm repertorio usar", "material", "fora do computador"):
         assert trecho in decidir, "o passo de decidir não fala de %s" % trecho
+
+
+def test_estilos_tem_as_linguagens_no_formato():
+    """Cada linguagem de `estilos.md` diz como se reconhece, por que funciona, com que peças se monta,
+    o que se repete no carrossel, pra que serve e o erro que mata; e o arquivo é lido junto com a base."""
+    texto = _ler("estilos.md")
+    nomes = re.findall(r"^## ([a-z-]+)$", texto, re.M)
+    assert len(nomes) >= 10, "estilos.md precisa de pelo menos dez linguagens"
+    blocos = re.split(r"^## ", texto, flags=re.M)
+    for bloco in blocos:
+        nome = bloco.split("\n", 1)[0]
+        if nome not in nomes:
+            continue
+        for campo in ("**Reconhece:**", "**Por que funciona:**", "**Monta com:**", "**No carrossel:**", "**Serve:**", "**Cuidado:**"):
+            assert campo in bloco, "a linguagem %s não tem %s" % (nome, campo)
+    tabela = texto.split("## Como escolher", 1)[1]
+    for nome in nomes:
+        assert "`%s`" % nome in tabela, "a tabela de escolha não aponta %s" % nome
+    skill = open(os.path.join(SKILL, "SKILL.md"), encoding="utf-8").read()
+    assert "base/estilos.md" in skill and "`estilos.md`" in skill
+    assert "estilos.md" in _ler("conceitos.md")

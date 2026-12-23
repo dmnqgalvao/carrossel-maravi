@@ -63,7 +63,7 @@ Antes de compor o carrossel inteiro, rabisque três, e mostre. A primeira ideia 
 - **`ousado`**: uma forma menos óbvia do repertório (`repertorio.md`), mais contraste, mais escala: a palavra gigante, a foto recortada, o objeto enorme.
 - **`fora`** (fora da caixa): a ideia visual mais inesperada que ainda se lê no feed em um segundo.
 
-Os três são diferentes de verdade: ideia diferente **e** forma de capa diferente. Trocar só a cor, ou o mesmo objeto em outro canto, é um caminho só. O gosto dela (`cm gosto ver <marca>`) pesa: o que ela marcou como gostei puxa pelo menos um dos três; o que marcou como não gostei não volta em nenhum.
+Os três são diferentes de verdade: ideia diferente **e** forma de capa diferente, e de preferência linguagem diferente (`estilos.md`: uma por caminho, escrita na frase do conceito). Trocar só a cor, ou o mesmo objeto em outro canto, é um caminho só. O gosto dela (`cm gosto ver <marca>`) pesa: o que ela marcou como gostei puxa pelo menos um dos três; o que marcou como não gostei não volta em nenhum.
 
 Desenhe só a capa e o card 2 de cada (o card 2 mostra como a ideia continua) e salve cada um num arquivo com a lista dos dois cards, no formato do `cards.json`:
 
