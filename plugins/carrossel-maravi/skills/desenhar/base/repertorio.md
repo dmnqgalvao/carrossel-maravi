@@ -432,7 +432,7 @@ Como usar:
 
 ## citacao-com-avatar
 
-**Quando:** variação de `prova` (grave esse `tipo`): um depoimento, uma fala de cliente, de especialista ou de quem viveu a história, que precisa ter dono. A citação é o card. Só quando a pessoa deu a fala e existe foto dela (ou um avatar que ela usa).
+**Quando:** variação de `prova` (grave esse `tipo`): um depoimento, uma fala de cliente, de especialista ou de quem viveu a história, que precisa ter dono. A citação é o card. Só quando a pessoa deu a fala e existe foto dela (ou um avatar que ela usa). Depoimento que chegou por mensagem entra como o print de verdade (receita `prova`), não redigitado aqui.
 
 **Montagem:** fundo claro. Uma caixa de cor da marca, de cantos arredondados e traço fino, com uma sombra dura (a mesma caixa, escura, deslocada uns 16 px pra baixo e pra direita, antes dela na lista). A foto da pessoa, redonda, pisa metade pra fora da borda de cima da caixa, no centro. A fala vai centralizada dentro da caixa; o nome, numa pílula escura presa na borda de baixo. Uma linha de contexto embaixo, fora da caixa.
 

@@ -939,10 +939,11 @@ def test_legibilidade_e_o_padrao_e_nao_o_unico_modo():
 
 
 def test_legibilidade_tem_ordem_e_marca_que_nao_trata_foto():
-    """Área calma, sombra, bloco chapado, card partido e só então película; na marca que não trata a foto, nenhuma."""
+    """Área calma, enquadramento, bloco chapado, card partido e só então película; na marca que não trata a foto, nenhuma."""
     regra = re.sub(r"\s+", " ", _linha_da_regra(18))
-    ordem = [regra.find(t) for t in ("área calma", '`apoio: "sombra"`', "bloco chapado", "card partido", "película ou degradê")]
+    ordem = [regra.find(t) for t in ("área calma", "mude o enquadramento", "bloco chapado", "card partido", "película ou degradê")]
     assert -1 not in ordem and ordem == sorted(ordem), "a regra 18 não dá a ordem da legibilidade"
+    assert "não é saída padrão" in regra and "`conferir A28`" in regra, "a sombra na letra só na marca que a escolheu"
     assert "apagam a foto" in regra, "a regra 18 não diz o motivo de tratar a foto por último"
     nao_trata, = re.findall(r"\*\*Marca que não trata a foto\.\*\*[^\n]*", _linha_da_regra(18))
     for termo in ("`sombra`", "`suporte`", "`observacoes`", "`estilo.md`", "sem degradê", "sem película",

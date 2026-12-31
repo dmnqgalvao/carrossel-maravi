@@ -63,7 +63,7 @@ fundo escuro, texto claro, texto escuro, acento), a fonte dos títulos e a do te
 título, a assinatura (logo ou arroba, e o canto) e se o estilo é mais seco ou mais enfeitado.
 Marca sem cor escura própria: `fundo_escuro` recebe o `texto_escuro`, pra painel e película saírem dela.
 Como o texto fica legível na foto (`legibilidade`) e quanto texto vai por card (`texto`) quase ninguém responde
-em abstrato: proponha você (marca que não quer foto tratada, sem degradê nem película, leva `sombra` ou `suporte`).
+em abstrato: proponha você (marca que não quer foto tratada, sem degradê nem película, leva `suporte`; `sombra`, só se ela pedir).
 São chutes de partida, acertados com `cm marca mudar` depois de ver as fotos e o primeiro carrossel, sem refazer a
 marca. Se ela tem um manual ou um post da marca, `cm marca sugerir <pdf ou imagem>` tira dali fontes e cores. Salve:
 
@@ -204,7 +204,7 @@ rosto nem assunto, leva um cartão de leitura por cima: `base/repertorio.md`). C
 capa com a pessoa recortada sobre cor é exceção, bem menos usada). Com foto de cena em todo card o esperado é mistura:
 saiu tudo partido, volte às fotos. O corpo vai liso, sem negrito, no card que já tem título ou tarja (regra 6). O
 acabamento sai da marca, a assinatura entra em todos os cards (regra 20), e a legibilidade segue a ordem da regra 18
-(sombra e bloco antes da película, preta sem `trat.cor`). Duas coisas desde a primeira versão: o tamanho da letra sai da
+(enquadramento e bloco antes da película, sem sombra na letra, preta sem `trat.cor`). Duas coisas desde a primeira versão: o tamanho da letra sai da
 quantidade de texto (a escala de "Medidas de partida", em `regras.md`: pouco texto, letra grande), e a quebra de linha é
 feita à mão (`\n`), no sentido da frase, em coluna estreita. Antes de escrever coordenadas, escolha a grade do carrossel (margem, colunas, eixo) e reuse os mesmos x em todos os cards (`fundamentos.md`). O ciclo:
 
@@ -239,12 +239,12 @@ cm previa "$PRJ"                     # imprime o caminho da folha de contato (pr
   - A10, texto sobre parte movimentada da foto: leve o bloco pra área calma ou parta o card. Escurecer mais não adianta,
     porque ele mede a foto sem tratamento (na massa escura ele já aguenta mais textura). Só fica num título de capa ou
     de fecho com até 6 palavras e `tam` de 90 pra cima (ou na peça gigante que atravessa a emenda de propósito), e você
-    conta. Parágrafo nunca se enquadra. A capa não parte (nela o aviso sugere o trecho calmo, outro enquadramento, a
-    sombra ou um bloco chapado); o fecho sem área calma parte.
+    conta. Parágrafo nunca se enquadra. A capa não parte (nela o aviso sugere o trecho calmo, outro enquadramento
+    ou um bloco chapado); o fecho sem área calma parte.
   - A11, blocos que se cruzam, ou texto colado na assinatura: afaste pelo `a` do `medir`; num card partido, a assinatura
     vai pro painel. Na etiqueta que pisa no título (`base/repertorio.md`) a sobreposição é a forma: o aviso fica.
   - A12, quatro ou mais cards partidos seguidos: a escada foi pulada. Volte às fotos: foto cheia onde há área calma.
-  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película em marca que não trata foto. A21, recorte com borda branca. A22, texto em fundo forte. A25, a mesma foto em dois cards: troque (fundo desfocado ou escuro repetido de propósito não conta). A26, foto esticada: janela menor ou arquivo maior. A27, vídeo com menos de 3 s.
+  - A13, vídeo acima de 60 s depois do corte: acerte `inicio` e `fim`. A14, película em marca que não trata foto. A21, recorte com borda branca. A22, texto em fundo forte. A25, a mesma foto em dois cards: troque (fundo desfocado ou escuro repetido de propósito não conta). A26, foto esticada: janela menor ou arquivo maior. A27, vídeo com menos de 3 s. A28, sombra atrás da letra: tire e mude o lugar do texto.
 - **`previa`**: abra a folha com a sua ferramenta de leitura de imagem e olhe. Pra ver um card de perto, abra
   `previa/<id do card>.jpg`. Passe pela lista "O que só o olho pega", no fim de `regras.md`, card por card: são os
   defeitos que nenhum código acusa (texto em cima do produto, palavra sozinha na última linha, três blocos seguidos no
@@ -308,7 +308,7 @@ cm card adicionar "$PRJ" --json '{...card inteiro...}' --posicao 2
   faixas de `regras.md`. Se deixar a pele laranja ou o céu estourado, vá até onde fica bom e diga.
 - "Gostei do card 3", "não gostei da capa": `cm gosto marcar "$PRJ" 3 gostei --nota="<o porquê dela>"` (ou `nao`; `--nota=` com o igual, porque a nota pode começar com hífen);
   `cm gosto desmarcar "$PRJ" 3` tira, `cm gosto listar <marca> --json` mostra e `cm gosto imagem "$PRJ" 3` refaz a imagem.
-- Pedido grande (outro conceito, outra divisão da copy): recomponha pelo passo 7 e revise (passo 8). Mudança na
+- Capa reprovada duas vezes: 2 ou 3 opções lado a lado, mesma foto e mesma copy (`direcao-de-arte.md`). Pedido grande (outro conceito, outra divisão da copy): recomponha pelo passo 7 e revise (passo 8). Mudança na
   marca (uma cor, uma fonte): `cm marca mudar` e `marca aplicar` de novo, e o ciclo; como as cores
   entram pelo nome, o carrossel inteiro muda junto, e os próximos da marca também.
 

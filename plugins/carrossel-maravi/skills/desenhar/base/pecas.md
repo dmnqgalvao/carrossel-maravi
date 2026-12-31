@@ -59,7 +59,7 @@ Trocar o `tipo` do fundo com `cm card mudar` substitui o fundo inteiro. Foto que
 | `alinhamento` | `esq`, `centro`, `dir` | `esq` | pra que lado as linhas encostam dentro da largura `l` |
 | `caixa` | `normal`, `alta` | `normal` | `alta` põe a peça em maiúsculas, em qualquer papel. No `titulo`, quem manda é a marca |
 | `espaco_letras` | número, em fração do `tam` | 0 | positivo abre as letras (0.08 numa assinatura em caixa alta); negativo aperta (de −0,03 a −0,075 num título grande) |
-| `apoio` | `null` ou `sombra` | `null` | `sombra` põe uma mancha escura e borrada atrás do bloco, pra texto claro sobre foto (regra 18) |
+| `apoio` | `null` ou `sombra` | `null` | `sombra` põe uma mancha escura e borrada atrás do bloco, só na marca com `legibilidade` `sombra` (regra 18; nas outras, `conferir A28`) |
 | `sangra` | `true` ou `false` | `false` | `true` diz que o texto sai do card de propósito: o A17 e o E7 deixam passar |
 | `curva` | graus, de -180 a 180 | 0 (reto) | o texto corre num arco: positivo sorri, negativo franze (logo abaixo). Só na peça `texto` |
 
@@ -101,7 +101,7 @@ Dentro do `trat`, que vale igual na peça `foto` e no `fundo` de foto, aplicados
 | `degrade_de` | `baixo`, `cima`, `esq`, `dir` | `baixo` | a borda de onde o degradê parte: a do lado em que o texto está |
 | `cor` | cor | `#000000` | a cor da película e do degradê. Preto no padrão; `fundo_escuro` na marca que escurece com a cor dela (regra 18) |
 
-`escurecer` e `degrade` vêm depois da sombra e do bloco chapado, e ficam em 0 na marca que não trata a foto (regra 18; o `conferir A14` avisa).
+`escurecer` e `degrade` vêm depois do enquadramento e do bloco chapado, e ficam em 0 na marca que não trata a foto (regra 18; o `conferir A14` avisa).
 
 ## Vídeo
 
