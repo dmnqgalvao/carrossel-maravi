@@ -106,7 +106,7 @@ def test_e3_contraste_baixo_dispara():
     r = regras_de([c], [med("p1")], fundos={"c1": liso("#fb76b2")})
     (a,) = [a for a in r if a["regra"] == "E3"]
     assert a["nivel"] == "erro" and "contraste" in a["msg"]
-    assert "sombra atrás do texto" in a["msg"] and "bloco chapado" in a["msg"]     # a primeira saída
+    assert "enquadramento" in a["msg"] and "bloco chapado" in a["msg"]     # a primeira saída
 
 
 def test_e3_contraste_bom_passa():
@@ -1106,11 +1106,11 @@ def test_a10_texto_sobre_ruido():
     (a,) = _a10([c], [med("p1")], {"fotos/x.jpg": ruido()})
     assert a["nivel"] == "aviso" and a["card"] == "c1" and a["peca"] == "p1"
     assert "card 1 (meio)" in a["msg"] and "olá mundo" in a["msg"] and "movimentada" in a["msg"]
-    assert "painel liso" in a["msg"] and "sombra atrás do texto" in a["msg"]
+    assert "painel liso" in a["msg"] and "enquadramento" in a["msg"]
 
 
 def test_a14_marca_que_nao_trata_foto():
-    """Película ou degradê numa marca que não trata foto: aviso, com a troca por sombra ou bloco chapado."""
+    """Película ou degradê numa marca que não trata foto: aviso, com a troca por enquadramento ou bloco chapado."""
     tratada = dict(FOTO, trat={"escurecer": 0.3})
     peca = dict(FOTO, id="f1", x=0, y=0, l=1080, a=700, trat={"degrade": 0.8})
     video = dict(VIDEO, id="v1", x=0, y=700, l=1080, a=650, trat={"escurecer": 0.2})
@@ -1118,7 +1118,7 @@ def test_a14_marca_que_nao_trata_foto():
     sem = {"legibilidade": "sombra"}
     achados = [a for a in regras_de(cards, marca=sem) if a["regra"] == "A14"]
     assert [(a["card"], a["peca"]) for a in achados] == [("c1", None), ("c2", "f1"), ("c2", "v1")]
-    assert all(a["nivel"] == "aviso" and "sombra atrás do texto" in a["msg"] and "bloco chapado" in a["msg"]
+    assert all(a["nivel"] == "aviso" and "enquadramento" in a["msg"] and "bloco chapado" in a["msg"]
                for a in achados)
     assert "película" in achados[0]["msg"] and "degradê" in achados[1]["msg"]
     assert "A14" in ids(regras_de(cards, marca={"observacoes": ["sem degradê nas fotos"]}))
@@ -1133,7 +1133,7 @@ def test_a10_na_capa_nao_manda_partir():
     (a,) = _a10([c], [med("p1")], {"fotos/x.jpg": ruido()})
     assert "card 1 (capa)" in a["msg"] and "movimentada" in a["msg"]
     assert "partido" not in a["msg"] and "painel" not in a["msg"]
-    for saida in ("trecho calmo", "enquadramento", "sombra atrás do texto", "bloco chapado"):
+    for saida in ("trecho calmo", "enquadramento", "bloco chapado"):
         assert saida in a["msg"], a["msg"]
     fecho = card([txt(papel="titulo")], papel="fecho", fundo=FOTO)
     (b,) = _a10([fecho], [med("p1")], {"fotos/x.jpg": ruido()})
@@ -1767,3 +1767,18 @@ def test_a26_recorte_em_caixa_diferente_da_foto_e_conferido_tambem():
     rec = {"id": "r", "tipo": "recorte", "arquivo": "fotos/x.jpg", "x": 0, "y": 0, "l": 1080, "a": 1350}
     (a,) = [a for a in regras_de([card([janela, rec])], analises=pequena) if a["regra"] == "A26"]
     assert a["peca"] == "r"
+
+
+# ---------------------------------------------------------------- A28 sombra atrás da letra
+
+def test_a28_sombra_atras_do_texto_na_marca_que_nao_pediu():
+    tarja = {"id": "t1", "tipo": "tarja", "x": 108, "y": 900, "cor": "acento", "texto": {
+        "tam": 40, "papel": "corpo", "apoio": "sombra", "trechos": [{"t": "pão quente", "voz": "conversa"}]}}
+    achados = [a for a in regras_de([card([txt(apoio="sombra"), tarja], fundo=FOTO)]) if a["regra"] == "A28"]
+    assert [a["peca"] for a in achados] == ["p1", "t1"]
+    assert all(a["nivel"] == "aviso" and "enquadramento" in a["msg"] and "bloco chapado" in a["msg"] for a in achados)
+
+
+def test_a28_nao_avisa_sem_sombra_nem_na_marca_que_escolheu():
+    assert "A28" not in ids(regras_de([card([txt()], fundo=FOTO)]))
+    assert "A28" not in ids(regras_de([card([txt(apoio="sombra")], fundo=FOTO)], marca={"legibilidade": "sombra"}))

@@ -268,7 +268,7 @@ def _e3(ctx):
             razoes = [geometria.contraste(_trecho_cor(ctx.marca, tr), fundo) for tr in _trechos(p)]
             if razoes and min(razoes) < minimo:
                 yield _achado("erro", "E3", card, p,
-                              "%s do %s tem pouco contraste com o fundo (%.1f, o mínimo é %.1f): use a sombra atrás do texto ou um bloco chapado (tarja ou painel), ou troque a cor do texto ou do fundo."
+                              "%s do %s tem pouco contraste com o fundo (%.1f, o mínimo é %.1f): leve o texto pra uma parte da foto que dê contraste (mude o lugar ou o enquadramento), use um bloco chapado (tarja ou painel), ou troque a cor do texto ou do fundo."
                               % (_maiuscula(_nome_peca(p)), _nome_card(i, card), min(razoes), minimo))
 
 
@@ -1456,9 +1456,9 @@ def _a10(ctx):
             if luz is not None and luz[1] > _limite_de_movimento(luz[0]):
                 # a capa não parte (a foto dela é o card inteiro): as saídas dela são outras
                 saida = "leve o bloco pro trecho calmo da foto ou troque o enquadramento; se ainda falta leitura, " \
-                    "use a sombra atrás do texto ou um bloco chapado." \
+                    "use um bloco chapado." \
                     if card.get("papel") == "capa" else \
-                    "leve o bloco pra área calma, use a sombra atrás do texto ou um bloco chapado, " \
+                    "leve o bloco pra área calma, mude o enquadramento, use um bloco chapado, " \
                     "ou ponha um painel liso atrás (card partido)."
                 yield _achado("aviso", "A10", card, p, "%s do %s (%s) está sobre uma parte movimentada da foto: %s"
                               % (_maiuscula(_nome_peca(p)), _nome_card(i, card), p["papel"], saida))
@@ -1575,8 +1575,8 @@ def _a14(ctx):
                 tipo = "O vídeo" if f["tipo"] == "video" else "A foto"
                 onde = tipo + (" de fundo" if peca is None else " %s" % peca.get("id", ""))
                 yield _achado("aviso", "A14", card, peca,
-                              "%s do %s leva %s, e a marca não trata a foto: tire e use a sombra atrás do texto "
-                              "ou um bloco chapado." % (onde, _nome_card(i, card), " e ".join(feito)))
+                              "%s do %s leva %s, e a marca não trata a foto: tire e mude o enquadramento "
+                              "ou use um bloco chapado." % (onde, _nome_card(i, card), " e ".join(feito)))
 
 
 def _a15(ctx):
@@ -1859,8 +1859,21 @@ def _a27(ctx):
                               % (_nome_card(i, card), _decimal(corte), VIDEO_MINIMO, VIDEO_MINIMO))
 
 
+def _a28(ctx):
+    """Sombra (a mancha borrada) atrás do texto numa marca que não escolheu esse modo: suja a foto."""
+    if ctx.marca.get("legibilidade") == "sombra":
+        return
+    for i, card in enumerate(ctx.cards):
+        for p in card.get("pecas", []):
+            if p["tipo"] in ("texto", "tarja") and _campos(p).get("apoio") == "sombra":
+                yield _achado("aviso", "A28", card, p,
+                              "%s do %s tem sombra atrás da letra, e a marca não pediu: a mancha suja a foto. Tire e "
+                              "leve o texto pra uma parte escura ou calma da foto (mude o lugar ou o enquadramento), "
+                              "ou use um bloco chapado." % (_maiuscula(_nome_peca(p)), _nome_card(i, card)))
+
+
 REGRAS = [_e1, _e2, _e3, _e7, _e8, _e9, _e10, _e11, _a1, _a2, _a4, _a5, _a6, _a7, _a8, _a9, _a10, _a11, _a12,
-          _a13, _a14, _a15, _a16, _a17, _a18, _a19, _a20, _a21, _a22, _a23, _a24, _a25, _a26, _a27]
+          _a13, _a14, _a15, _a16, _a17, _a18, _a19, _a20, _a21, _a22, _a23, _a24, _a25, _a26, _a27, _a28]
 
 # Só oito regras barram (erro): texto em cima do rosto, letra de corpo pequena demais, pouco contraste, margem,
 # quase alinhado, folga torta, peças sobrepostas giradas cada uma de um jeito e a assinatura que muda de lugar. Os códigos que mudaram de nome (erro que virou aviso, e o aviso da margem que virou
